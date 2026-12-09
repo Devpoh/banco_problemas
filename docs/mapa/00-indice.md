@@ -31,5 +31,5 @@
 - Fase 4 — revisar: cerrada por el dueño, a falta del recorrido en navegador
 - Fase 5 — catálogo público: cerrada a falta del recorrido en navegador (htmx)
 - Fase 5b — rediseño visual: aprobada por el dueño y verificada; sin sabotaje ni respaldo
-- Fase 5c — web master y partes: siguiente (pide Opus 5.5 · high)
+- Fase 5c — reparto y partes: siguiente (Sonnet 5.5 · high con advisor Opus 5.5)
 - Fase 6 — producción: después de la 5c (pide Opus 5.5 · high)

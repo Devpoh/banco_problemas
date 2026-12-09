@@ -112,17 +112,15 @@ Al cerrar cada una se ejecuta `/cerrar-fase`, se hace respaldo verificado en `D:
 5. **Catálogo público:** búsqueda en español, filtros, detalle y pulido visual.
 6. **Producción:** Docker final, CSP, cabeceras, respaldo de base de datos, revisión de seguridad en la sesión principal y guía de despliegue.
 
-## Fase 5c: web master y desglose en partes
+## Fase 5c: reparto de propuestas y desglose en partes
 
 Pedida por el dueño el 2026-12-09. Va antes de la Fase 6. Donde contradiga lo anterior, manda esta sección.
 Lo marcado *(provisional)* lo propuso Claude y el dueño aún no lo confirmó.
 
-### Web master y reparto
-- Rol nuevo `webmaster`, global. Puede todo lo de un admin (panel incluido) y además reparte.
+### Reparto
+- **No hay rol nuevo: el administrador es el web master.** Reparte, y sigue viendo y decidiendo todo.
 - El reparto es obligatorio: toda propuesta entra sin asignar. El investigador solo ve y decide las que le asignan.
-- Se asigna a **una** persona: investigador de la institución del problema, o un admin o web master.
-- **Pendiente del dueño (bloquea el paso 2):** si un admin sigue viendo y decidiendo todo y puede repartir,
-  o si solo decide lo que le asignan.
+- Se asigna a **una** persona: investigador de la institución del problema, u otro admin (o él mismo).
 - *(provisional)* Se puede reasignar en cualquier momento.
 - *(provisional)* Una devuelta corregida vuelve a quien la tenía, salvo que cambie de institución.
 - *(provisional)* El asignado conserva el problema publicado: lo edita y atiende sus solicitudes.
@@ -142,7 +140,7 @@ Lo marcado *(provisional)* lo propuso Claude y el dueño aún no lo confirmó.
 
 ### Solicitudes de tesis
 - Una cuenta con correo verificado solicita una parte libre con el título de su tesis y, si es en dúo, el
-  segundo nombre. Quien tiene asignado el problema (o admin o web master) acepta o rechaza.
+  segundo nombre. Quien tiene asignado el problema (o un admin) acepta o rechaza.
 - Solo una tesis por parte. *(provisional)* Al aceptar una, las demás solicitudes de esa parte se rechazan.
 - Quien revisa puede liberar una parte abandonada o marcarla resuelta.
 - Público: nombre, título de tesis y nivel. Nunca el correo.
@@ -152,18 +150,18 @@ Lo marcado *(provisional)* lo propuso Claude y el dueño aún no lo confirmó.
 
 ### Pasos
 1. Entorno de desarrollo y `verificar` en verde sobre el punto de partida (cierra de paso la 5b).
-2. Rol `webmaster` y permisos de reparto.
+2. Permisos de reparto: el investigador solo ve y decide lo asignado.
 3. Reparto: asignación, bandeja "sin asignar" y aviso.
 4. Partes: modelo, migración del nivel, proponer, revisar y aprobar.
 5. Solicitudes de tesis y estado automático.
-6. Catálogo, ficha, datos de ejemplo (con cuenta de web master), `LEEME.txt` y cierre.
+6. Catálogo, ficha, datos de ejemplo, `LEEME.txt` y cierre.
 
-**Hecha cuando:** un web master reparte, el revisor asignado divide y aprueba, un miembro solicita una parte,
+**Hecha cuando:** un admin reparte, el revisor asignado divide y aprueba, un miembro solicita una parte,
 se acepta y la ficha pública lo muestra; y nadie sin asignación puede ver ni decidir una propuesta ajena.
 
 ### Modelo y esfuerzo por fase
 
-- Fase 5c (web master y partes): Sonnet 5.5 · high con advisor Opus 5.5 (elegido por el dueño).
+- Fase 5c (reparto y partes): Sonnet 5.5 · high con advisor Opus 5.5 (elegido por el dueño).
 - Fase 1 (base): Opus 5.5 · medium.
 - Fase 2 (núcleo): Opus 5.5 · high, porque fija estados y permisos.
 - Fase 3 (proponer): Sonnet 5.5 · high.
