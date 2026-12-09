@@ -1,0 +1,124 @@
+BANCO DE PROBLEMAS - guía rápida para probarlo
+===============================================
+
+Hola. Esto es el Banco de problemas: un portal web donde la comunidad propone
+problemas de investigación, los investigadores los revisan y los aprueban, y
+cualquiera puede consultar los aprobados por nivel (pregrado, maestría o
+doctorado), institución y temática.
+
+Esta carpeta ya trae todo lo necesario para verlo funcionando en tu PC, con
+unos cuantos datos de ejemplo para que el portal no se vea vacío. No hace
+falta conexión a internet para usarlo.
+
+Todo corre en tu propio ordenador. No se publica nada ni se envía nada fuera.
+
+
+1. ANTES DE EMPEZAR: instala tres programas (solo la primera vez)
+-----------------------------------------------------------------
+Si ya los tienes, salta al punto 2. Si no, son gratis y se instalan como
+cualquier programa, pulsando "Siguiente" con las opciones que vienen por defecto.
+Solo hay un detalle en cada uno:
+
+  a) Python 3.13        https://www.python.org/downloads/
+     OJO: tiene que ser la versión 3.13 (la 3.12 o la 3.14 no sirven).
+     En la primera pantalla del instalador, marca la casilla
+     "Add python.exe to PATH". Es lo único importante.
+
+  b) Node.js (LTS)      https://nodejs.org/
+     Todo por defecto.
+
+  c) PostgreSQL 17      https://www.postgresql.org/download/windows/
+     Todo por defecto. Te pedirá una contraseña: pon la que quieras y
+     apúntala si te da tranquilidad; este programa no la usa, tiene su propia
+     base de datos aparte. Si te ofrece instalar "Stack Builder" al final,
+     puedes decir que no.
+
+Después de instalarlos, si ya tenías abierta alguna ventana negra, ciérrala.
+
+
+2. ABRIR EL PORTAL
+------------------
+  1) Si esta carpeta te llegó en un .zip, haz clic derecho sobre el zip y
+     elige "Extraer todo". No lo abras desde dentro del zip, no funcionaría.
+  2) Entra a la carpeta extraída y haz doble clic en  INICIAR.bat
+  3) Si Windows avisa de que es un archivo desconocido, pulsa
+     "Más información" y luego "Ejecutar de todas formas". Es un archivo de
+     texto sencillo; puedes abrirlo con el Bloc de notas para leerlo.
+  4) Se abre una ventana negra. Espera: la primera vez tarda como un minuto
+     porque prepara la base de datos y carga los datos de ejemplo.
+  5) Cuando termine, el navegador se abre solo en  http://127.0.0.1:8000/
+
+Mientras uses el portal, deja la ventana negra abierta. Para apagarlo, ciérrala
+o pulsa Ctrl+C dentro de ella. Para volver a usarlo otro día, doble clic en
+INICIAR.bat otra vez (ya arranca en unos segundos y conserva lo que hayas hecho).
+
+
+3. CUENTAS PARA ENTRAR
+----------------------
+Hay cuatro cuentas de ejemplo. Todas tienen la misma contraseña:  admin
+
+  Correo                      Rol             Para qué sirve
+  --------------------------  --------------  --------------------------------
+  admin@gmail.com             Administrador   Ve todo, incluido el panel /admin/
+  investigador@example.com    Investigador    Revisa y decide sobre propuestas
+  miembro@example.com         Miembro         Propone problemas y ve las suyas
+  lucia@example.com           Miembro         Otra autora, con sus propias propuestas
+
+Para iniciar sesión, pulsa "Entrar" en la parte superior. Para salir, "Cerrar sesión".
+
+
+4. QUÉ MIRAR, EN ESTE ORDEN
+---------------------------
+  - Portada y catálogo (sin iniciar sesión): los problemas aprobados. Prueba los
+    filtros de nivel, institución y temática, y la búsqueda. Escribe
+    "prediccion" sin tilde y encuentra "Predicción de apagones": la búsqueda
+    entiende el español.
+  - Un problema por dentro: abre cualquiera. Verás su descripción, su
+    justificación y quién lo propuso. El problema sobre historias clínicas fue
+    enviado como anónimo, así que no muestra el nombre de su autor. El correo
+    de un autor nunca se muestra en ninguna parte.
+  - Como miembro (miembro@example.com): pulsa "Proponer un problema" y envía
+    uno nuevo. En "Mis propuestas" verás tus propuestas con su estado. Tienes
+    una devuelta, con el comentario del investigador, lista para corregir.
+  - Como investigador (investigador@example.com): abre "Revisar propuestas" en
+    el menú de tu cuenta. Ahí está la propuesta que acabas de enviar y dos más
+    esperando. Al abrir una puedes corregirla, asignarle nivel y temática y
+    pulsar "Guardar y aprobar"; o bien devolverla al autor con un motivo,
+    rechazarla o fusionarla con otra parecida. En un problema ya publicado
+    también puedes marcarlo "en desarrollo" y después "resuelto".
+  - Como administrador (admin@gmail.com): además tienes el "Panel de
+    administración" (también en http://127.0.0.1:8000/admin/) para gestionar
+    usuarios, instituciones, temáticas y proyectos.
+
+Los datos de ejemplo cubren todos los estados posibles de un problema:
+pendiente, disponible, en desarrollo, resuelto, devuelto, rechazado y fusionado.
+
+
+5. SI ALGO NO SALE
+------------------
+  - El propio INICIAR.bat comprueba que tengas todo instalado y, si falta algo,
+    te dice qué es y dónde descargarlo.
+  - "No pude crear el entorno" o algo parecido: casi siempre es que Python no es
+    la versión 3.13.
+  - Si la ventana se cierra sola o dice que un puerto está ocupado: ciérrala,
+    comprueba que no tienes ya otra ventana del portal abierta y vuelve a probar.
+    No ejecutes el archivo "como administrador".
+  - Si creas una cuenta nueva desde el portal, el correo de verificación no
+    sale de tu PC: el enlace aparece escrito en la ventana negra. Cópialo y
+    pégalo en el navegador. Es lo normal en esta versión de prueba.
+  - Para volver a empezar de cero: cierra el portal, borra la carpeta "datos" y
+    abre INICIAR.bat. Se recreará la base con los datos de ejemplo.
+
+
+6. PARA QUIEN QUIERA CURIOSEAR EL PROYECTO
+------------------------------------------
+  - docs\mapa\estado.md     en qué punto está el proyecto y qué sigue
+  - docs\mapa\00-indice.md  mapa de dónde está cada cosa
+  - .claude\plans\plan-maestro.md   el plan completo, fase por fase
+  - banco\                  el código (cuentas y problemas)
+  - templates\ y static\    las pantallas y su estilo
+
+Esta es una versión de demostración: las cuentas y la contraseña "admin" son solo
+para probar en tu PC, nunca para un servidor real.
+
+Gracias por revisarlo.
