@@ -1,0 +1,249 @@
+/* Panel con la identidad de la UCI: siempre claro, con menú lateral y lenguaje sencillo. */
+:root {
+  color-scheme: light;
+  --font-family-primary: var(--letra);
+  --primary: var(--azul);
+  --secondary: var(--azul-hondo);
+  --accent: var(--oro);
+  --primary-fg: var(--blanco);
+  --body-fg: var(--tinta);
+  --body-bg: var(--blanco);
+  --body-quiet-color: var(--tinta-suave);
+  --body-medium-color: var(--tinta-suave);
+  --body-loud-color: var(--azul-hondo);
+  --header-color: var(--azul-velo);
+  --header-branding-color: var(--blanco);
+  --header-bg: var(--azul);
+  --header-link-color: var(--blanco);
+  --breadcrumbs-fg: var(--tinta-suave);
+  --breadcrumbs-link-fg: var(--azul-medio);
+  --breadcrumbs-bg: transparent;
+  --link-fg: var(--azul-medio);
+  --link-hover-color: var(--azul);
+  --link-selected-fg: var(--azul);
+  --hairline-color: var(--azul-velo);
+  --border-color: var(--azul-claro);
+  --error-fg: var(--error);
+  --message-success-bg: var(--exito-fondo);
+  --message-warning-bg: var(--aviso-fondo);
+  --message-error-bg: var(--error-fondo);
+  --darkened-bg: var(--azul-niebla);
+  --selected-bg: var(--azul-velo);
+  --selected-row: var(--aviso-fondo);
+  --button-fg: var(--blanco);
+  --button-bg: var(--azul);
+  --button-hover-bg: var(--azul-hondo);
+  --default-button-bg: var(--azul);
+  --default-button-hover-bg: var(--azul-hondo);
+  --close-button-bg: var(--tinta-suave);
+  --close-button-hover-bg: var(--azul);
+  --delete-button-bg: var(--error);
+  --delete-button-hover-bg: var(--azul-hondo);
+  --object-tools-fg: var(--azul-hondo);
+  --object-tools-bg: var(--oro);
+  --object-tools-hover-bg: var(--oro-vivo);
+  --ancho-menu: 15rem;
+}
+
+body { background: var(--azul-niebla); font-size: var(--texto-md); }
+:focus-visible { outline: 3px solid var(--oro); outline-offset: 2px; }
+a { font-weight: var(--peso-medio); }
+
+/* Cabecera */
+#header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-2) var(--espacio-4);
+  min-height: 4.25rem;
+  padding: var(--espacio-1) var(--espacio-4);
+  border-bottom: 3px solid var(--oro);
+}
+#branding { display: block; }
+#site-name { margin: 0; padding: 0; font-size: var(--texto-lg); }
+#header #site-name a:link, #header #site-name a:visited { display: inline-flex; align-items: center; gap: var(--espacio-3); color: var(--blanco); font-weight: var(--peso-medio); text-decoration: none; }
+#site-name img { display: block; width: auto; height: 2.5rem; }
+#site-name span { padding-left: var(--espacio-3); border-left: 1px solid rgb(255 255 255 / 0.35); }
+#user-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espacio-1) var(--espacio-3);
+  margin: 0;
+  padding: 0;
+  font-size: var(--texto-sm);
+  font-weight: var(--peso-normal);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.panel-quien { padding-right: var(--espacio-3); border-right: 1px solid rgb(255 255 255 / 0.35); color: var(--oro-vivo); font-weight: var(--peso-fuerte); }
+#user-tools a:link, #user-tools a:visited, #user-tools #logout-form button {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--objetivo-clic);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blanco);
+  font: inherit;
+  font-weight: var(--peso-medio);
+  letter-spacing: 0;
+  text-transform: none;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.3em;
+  cursor: pointer;
+}
+#user-tools a:hover, #user-tools #logout-form button:hover { color: var(--blanco); text-decoration-color: var(--oro); }
+#logout-form { margin: 0; }
+
+/* Migas: sin el nivel de "app", que no significa nada para quien usa el panel. */
+.breadcrumbs { padding: var(--espacio-2) var(--espacio-4); border-bottom: 1px solid var(--azul-velo); background: var(--blanco); font-size: var(--texto-sm); }
+.breadcrumbs li:nth-child(2):not([aria-current]) { display: none; }
+
+/* Menú lateral */
+#container > .main { display: flex; min-height: calc(100vh - 4.25rem); }
+.main > .content { flex: 1 1 0; min-width: 0; }
+.panel-menu {
+  flex: 0 0 var(--ancho-menu);
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: var(--espacio-3) var(--espacio-2);
+  border-right: 1px solid var(--azul-velo);
+  background: var(--blanco);
+}
+.panel-menu a:link, .panel-menu a:visited {
+  display: flex;
+  align-items: center;
+  min-height: var(--objetivo-clic);
+  padding: 0 var(--espacio-3);
+  border-left: 3px solid transparent;
+  border-radius: 0 var(--radio) var(--radio) 0;
+  color: var(--azul);
+  font-weight: var(--peso-medio);
+  text-decoration: none;
+}
+/* Django subraya todo enlace fuera de su menú con un selector de id: aquí el menú ya se reconoce. */
+.panel-menu a { text-decoration: none !important; }
+.panel-menu a:hover { background: var(--azul-niebla); color: var(--azul); }
+.panel-menu a[aria-current="page"]:link, .panel-menu a[aria-current="page"]:visited { border-left-color: var(--oro); background: var(--azul-velo); font-weight: var(--peso-grueso); }
+.panel-menu__grupo { margin: var(--espacio-3) 0 var(--espacio-1); padding: 0 var(--espacio-3); color: var(--tinta-suave); font-size: var(--texto-sm); font-weight: var(--peso-fuerte); }
+
+/* Contenido */
+#content { width: auto; max-width: 75rem; padding: var(--espacio-4); }
+#content h1 { margin: 0 0 var(--espacio-1); color: var(--azul); font-size: 2rem; font-weight: var(--peso-grueso); letter-spacing: -0.01em; }
+#content > .titles-and-tools h2 { margin: 0 0 var(--espacio-1); color: var(--tinta-suave); font-size: var(--texto-lg); font-weight: var(--peso-medio); }
+.titles-and-tools { margin-bottom: var(--espacio-3); }
+.panel-ayuda { max-width: 46rem; margin: 0; padding: 0; color: var(--tinta-suave); font-size: var(--texto-md); line-height: 1.5; }
+
+/* Portada del panel */
+.panel-inicio { display: grid; gap: var(--espacio-4); }
+.panel-inicio__secciones { display: grid; gap: var(--espacio-4); min-width: 0; }
+.panel-inicio h2 { margin: 0 0 var(--espacio-2); padding: 0; background: none; color: var(--azul); font-size: var(--texto-lg); font-weight: var(--peso-grueso); text-transform: none; }
+.panel-lista { margin: 0; padding: 0; border: 1px solid var(--azul-velo); border-radius: var(--radio); background: var(--blanco); list-style: none; }
+.panel-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-2) var(--espacio-4);
+  padding: var(--espacio-3);
+  border-bottom: 1px solid var(--azul-velo);
+  list-style: none;
+}
+.panel-fila:last-child { border-bottom: 0; }
+.panel-fila > div:first-child { flex: 1 1 15rem; min-width: 0; }
+.panel-fila h3 { margin: 0 0 0.125rem; padding: 0; font-size: 1.125rem; font-weight: var(--peso-grueso); }
+.panel-fila h3 a:link, .panel-fila h3 a:visited { color: var(--azul); font-weight: var(--peso-grueso); text-decoration: none; }
+.panel-fila h3 a:hover { text-decoration: underline; text-decoration-color: var(--oro); text-decoration-thickness: 2px; }
+.panel-fila p { margin: 0; padding: 0; color: var(--tinta-suave); font-size: var(--texto-sm); line-height: 1.45; }
+.panel-fila__acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--espacio-2); }
+.panel-boton:link, .panel-boton:visited {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 10.5rem;
+  min-height: var(--objetivo-clic);
+  padding: 0 var(--espacio-3);
+  border: 2px solid var(--oro);
+  border-radius: var(--radio);
+  background: var(--oro);
+  color: var(--azul-hondo);
+  font-size: var(--texto-sm);
+  font-weight: var(--peso-grueso);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.panel-boton:hover, .panel-boton:focus { border-color: var(--oro-vivo); background: var(--oro-vivo); color: var(--azul-hondo); }
+.panel-boton--claro:link, .panel-boton--claro:visited { border-color: var(--azul-claro); background: var(--blanco); color: var(--azul); }
+.panel-boton--claro:hover, .panel-boton--claro:focus { border-color: var(--azul); background: var(--azul-velo); color: var(--azul); }
+.panel-actividad { align-self: start; padding: var(--espacio-3); border: 1px solid var(--azul-velo); border-radius: var(--radio); background: var(--blanco); }
+.panel-actividad ul { margin: 0; padding: 0; list-style: none; }
+.panel-actividad li { padding-block: var(--espacio-2); border-top: 1px solid var(--azul-velo); font-size: var(--texto-sm); list-style: none; overflow-wrap: anywhere; }
+.panel-actividad p { margin: 0; color: var(--tinta-suave); font-size: var(--texto-sm); line-height: 1.5; }
+.panel-actividad__accion { display: block; color: var(--tinta-suave); font-size: var(--texto-xs); }
+
+/* Listas y formularios de Django */
+.module, #changelist { border-radius: var(--radio); }
+#changelist { border: 1px solid var(--azul-velo); background: var(--blanco); }
+.module h2, .module caption, .inline-group h2, fieldset.module > h2 {
+  border: 0;
+  background: var(--azul-velo);
+  color: var(--azul);
+  font-size: var(--texto-md);
+  font-weight: var(--peso-grueso);
+  letter-spacing: 0;
+  text-transform: none;
+}
+#changelist table thead th, #changelist-filter h2, #changelist-filter h3 { letter-spacing: 0; text-transform: none; }
+thead th { background: var(--azul-niebla); color: var(--azul); font-size: var(--texto-sm); }
+td, th { font-size: var(--texto-sm); line-height: 1.45; }
+#changelist table tbody tr:hover { background: var(--azul-niebla); }
+input[type="text"], input[type="email"], input[type="password"], input[type="number"], input[type="url"], input[type="search"], textarea, select {
+  min-height: 2.5rem;
+  padding: var(--espacio-1) 0.625rem;
+  border: 1px solid var(--tinta-suave);
+  border-radius: var(--radio);
+  font-size: var(--texto-sm);
+}
+textarea { min-height: 6rem; }
+input:focus, textarea:focus, select:focus { border-color: var(--azul); }
+.button, input[type="submit"], input[type="button"], .submit-row input, a.button {
+  min-height: 2.5rem;
+  border-radius: var(--radio);
+  font-weight: var(--peso-fuerte);
+}
+.object-tools a:link, .object-tools a:visited { display: inline-flex; float: none; align-items: center; min-height: var(--objetivo-clic); padding: 0 var(--espacio-3); border-radius: var(--radio); font-size: var(--texto-sm); font-weight: var(--peso-grueso); letter-spacing: 0; text-transform: none; }
+.object-tools a.addlink:link, .object-tools a.addlink:visited { padding-right: var(--espacio-3); background-image: none; }
+.object-tools a.historylink:link, .object-tools a.historylink:visited { border: 1px solid var(--azul-claro); background: var(--blanco); color: var(--azul); }
+.object-tools a.historylink:hover { background: var(--azul-velo); }
+/* El resumen cifrado de la clave no le dice nada a quien administra: queda solo el botón. */
+.field-password p:not(:has(> a.button)):not(.help *) { display: none; }
+.submit-row { border: 1px solid var(--azul-velo); border-radius: var(--radio); background: var(--blanco); }
+ul.messagelist li { border-radius: var(--radio); font-size: var(--texto-sm); }
+
+@media (min-width: 72rem) {
+  .panel-inicio { grid-template-columns: minmax(0, 1fr) 19rem; }
+}
+
+@media (max-width: 47.99rem) {
+  /* flex: none porque #container es flexible y encogería la cabecera hasta ocultar sus enlaces. */
+  #container > #header { flex: none; flex-flow: column nowrap; align-items: stretch; padding: var(--espacio-2) var(--espacio-3) 0; }
+  #site-name span { display: none; }
+  .panel-quien { display: none; }
+  #header #user-tools { position: static; float: none; box-sizing: border-box; width: 100%; justify-content: space-between; font-size: 0.8125rem; }
+  .breadcrumbs { padding-inline: var(--espacio-3); }
+  #container > .main { display: block; min-height: 0; }
+  .panel-menu { flex-direction: row; align-items: center; gap: var(--espacio-1); padding: var(--espacio-1) var(--espacio-2); overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--azul-velo); }
+  .panel-menu__grupo { display: none; }
+  .panel-menu a:link, .panel-menu a:visited { flex: none; padding: 0 0.75rem; border-bottom: 3px solid transparent; border-left: 0; border-radius: 0; }
+  .panel-menu a[aria-current="page"]:link, .panel-menu a[aria-current="page"]:visited { border-bottom-color: var(--oro); border-left: 0; }
+  #content { padding: var(--espacio-3); }
+  #content h1 { font-size: 1.625rem; }
+  .panel-fila__acciones { width: 100%; }
+  .panel-boton:link, .panel-boton:visited { flex: 1 1 100%; }
+}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block estilos %}<link rel="stylesheet" href="{% static 'css/cuenta.css' %}">{% endblock %}
+
+{# Sin pie: la pantalla de sesión debe caber entera en la ventana, sin scroll. #}
+{% block pie %}{% endblock %}
+
+{% block body %}
+  <div class="acceso">
+    <aside class="acceso__panel">
+      <div class="acceso__texto">
+        <p class="acceso__marca">Banco de problemas</p>
+        <p class="acceso__frase">Cada tesis empieza por un buen problema.</p>
+        <ul class="acceso__ventajas">
+          <li>{% include "_icono.html" with nombre="lightbulb" %}Propón problemas reales de tu entorno</li>
+          <li>{% include "_icono.html" with nombre="clipboard-list" %}Sigue el estado de tus propuestas</li>
+          <li>{% include "_icono.html" with nombre="search" %}Encuentra un tema para tu tesis</li>
+        </ul>
+      </div>
+    </aside>
+    <div class="acceso__formulario">
+      <div class="acceso__caja">
+        {% block content %}{% endblock %}
+      </div>
+    </div>
+  </div>
+{% endblock %}

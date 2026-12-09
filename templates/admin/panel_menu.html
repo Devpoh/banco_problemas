@@ -1,0 +1,11 @@
+<nav class="panel-menu" aria-label="Menú del panel">
+  <a href="{% url 'admin:index' %}"{% if request.resolver_match.url_name == 'index' %} aria-current="page"{% endif %}>Inicio</a>
+  <p class="panel-menu__grupo">Contenido</p>
+  <a href="{% url 'cola_revision' %}">Revisar propuestas</a>
+  <a href="{% url 'admin:problemas_problema_changelist' %}"{% if opts.model_name == 'problema' %} aria-current="page"{% endif %}>Problemas</a>
+  <a href="{% url 'admin:problemas_tematica_changelist' %}"{% if opts.model_name == 'tematica' %} aria-current="page"{% endif %}>Temáticas</a>
+  <a href="{% url 'admin:problemas_proyecto_changelist' %}"{% if opts.model_name == 'proyecto' %} aria-current="page"{% endif %}>Proyectos</a>
+  <p class="panel-menu__grupo">Personas</p>
+  <a href="{% url 'admin:cuentas_usuario_changelist' %}"{% if opts.model_name == 'usuario' %} aria-current="page"{% endif %}>Usuarios</a>
+  <a href="{% url 'admin:cuentas_institucion_changelist' %}"{% if opts.model_name == 'institucion' %} aria-current="page"{% endif %}>Instituciones</a>
+</nav>

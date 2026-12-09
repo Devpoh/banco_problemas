@@ -1,0 +1,10 @@
+<li class="panel-fila">
+  <div>
+    <h3><a href="{{ ver }}">{{ nombre }}</a></h3>
+    <p>{{ texto }}</p>
+  </div>
+  <div class="panel-fila__acciones">
+    {% if anadir %}<a class="panel-boton" href="{{ anadir }}">{{ anadir_texto }}</a>{% endif %}
+    <a class="panel-boton panel-boton--claro" href="{{ ver }}">Ver {{ nombre|lower }}</a>
+  </div>
+</li>

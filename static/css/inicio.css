@@ -1,0 +1,56 @@
+/* Portada: héroe azul con buscador, niveles, recorrido y perfiles. */
+.heroe { background: var(--azul); color: var(--azul-velo); }
+.heroe__interior { display: grid; gap: var(--espacio-5); align-items: center; padding-block: var(--espacio-5) var(--espacio-6); }
+.heroe__marca { margin: 0 0 var(--espacio-3); color: var(--oro-vivo); font-size: var(--texto-sm); font-weight: var(--peso-fuerte); }
+.heroe h1 { color: var(--blanco); font-size: var(--texto-2xl); letter-spacing: -0.03em; line-height: 1.05; }
+.heroe__entrada { max-width: 34rem; margin: var(--espacio-3) 0 var(--espacio-4); font-size: var(--texto-lg); }
+
+.heroe__buscador { display: flex; align-items: center; gap: var(--espacio-2); max-width: 36rem; margin: 0; padding: 0.375rem; border-radius: var(--radio-pildora); background: var(--blanco); box-shadow: var(--sombra-2); }
+.heroe__buscador > .icono { width: 1.375rem; height: 1.375rem; margin-left: 0.875rem; color: var(--tinta-suave); }
+.heroe__buscador input[type="search"] { flex: 1; min-width: 0; min-height: 2.5rem; padding-inline: 0.25rem; border: 0; background: transparent; box-shadow: none; }
+.heroe__buscador input[type="search"]:focus { box-shadow: none; }
+.heroe__buscador:focus-within { box-shadow: var(--sombra-2), 0 0 0 4px rgb(239 189 66 / 0.5); }
+.heroe__buscador button { min-height: 2.75rem; padding-inline: var(--espacio-4); border-radius: var(--radio-pildora); background: var(--oro); border-color: var(--oro); color: var(--azul-hondo); }
+.heroe__buscador button:hover { background: var(--oro-vivo); border-color: var(--oro-vivo); }
+
+.heroe__accesos { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2); margin: var(--espacio-3) 0 0; font-size: var(--texto-sm); }
+.heroe__accesos a { display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0 var(--espacio-3); border: 1px solid rgb(255 255 255 / 0.35); border-radius: var(--radio-pildora); color: var(--blanco); font-weight: var(--peso-fuerte); text-decoration: none; }
+.heroe__accesos a:hover { background: var(--blanco); color: var(--azul); }
+
+/* Ejemplo de ficha */
+.muestra { display: grid; gap: var(--espacio-3); padding: var(--espacio-4); border-radius: var(--radio-lg); background: var(--blanco); box-shadow: 0 24px 48px -16px rgb(0 0 0 / 0.45); color: var(--tinta); }
+.muestra__aviso { margin: 0; color: var(--tinta-suave); font-size: var(--texto-xs); font-weight: var(--peso-fuerte); }
+.muestra__etiquetas { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
+.muestra h2 { font-size: 1.375rem; line-height: 1.25; letter-spacing: -0.015em; }
+.muestra__texto { margin: 0; color: var(--tinta-suave); }
+.muestra__pie { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2) var(--espacio-3); padding-top: var(--espacio-3); border-top: 1px solid var(--azul-velo); }
+
+/* Secciones */
+.seccion { padding-block: var(--espacio-6) var(--espacio-5); }
+.seccion--blanca { background: var(--blanco); }
+.seccion__cabeza { max-width: 40rem; margin-bottom: var(--espacio-4); }
+.seccion__cabeza p:not(.etiqueta) { margin: var(--espacio-2) 0 0; color: var(--tinta-suave); font-size: var(--texto-lg); }
+
+.niveles, .perfiles { display: grid; gap: var(--espacio-3); margin: 0; padding: 0; list-style: none; }
+.nivel, .perfil { display: grid; gap: var(--espacio-2); align-content: start; height: 100%; padding: var(--espacio-4); border: var(--linea); border-radius: var(--radio-lg); background: var(--blanco); box-shadow: var(--sombra-1); color: var(--tinta); text-decoration: none; transition: box-shadow 0.15s, border-color 0.15s; }
+.nivel:hover, .perfil:hover { border-color: #b3bbdc; box-shadow: var(--sombra-2); color: var(--tinta); }
+.nivel p, .perfil p { margin: 0; color: var(--tinta-suave); }
+.nivel__icono, .perfil__icono, .paso__icono { display: inline-grid; place-items: center; width: 3rem; height: 3rem; margin-bottom: var(--espacio-1); border-radius: var(--radio); background: var(--azul-velo); color: var(--azul-medio); }
+.nivel__icono .icono, .perfil__icono .icono, .paso__icono .icono { width: 1.5rem; height: 1.5rem; }
+.nivel__accion { display: inline-flex; align-items: center; gap: var(--espacio-2); margin-top: var(--espacio-2); color: var(--azul-medio); font-weight: var(--peso-fuerte); }
+.nivel:hover .nivel__accion .icono, .perfil:hover .nivel__accion .icono { translate: 0.25rem 0; }
+
+.pasos { display: grid; gap: var(--espacio-4); margin: 0; padding: 0; list-style: none; counter-reset: paso; }
+.paso { display: grid; gap: var(--espacio-2); align-content: start; }
+.paso p { margin: 0; color: var(--tinta-suave); }
+
+@media (min-width: 48rem) {
+  .niveles, .perfiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pasos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .heroe__interior { padding-block: var(--espacio-6); }
+}
+
+@media (min-width: 64rem) {
+  .heroe__interior { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--espacio-6); }
+  .pasos { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

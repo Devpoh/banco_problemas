@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block estilos %}<link rel="stylesheet" href="{% static 'css/inicio.css' %}">{% endblock %}
+
+{% block body %}
+  <section class="heroe" aria-labelledby="titulo-portada">
+    <div class="contenedor heroe__interior">
+      <div class="heroe__texto">
+        <p class="heroe__marca">Universidad de las Ciencias Informáticas</p>
+        <h1 id="titulo-portada">Cada tesis empieza por un buen problema.</h1>
+        <p class="heroe__entrada">Un banco de problemas reales, validados por investigadores, para tesis de pregrado, maestría y doctorado.</p>
+
+        <form class="heroe__buscador" method="get" action="{% url 'catalogo' %}" role="search">
+          {% include "_icono.html" with nombre="search" %}
+          <label class="solo-lector" for="buscar-portada">Buscar un problema por palabra</label>
+          <input id="buscar-portada" type="search" name="texto" maxlength="100" autocomplete="off" placeholder="Busca por palabra: redes, seguridad, aprendizaje…">
+          <button type="submit" class="boton--oro">Buscar</button>
+        </form>
+
+        <p class="heroe__accesos">
+          <span>Explorar por nivel:</span>
+          <a href="{% url 'catalogo' %}?nivel=pregrado">Pregrado</a>
+          <a href="{% url 'catalogo' %}?nivel=maestria">Maestría</a>
+          <a href="{% url 'catalogo' %}?nivel=doctorado">Doctorado</a>
+        </p>
+      </div>
+
+      <article class="muestra" aria-label="Ejemplo de cómo se verá un problema">
+        <p class="muestra__aviso">Ejemplo de ficha</p>
+        <div class="muestra__etiquetas">
+          <span class="estado estado--disponible">{% include "_icono.html" with nombre="circle-dot" %}Disponible</span>
+          <span class="chip">{% include "_icono.html" with nombre="graduation-cap" %}Maestría</span>
+        </div>
+        <h2>Detección temprana de fallos en redes de datos universitarias</h2>
+        <p class="muestra__texto">Hoy los fallos se detectan cuando ya afectaron a los usuarios. Se necesita un sistema que los anticipe.</p>
+        <div class="muestra__pie">
+          <span class="dato">{% include "_icono.html" with nombre="building-2" %}<span>UCI</span></span>
+          <span class="chip chip--tematica">{% include "_icono.html" with nombre="tag" %}Redes y seguridad</span>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="seccion" id="niveles" aria-labelledby="titulo-niveles">
+    <div class="contenedor">
+      <header class="seccion__cabeza">
+        <h2 id="titulo-niveles">Un problema a la medida de tu tesis</h2>
+        <p>Elige un nivel para ver sus problemas, o <a href="{% url 'catalogo' %}">explora todo el catálogo</a>.</p>
+      </header>
+      <ul class="niveles">
+        <li>
+          <a class="nivel" href="{% url 'catalogo' %}?nivel=pregrado">
+            <span class="nivel__icono">{% include "_icono.html" with nombre="book-open" %}</span>
+            <h3>Pregrado</h3>
+            <p>Problemas acotados para un trabajo de diploma.</p>
+            <span class="nivel__accion">Ver problemas {% include "_icono.html" with nombre="arrow-right" %}</span>
+          </a>
+        </li>
+        <li>
+          <a class="nivel" href="{% url 'catalogo' %}?nivel=maestria">
+            <span class="nivel__icono">{% include "_icono.html" with nombre="flask-conical" %}</span>
+            <h3>Maestría</h3>
+            <p>Retos que piden profundidad y aplicación.</p>
+            <span class="nivel__accion">Ver problemas {% include "_icono.html" with nombre="arrow-right" %}</span>
+          </a>
+        </li>
+        <li>
+          <a class="nivel" href="{% url 'catalogo' %}?nivel=doctorado">
+            <span class="nivel__icono">{% include "_icono.html" with nombre="graduation-cap" %}</span>
+            <h3>Doctorado</h3>
+            <p>Preguntas abiertas que requieren un aporte original.</p>
+            <span class="nivel__accion">Ver problemas {% include "_icono.html" with nombre="arrow-right" %}</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="seccion seccion--blanca" id="recorrido" aria-labelledby="titulo-recorrido">
+    <div class="contenedor">
+      <header class="seccion__cabeza">
+        <h2 id="titulo-recorrido">Del problema a la tesis, en cuatro pasos</h2>
+      </header>
+      <ol class="pasos">
+        <li class="paso"><span class="paso__icono">{% include "_icono.html" with nombre="pencil" %}</span><h3>Se propone</h3><p>Una persona con cuenta verificada describe un problema real y a quién beneficia.</p></li>
+        <li class="paso"><span class="paso__icono">{% include "_icono.html" with nombre="shield-check" %}</span><h3>Se valida</h3><p>Un investigador lo revisa, lo corrige, lo clasifica o lo fusiona con otro parecido.</p></li>
+        <li class="paso"><span class="paso__icono">{% include "_icono.html" with nombre="search" %}</span><h3>Se publica</h3><p>Los problemas aprobados entran al catálogo para que cualquiera los consulte.</p></li>
+        <li class="paso"><span class="paso__icono">{% include "_icono.html" with nombre="flask-conical" %}</span><h3>Se investiga</h3><p>Cada problema muestra si está disponible, en desarrollo o ya resuelto.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="seccion" id="perfiles" aria-labelledby="titulo-perfiles">
+    <div class="contenedor">
+      <header class="seccion__cabeza">
+        <h2 id="titulo-perfiles">¿Qué vienes a hacer?</h2>
+        <p>Elige tu caso y te mostramos el camino.</p>
+      </header>
+      <ul class="perfiles">
+        <li>
+          <a class="perfil" href="{% url 'catalogo' %}">
+            <span class="perfil__icono">{% include "_icono.html" with nombre="search" %}</span>
+            <h3>Busco un tema para mi tesis</h3>
+            <p>Consulta problemas aprobados según tu nivel, institución y temática.</p>
+            <span class="nivel__accion">Abrir el catálogo {% include "_icono.html" with nombre="arrow-right" %}</span>
+          </a>
+        </li>
+        <li>
+          <a class="perfil" href="{% if user.is_authenticated %}{% url 'proponer' %}{% else %}{% url 'account_signup' %}{% endif %}">
+            <span class="perfil__icono">{% include "_icono.html" with nombre="lightbulb" %}</span>
+            <h3>Conozco un problema real</h3>
+            <p>Propónlo con tu cuenta verificada. Un investigador lo revisa y te avisa por correo.</p>
+            <span class="nivel__accion">{% if user.is_authenticated %}Proponer un problema{% else %}Crear mi cuenta{% endif %} {% include "_icono.html" with nombre="arrow-right" %}</span>
+          </a>
+        </li>
+        <li>
+          <a class="perfil" href="#recorrido">
+            <span class="perfil__icono">{% include "_icono.html" with nombre="shield-check" %}</span>
+            <h3>Soy investigador</h3>
+            <p>Valida, corrige, clasifica y fusiona las propuestas de tu institución. Un administrador activa tu rol.</p>
+            <span class="nivel__accion">Ver cómo se valida {% include "_icono.html" with nombre="arrow-right" %}</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </section>
+{% endblock %}

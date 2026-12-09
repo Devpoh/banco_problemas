@@ -1,0 +1,37 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} · Banco de problemas{% endblock %}
+
+{% block dark-mode-vars %}{% endblock %}
+
+{# En extrahead y no en extrastyle: así carga después de los estilos propios de cada página. #}
+{% block extrahead %}{{ block.super }}
+<link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
+<link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+<link rel="stylesheet" href="{% static 'css/admin.css' %}">
+{% endblock %}
+
+{% block branding %}
+  <div id="site-name">
+    <a href="{% url 'admin:index' %}">
+      <img src="{% static 'img/logo-uci.png' %}" alt="" width="190" height="73">
+      <span>Panel del Banco de problemas</span>
+    </a>
+  </div>
+{% endblock %}
+
+{% block welcome-msg %}<span class="panel-quien">{% firstof user.get_short_name "Administrador" %}</span>{% endblock %}
+
+{% block userlinks %}
+  <a href="{% url 'inicio' %}">Ver el portal</a>
+  {% if user.has_usable_password %}<a href="{% url 'admin:password_change' %}">Cambiar contraseña</a>{% endif %}
+  <form id="logout-form" method="post" action="{% url 'admin:logout' %}">
+    {% csrf_token %}
+    <button type="submit">Cerrar sesión</button>
+  </form>
+{% endblock %}
+
+{% block nav-global %}{% endblock %}
+
+{% block nav-sidebar %}{% if has_permission %}{% include "admin/panel_menu.html" %}{% endif %}{% endblock %}

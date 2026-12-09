@@ -1,0 +1,128 @@
+{% load static %}<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#202a62">
+  <title>{% block head_title %}Inicio{% endblock %} · Banco de problemas</title>
+  <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
+  <link rel="preload" href="{% static 'fuentes/plus-jakarta-sans.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}">
+  {% block estilos %}{% endblock %}
+</head>
+<body>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+  <header class="cabecera">
+    <div class="contenedor cabecera__interior">
+      <a class="marca" href="{% url 'inicio' %}" aria-label="Banco de problemas, Universidad de las Ciencias Informáticas. Ir al inicio">
+        <img src="{% static 'img/logo-uci.png' %}" alt="" width="190" height="73">
+        <span class="marca__nombre">Banco de problemas</span>
+      </a>
+      <nav class="menu" aria-label="Secciones">
+        <a href="{% url 'catalogo' %}">{% include "_icono.html" with nombre="search" %}Catálogo</a>
+        <a href="{% url 'inicio' %}#niveles">Niveles</a>
+        <a href="{% url 'inicio' %}#recorrido">Cómo funciona</a>
+        <a href="{% url 'inicio' %}#perfiles">Para quién es</a>
+      </nav>
+      <nav class="navegacion" aria-label="Cuenta">
+        <a class="navegacion__icono" href="{% url 'catalogo' %}" aria-label="Catálogo de problemas">{% include "_icono.html" with nombre="search" %}</a>
+        {% if user.is_authenticated %}
+          {% firstof user.first_name user.email as nombre_visible %}
+          <details class="cuenta">
+            <summary>
+              <span class="cuenta__inicial" aria-hidden="true">{{ nombre_visible|first|upper }}</span>
+              <span class="cuenta__nombre">Mi cuenta</span>
+              <span class="solo-lector">Mi cuenta</span>
+              {% include "_icono.html" with nombre="chevron-down" %}
+            </summary>
+            <div class="cuenta__menu">
+              <p class="cuenta__quien">{{ user.get_full_name|default:user.email }}</p>
+              <a href="{% url 'catalogo' %}">{% include "_icono.html" with nombre="search" %}Catálogo de problemas</a>
+              <a href="{% url 'proponer' %}">{% include "_icono.html" with nombre="plus" %}Proponer un problema</a>
+              <a href="{% url 'mis_propuestas' %}">{% include "_icono.html" with nombre="clipboard-list" %}Mis propuestas</a>
+              {% if user.es_revisor %}<a href="{% url 'cola_revision' %}">{% include "_icono.html" with nombre="inbox" %}Revisar propuestas</a>{% endif %}
+              {% if user.is_staff %}<a href="{% url 'admin:index' %}">{% include "_icono.html" with nombre="settings" %}Panel de administración</a>{% endif %}
+              <a href="{% url 'account_email' %}">{% include "_icono.html" with nombre="mail" %}Mi correo</a>
+              <a href="{% url 'account_change_password' %}">{% include "_icono.html" with nombre="lock" %}Cambiar contraseña</a>
+              <form method="post" action="{% url 'account_logout' %}">
+                {% csrf_token %}
+                <button type="submit">{% include "_icono.html" with nombre="log-out" %}Cerrar sesión</button>
+              </form>
+            </div>
+          </details>
+        {% else %}
+          <a class="navegacion__enlace" href="{% url 'account_login' %}">Entrar</a>
+          <a class="boton boton--oro boton--compacto navegacion__registro" href="{% url 'account_signup' %}">Crear cuenta</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+  <main class="principal" id="contenido">
+    {% if messages %}
+      <ul class="mensajes" role="status">
+        {% for mensaje in messages %}
+          <li{% if mensaje.tags %} class="{{ mensaje.tags }}"{% endif %}>
+            {% if "error" in mensaje.tags %}{% include "_icono.html" with nombre="circle-alert" %}{% elif "success" in mensaje.tags %}{% include "_icono.html" with nombre="circle-check" %}{% else %}{% include "_icono.html" with nombre="info" %}{% endif %}
+            <span>{{ mensaje }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    {% block body %}<div class="contenedor pagina">{% block content %}{% endblock %}</div>{% endblock %}
+  </main>
+  {% block pie %}
+  <footer class="pie">
+    <div class="contenedor pie__cuerpo">
+      <div class="pie__marca">
+        <img src="{% static 'img/logo-uci.png' %}" alt="Universidad de las Ciencias Informáticas" width="190" height="73" loading="lazy">
+        <p class="pie__lema">Conectados al futuro</p>
+        <p class="pie__descripcion">Banco de problemas de investigación para tesis de pregrado, maestría y doctorado.</p>
+      </div>
+      <nav class="pie__columna" aria-labelledby="pie-portal">
+        <h2 id="pie-portal">Portal</h2>
+        <ul>
+          <li><a href="{% url 'inicio' %}">Inicio</a></li>
+          <li><a href="{% url 'catalogo' %}">Catálogo de problemas</a></li>
+          <li><a href="{% url 'inicio' %}#recorrido">Cómo funciona</a></li>
+          <li><a href="{% url 'inicio' %}#perfiles">Para quién es</a></li>
+        </ul>
+      </nav>
+      <nav class="pie__columna" aria-labelledby="pie-cuenta">
+        <h2 id="pie-cuenta">Tu cuenta</h2>
+        <ul>
+          {% if user.is_authenticated %}
+            <li><a href="{% url 'proponer' %}">Proponer un problema</a></li>
+            <li><a href="{% url 'mis_propuestas' %}">Mis propuestas</a></li>
+            {% if user.es_revisor %}<li><a href="{% url 'cola_revision' %}">Revisar propuestas</a></li>{% endif %}
+            <li><a href="{% url 'account_email' %}">Mi correo</a></li>
+            <li><a href="{% url 'account_change_password' %}">Cambiar contraseña</a></li>
+            {% if user.is_staff %}<li><a href="{% url 'admin:index' %}">Administración</a></li>{% endif %}
+          {% else %}
+            <li><a href="{% url 'account_login' %}">Entrar</a></li>
+            <li><a href="{% url 'account_signup' %}">Crear cuenta</a></li>
+            <li><a href="{% url 'account_reset_password' %}">Recuperar contraseña</a></li>
+          {% endif %}
+        </ul>
+      </nav>
+      <nav class="pie__columna pie__columna--ancha" aria-labelledby="pie-uci">
+        <h2 id="pie-uci">La UCI</h2>
+        <ul>
+          <li><a href="https://www.uci.cu/" rel="noopener">Sitio oficial</a></li>
+          <li><a href="https://admision.uci.cu/" rel="noopener">Admisión</a></li>
+          <li><a href="https://www.uci.cu/preguntas-frecuentes" rel="noopener">Preguntas frecuentes</a></li>
+          <li><a href="https://www.uci.cu/contactenos" rel="noopener">Contactos</a></li>
+        </ul>
+      </nav>
+    </div>
+    <div class="pie__base">
+      <div class="contenedor">
+        <p>Universidad de las Ciencias Informáticas</p>
+        <p>La Habana, Cuba · {% now "Y" %}</p>
+      </div>
+    </div>
+  </footer>
+  {% endblock %}
+  {% block scripts %}{% endblock %}
+</body>
+</html>

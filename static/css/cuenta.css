@@ -1,0 +1,35 @@
+/* Pantallas de cuenta: panel azul con ventajas y formulario en una tarjeta. */
+.acceso { display: grid; flex: 1; }
+.acceso__panel { display: none; background: var(--azul); color: var(--azul-velo); }
+.acceso__texto { max-width: 26rem; }
+.acceso__marca { margin: 0 0 var(--espacio-3); color: var(--oro-vivo); font-size: var(--texto-sm); font-weight: var(--peso-fuerte); }
+.acceso__frase { margin: 0 0 var(--espacio-4); color: var(--blanco); font-size: clamp(2rem, 3vw, 2.875rem); font-weight: var(--peso-grueso); letter-spacing: -0.02em; line-height: 1.1; }
+.acceso__ventajas { display: grid; gap: var(--espacio-3); margin: 0; padding: 0; list-style: none; }
+.acceso__ventajas li { display: flex; align-items: center; gap: var(--espacio-3); }
+.acceso__ventajas .icono { box-sizing: content-box; width: 1.25rem; height: 1.25rem; padding: 0.5rem; border-radius: var(--radio); background: rgb(255 255 255 / 0.12); color: var(--oro-vivo); }
+
+.acceso__formulario { display: flex; align-items: center; padding: clamp(var(--espacio-3), 5svh, var(--espacio-5)) var(--espacio-3); }
+.acceso__caja { width: 100%; max-width: 28rem; margin-inline: auto; padding: var(--espacio-4); border: var(--linea); border-radius: var(--radio-lg); background: var(--blanco); box-shadow: var(--sombra-2); }
+.acceso__caja h1 { margin-bottom: var(--espacio-2); font-size: clamp(1.625rem, 2.4vw, 2rem); }
+.acceso__caja h2 { margin-block: var(--espacio-3) var(--espacio-2); font-size: var(--texto-lg); }
+.acceso__caja p { margin-block: 0 var(--espacio-2); color: var(--tinta-suave); }
+.acceso__caja form { margin-top: var(--espacio-3); }
+.acceso__caja button[type="submit"] { width: 100%; }
+.acceso__caja hr { margin-block: var(--espacio-3); border: 0; border-top: 1px solid var(--azul-velo); }
+
+/* Los márgenes verticales se encogen con el alto de la ventana: el formulario cabe sin scroll. */
+@media (min-width: 56rem) {
+  .acceso { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
+  .acceso__panel { display: flex; align-items: center; padding: clamp(var(--espacio-4), 6svh, var(--espacio-6)) var(--espacio-5); }
+  .acceso__formulario { padding: clamp(var(--espacio-3), 5svh, var(--espacio-5)) var(--espacio-5); }
+  .acceso__caja { padding: clamp(var(--espacio-3), 4svh, var(--espacio-5)) var(--espacio-5); }
+}
+
+/* Ventanas bajas (portátil de 1280×720 con la barra del navegador): se aprieta el ritmo vertical. */
+@media (max-height: 40rem) {
+  .acceso__formulario { padding-block: var(--espacio-2); }
+  .acceso__caja { padding-block: var(--espacio-3); }
+  .acceso__caja h1 { font-size: 1.5rem; }
+  .acceso__caja form { margin-top: var(--espacio-2); }
+  .acceso__caja form p, .acceso__caja form > div { margin-bottom: 0.5rem; }
+}

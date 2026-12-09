@@ -1,0 +1,86 @@
+/* Mesa de revisión: cola densa y expediente con su columna de decisión. */
+
+/* Bandejas: pestañas en forma de píldora */
+.bandejas { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
+.bandejas a { display: inline-flex; align-items: center; gap: var(--espacio-2); min-height: 2.5rem; padding: 0 var(--espacio-3); border: 1px solid #c5cbe0; border-radius: var(--radio-pildora); background: var(--blanco); color: var(--azul); font-size: var(--texto-sm); font-weight: var(--peso-fuerte); text-decoration: none; transition: background-color 0.15s, border-color 0.15s; }
+.bandejas a:hover { border-color: var(--azul-medio); }
+.bandejas a[aria-current="page"] { border-color: var(--azul); background: var(--azul); color: var(--blanco); }
+
+/* En móvil cada fila es un bloque: título arriba y sus datos debajo. */
+.cola-caja { overflow: hidden; border: var(--linea); border-radius: var(--radio-lg); background: var(--blanco); box-shadow: var(--sombra-1); }
+.cola { width: 100%; border-collapse: collapse; }
+.cola thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.cola tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--espacio-1) var(--espacio-3); padding: var(--espacio-3); border-bottom: 1px solid var(--azul-velo); }
+.cola tbody tr:last-child { border-bottom: 0; }
+.cola th, .cola td { padding: 0; text-align: left; font-size: var(--texto-sm); }
+.cola__titulo { grid-column: 1 / -1; overflow-wrap: anywhere; }
+.cola .cola__titulo { font-size: var(--texto-md); font-weight: var(--peso-fuerte); }
+.cola__titulo a { display: inline-flex; align-items: center; min-height: var(--objetivo-clic); color: var(--azul); text-decoration: none; }
+.cola__titulo a:hover { color: var(--azul-medio); text-decoration: underline; }
+.cola td:nth-of-type(1) { grid-column: 1 / -1; color: var(--tinta-suave); }
+.cola td:nth-of-type(2) { align-self: center; color: var(--tinta-suave); }
+
+/* Expediente: cabecera con los datos del problema */
+.expediente { display: grid; gap: var(--espacio-2); padding: var(--espacio-4); border: var(--linea); border-radius: var(--radio-lg); background: var(--blanco); box-shadow: var(--sombra-1); }
+.expediente__titulo { flex: 1 1 18rem; font-size: clamp(1.5rem, 1.15rem + 1.6vw, 2.25rem); line-height: 1.15; overflow-wrap: anywhere; }
+.expediente .propuesta__motivo, .expediente .propuesta__situacion { margin-top: var(--espacio-2); }
+.revision { display: grid; gap: var(--espacio-4); align-items: start; }
+.revision__ficha { display: grid; gap: var(--espacio-3); min-width: 0; }
+.revision__subtitulo { display: flex; align-items: center; gap: var(--espacio-2); margin-bottom: var(--espacio-2); font-size: var(--texto-lg); }
+.revision__subtitulo .icono { color: var(--azul-medio); }
+.revision__ficha h3 { margin: var(--espacio-3) 0 var(--espacio-1); color: var(--tinta-suave); font-size: var(--texto-sm); font-weight: var(--peso-fuerte); letter-spacing: 0; }
+.revision__ficha section p { margin: 0; max-width: 42rem; overflow-wrap: anywhere; }
+.revision__unidas { margin: 0; padding-left: 1.25rem; overflow-wrap: anywhere; }
+.revision__unidas li { padding-block: var(--espacio-2); }
+
+/* Django agrupa las casillas en un fieldset: su leyenda debe verse como cualquier etiqueta. */
+.hoja .campo--opciones fieldset { margin: 0; padding: 0; border: 0; }
+.hoja .campo--opciones legend { margin-bottom: var(--espacio-1); font-size: var(--texto-sm); font-weight: var(--peso-fuerte); }
+.campo--opciones [id$="tematicas"] { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0 var(--espacio-3); }
+.campo--opciones [id$="tematicas"] > div { margin: 0; }
+.campo--opciones [id$="tematicas"] label { display: flex; align-items: center; gap: var(--espacio-2); min-height: var(--objetivo-clic); margin: 0; color: var(--tinta); font-weight: var(--peso-normal); }
+.campo--opciones input { flex: none; }
+.campo--casilla .errorlist { flex-basis: 100%; }
+.campo--casilla input { flex: none; }
+.campo--casilla label { flex: 1 1 0; min-width: 0; }
+
+/* La columna azul concentra lo que cambia el destino de la propuesta. */
+.decision { display: grid; gap: var(--espacio-2); padding: var(--espacio-4); border-radius: var(--radio-lg); background: var(--azul); color: var(--blanco); box-shadow: var(--sombra-2); }
+.decision h2 { display: flex; align-items: center; gap: var(--espacio-2); color: var(--blanco); font-size: var(--texto-lg); }
+.decision :focus-visible { outline: 3px solid var(--oro-vivo); outline-offset: 2px; }
+.decision details :focus-visible { outline-color: var(--azul-medio); }
+.decision__principal { width: 100%; }
+.decision__nota { margin: 0 0 var(--espacio-2); color: var(--azul-velo); font-size: var(--texto-sm); }
+.decision__seguimiento { display: grid; gap: var(--espacio-2); margin: 0; }
+.decision__vacio { margin: 0; padding: 0 var(--espacio-3) var(--espacio-3); color: var(--tinta-suave); font-size: var(--texto-sm); }
+.decision details { border-radius: var(--radio); background: var(--blanco); color: var(--tinta); }
+.decision summary { display: flex; align-items: center; gap: var(--espacio-2); min-height: var(--objetivo-clic); padding-inline: var(--espacio-3); color: var(--azul); font-weight: var(--peso-fuerte); list-style: none; cursor: pointer; }
+.decision summary::-webkit-details-marker { display: none; }
+.decision summary .icono { color: var(--azul-medio); }
+.decision summary::after { content: ""; flex: 1; }
+.decision details[open] summary { border-bottom: 1px solid var(--azul-velo); margin-bottom: var(--espacio-3); }
+.decision details form { margin: 0; padding: 0 var(--espacio-3) var(--espacio-3); }
+.decision details button { width: 100%; white-space: normal; }
+.decision details .decision__buscar { padding-bottom: var(--espacio-2); }
+.decision__buscar > div { display: flex; gap: var(--espacio-2); margin: 0; }
+.decision__buscar input { flex: 1 1 0; min-width: 0; }
+.decision details .decision__buscar button { flex: none; width: auto; padding-inline: var(--espacio-3); }
+.decision__buscar .decision__vacio { margin: var(--espacio-2) 0 0; padding: 0; }
+button.boton--peligro { border-color: var(--error); background: var(--error); color: var(--blanco); }
+button.boton--peligro:hover { border-color: var(--azul-hondo); background: var(--azul-hondo); }
+
+@media (min-width: 48rem) {
+  .cola { display: table; }
+  .cola thead { position: static; width: auto; height: auto; clip-path: none; background: var(--azul-niebla); }
+  .cola tr { display: table-row; padding: 0; }
+  .cola th, .cola td { padding: var(--espacio-3); border-bottom: 1px solid var(--azul-velo); vertical-align: middle; }
+  .cola tbody tr:last-child th, .cola tbody tr:last-child td { border-bottom: 0; }
+  .cola thead th { color: var(--tinta-suave); font-weight: var(--peso-fuerte); }
+  .cola tbody tr:hover { background: var(--azul-niebla); }
+  .cola td:nth-of-type(2) { white-space: nowrap; }
+}
+
+@media (min-width: 60rem) {
+  .revision { grid-template-columns: minmax(0, 1fr) minmax(19rem, 24rem); }
+  .decision { position: sticky; top: calc(var(--alto-cabecera) + var(--espacio-3)); max-height: calc(100vh - var(--alto-cabecera) - var(--espacio-4)); overflow-y: auto; }
+}

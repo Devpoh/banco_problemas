@@ -1,0 +1,54 @@
+{% extends "admin/base_site.html" %}
+{% load log %}
+
+{% block title %}Inicio · Panel del Banco de problemas{% endblock %}
+{% block nav-breadcrumbs %}{% endblock %}
+{% block content_title %}<h1>Hola, {% firstof user.get_short_name "administrador" %}</h1>{% endblock %}
+{% block content_subtitle %}<p class="panel-ayuda">Elige qué quieres gestionar. Si empiezas de cero, crea primero las instituciones y las temáticas.</p>{% endblock %}
+
+{% block content %}
+{% url 'admin:problemas_problema_changelist' as ver_problemas %}
+{% url 'admin:problemas_tematica_changelist' as ver_tematicas %}
+{% url 'admin:problemas_tematica_add' as anadir_tematica %}
+{% url 'admin:problemas_proyecto_changelist' as ver_proyectos %}
+{% url 'admin:problemas_proyecto_add' as anadir_proyecto %}
+{% url 'admin:cuentas_usuario_changelist' as ver_usuarios %}
+{% url 'admin:cuentas_usuario_add' as anadir_usuario %}
+{% url 'admin:cuentas_institucion_changelist' as ver_instituciones %}
+{% url 'admin:cuentas_institucion_add' as anadir_institucion %}
+<div id="content-main" class="app-list panel-inicio">
+  <div class="panel-inicio__secciones">
+    <section aria-labelledby="panel-contenido">
+      <h2 id="panel-contenido">Contenido del banco</h2>
+      <ul class="panel-lista">
+        {% include "admin/panel_fila.html" with nombre="Problemas" texto="Las propuestas de la comunidad y su estado. Aquí solo se consultan." ver=ver_problemas %}
+        {% include "admin/panel_fila.html" with nombre="Temáticas" texto="Los temas que clasifican los problemas, como Salud o Inteligencia artificial." ver=ver_tematicas anadir=anadir_tematica anadir_texto="Añadir temática" %}
+        {% include "admin/panel_fila.html" with nombre="Proyectos" texto="Líneas de trabajo de una institución que agrupan varios problemas." ver=ver_proyectos anadir=anadir_proyecto anadir_texto="Añadir proyecto" %}
+      </ul>
+    </section>
+    <section aria-labelledby="panel-personas">
+      <h2 id="panel-personas">Personas y organizaciones</h2>
+      <ul class="panel-lista">
+        {% include "admin/panel_fila.html" with nombre="Usuarios" texto="Las cuentas del portal. Aquí das el rol de investigador o administrador." ver=ver_usuarios anadir=anadir_usuario anadir_texto="Añadir usuario" %}
+        {% include "admin/panel_fila.html" with nombre="Instituciones" texto="Universidades y centros a los que pertenecen usuarios y problemas." ver=ver_instituciones anadir=anadir_institucion anadir_texto="Añadir institución" %}
+      </ul>
+    </section>
+  </div>
+  <aside class="panel-actividad" aria-labelledby="panel-reciente">
+    <h2 id="panel-reciente">Tus últimos cambios</h2>
+    {% get_admin_log 6 as admin_log for_user user %}
+    {% if admin_log %}
+      <ul>
+        {% for entrada in admin_log %}
+          <li>
+            <span class="panel-actividad__accion">{% if entrada.is_addition %}Añadiste{% elif entrada.is_change %}Modificaste{% else %}Borraste{% endif %}</span>
+            {% if entrada.is_deletion or not entrada.get_admin_url %}{{ entrada.object_repr }}{% else %}<a href="{{ entrada.get_admin_url }}">{{ entrada.object_repr }}</a>{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p>Todavía no hay cambios. Cuando añadas o modifiques algo, aparecerá aquí.</p>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

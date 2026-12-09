@@ -1,0 +1,11 @@
+{% if opts.model_name == 'usuario' %}
+  <p class="panel-ayuda">Las cuentas del portal. El rol decide qué puede hacer cada persona: un miembro propone problemas, un investigador revisa los de su institución y un administrador gestiona todo.</p>
+{% elif opts.model_name == 'institucion' %}
+  <p class="panel-ayuda">Universidades y centros del portal. Cada usuario y cada problema pertenece a una. Quien no tiene institución queda en Comunidad general.</p>
+{% elif opts.model_name == 'tematica' %}
+  <p class="panel-ayuda">Los temas que clasifican los problemas, como Salud o Inteligencia artificial. Una temática en uso no se puede borrar.</p>
+{% elif opts.model_name == 'proyecto' %}
+  <p class="panel-ayuda">Líneas de trabajo de una institución. Un problema puede pertenecer a un proyecto, pero no es obligatorio.</p>
+{% elif opts.model_name == 'problema' %}
+  <p class="panel-ayuda">Las propuestas de la comunidad y su estado. Aquí solo se consultan, para que ningún cambio se salte la revisión.</p>
+{% endif %}
