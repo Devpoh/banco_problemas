@@ -35,6 +35,7 @@ Una entrada por decisión: **fecha — qué — por qué**.
 - 2026-12-09 — Los mensajes de Django van en una campana de la cabecera y no sobre la página; error y advertencia abren el panel solos. Sin historial guardado: duran lo que la página.
 - 2026-12-09 — Pie compacto de una fila (marca y enlaces), a partir de un ejemplo del dueño; los enlaces de cuenta quedan solo en la cabecera.
 - 2026-12-09 — El administrador es el web master: no hay rol nuevo; reparte y sigue viendo y decidiendo todo — sustituye al rol web master aparte de la primera línea de este día.
+- 2026-12-09 — El admin debe ver fecha y hora de cada paso (envío, asignación, entrega de la revisión y lo demás) — lo necesita para gestionar los tiempos. El rol se sigue llamando «Administrador».
 - Detalle y puntos provisionales: sección «Fase 5c» del plan maestro.
 
 ## Técnicas

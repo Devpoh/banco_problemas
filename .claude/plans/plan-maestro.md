@@ -127,6 +127,15 @@ Lo marcado *(provisional)* lo propuso Claude y el dueño aún no lo confirmó.
 - *(provisional)* El asignado puede fusionar en cualquier publicado de su institución o en otra propuesta suya.
 - *(provisional)* Correo al revisor cuando se le asigna una propuesta.
 
+### Historial y tiempos (importante para el dueño)
+- Cada paso queda registrado con **fecha, hora y persona**: enviada, asignada o reasignada (a quién),
+  devuelta, corregida, aprobada, rechazada, fusionada, tesis solicitada, aceptada o rechazada, y parte
+  liberada o resuelta.
+- El admin ve en la lista cuándo se envió, cuándo se asignó y cuándo se entregó la revisión, con el tiempo
+  que lleva o que tardó; y en cada expediente, el historial completo.
+- El historial no se edita ni se borra. Hora de La Habana (`TIME_ZONE`).
+- *(provisional)* Solo lo ve el admin. Lo anterior a esta fase solo tiene la fecha de envío.
+
 ### Partes
 - Cada problema se divide en partes: título, descripción, nivel y estado (libre, en desarrollo, resuelta).
 - El autor puede sugerir partes al proponer (opcional); quien revisa las corrige, borra o añade.
@@ -151,7 +160,8 @@ Lo marcado *(provisional)* lo propuso Claude y el dueño aún no lo confirmó.
 ### Pasos
 1. Entorno de desarrollo y `verificar` en verde sobre el punto de partida (cierra de paso la 5b).
 2. Permisos de reparto: el investigador solo ve y decide lo asignado.
-3. Reparto: asignación, bandeja "sin asignar" y aviso.
+3. Reparto: asignación, bandeja "sin asignar", aviso e historial con fecha y hora (los pasos 4 y 5 le
+   añaden sus eventos).
 4. Partes: modelo, migración del nivel, proponer, revisar y aprobar.
 5. Solicitudes de tesis y estado automático.
 6. Catálogo, ficha, datos de ejemplo, `LEEME.txt` y cierre.
