@@ -157,6 +157,17 @@ Lo marcado *(provisional)* lo propuso Claude y el dueño aún no lo confirmó.
   libres, **resuelto** con todas resueltas, **en desarrollo** en cualquier otro caso.
 - *(provisional)* Correo a quien solicita al aceptar o rechazar. Sus solicitudes se ven en "Mis propuestas".
 
+### Mejoras aprobadas (2026-12-09)
+- **Dos entregas.** Primera: reparto, historial, contadores y plazo; el dueño la prueba. Segunda: partes y tesis.
+- La campana cuenta lo pendiente: «sin asignar» para el admin y «por revisar» para quien tiene asignaciones.
+- **Plazo de 15 días.** Una pendiente que lo pase se marca «atrasada». *(provisional)* Cuenta desde que entró
+  a pendiente (envío o corrección), así incluye lo que tarde el admin en repartir.
+- Aviso al asignar a alguien su propia propuesta: se pide confirmarlo. *(provisional)* También si es anónima,
+  aunque así el admin sepa quién la envió.
+- La solicitud de tesis pide **tutor**.
+- Al marcar una parte resuelta se guarda el **año** y un **enlace o referencia** a la tesis.
+- La primera parte de un problema aparece ya rellenada con su título.
+
 ### Pasos
 1. Entorno de desarrollo y `verificar` en verde sobre el punto de partida (cierra de paso la 5b).
 2. Permisos de reparto: el investigador solo ve y decide lo asignado.
