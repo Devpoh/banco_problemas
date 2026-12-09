@@ -1,0 +1,95 @@
+"""Reglas de los adjuntos. Puro: recibe nombre, tamaño y bytes ya leídos."""
+
+import io
+import zipfile
+from pathlib import PurePosixPath
+
+MAX_ADJUNTOS = 3
+MAX_MB_ADJUNTO = 10
+BYTES_POR_MB = 1024 * 1024
+MAX_BYTES_ADJUNTO = MAX_MB_ADJUNTO * BYTES_POR_MB
+
+FIRMA_PDF = b"%PDF-"
+FIRMA_PNG = b"\x89PNG\r\n\x1a\n"
+FIRMA_JPG = b"\xff\xd8\xff"
+FIRMA_ZIP = b"PK\x03\x04"
+FIRMAS = {
+    ".pdf": FIRMA_PDF,
+    ".png": FIRMA_PNG,
+    ".jpg": FIRMA_JPG,
+    ".jpeg": FIRMA_JPG,
+    ".docx": FIRMA_ZIP,
+}
+EXTENSION_DOCX = ".docx"
+# Los nombres dentro de un DOCX no distinguen mayúsculas: se comparan en minúsculas.
+ENTRADAS_DOCX = frozenset({"[content_types].xml", "word/document.xml"})
+ENTRADA_MACROS = "word/vbaproject.bin"
+
+ERROR_CANTIDAD = f"Se admiten como máximo {MAX_ADJUNTOS} adjuntos por problema."
+ERROR_VACIO = "El archivo está vacío."
+ERROR_TAMANO = f"Cada adjunto puede pesar como máximo {MAX_MB_ADJUNTO} MB."
+ERROR_TIPO = "Solo se admiten archivos PDF, DOCX, PNG o JPG."
+ERROR_CONTENIDO = "El contenido del archivo no corresponde a su tipo."
+ERROR_PROYECTO = "El proyecto elegido no pertenece a la institución del problema."
+ERROR_INSTITUCION_CON_UNIDAS = (
+    "Esta propuesta tiene otras unidas a ella: no puede cambiar de institución."
+)
+
+
+class DatoInvalido(Exception):
+    """Un dato no cumple las reglas; su texto se puede mostrar al usuario."""
+
+
+class AdjuntoInvalido(DatoInvalido):
+    """El adjunto no cumple las reglas."""
+
+
+class InstitucionInvalida(DatoInvalido):
+    """La institución elegida no se puede aplicar a este problema."""
+
+
+def validar_proyecto(institucion_problema_id: int, institucion_proyecto_id: int | None) -> None:
+    """Sin proyecto no hay nada que comprobar; con proyecto, debe ser de la misma institución."""
+    if institucion_proyecto_id is not None and institucion_proyecto_id != institucion_problema_id:
+        raise DatoInvalido(ERROR_PROYECTO)
+
+
+def validar_cambio_institucion(actual_id: int, nueva_id: int, *, tiene_unidas: bool) -> None:
+    """Una fusión vive en una sola institución: la principal no se la lleva a otra."""
+    if tiene_unidas and actual_id != nueva_id:
+        raise InstitucionInvalida(ERROR_INSTITUCION_CON_UNIDAS)
+
+
+def validar_cantidad(existentes: int, nuevos: int) -> None:
+    if existentes + nuevos > MAX_ADJUNTOS:
+        raise AdjuntoInvalido(ERROR_CANTIDAD)
+
+
+def validar_tamano(tamano: int) -> None:
+    """Se llama antes de leer el archivo, para no cargar en memoria uno enorme."""
+    if tamano <= 0:
+        raise AdjuntoInvalido(ERROR_VACIO)
+    if tamano > MAX_BYTES_ADJUNTO:
+        raise AdjuntoInvalido(ERROR_TAMANO)
+
+
+def _es_docx(contenido: bytes) -> bool:
+    # Solo se lee el índice del ZIP: sin descomprimir, una bomba ZIP no gasta memoria.
+    try:
+        with zipfile.ZipFile(io.BytesIO(contenido)) as archivo:
+            nombres = {nombre.lower() for nombre in archivo.namelist()}
+    except (zipfile.BadZipFile, ValueError, NotImplementedError):
+        return False
+    return nombres >= ENTRADAS_DOCX and ENTRADA_MACROS not in nombres
+
+
+def validar_contenido(nombre: str, contenido: bytes) -> None:
+    """Comprueba la extensión y que los bytes reales correspondan a ella."""
+    extension = PurePosixPath(nombre).suffix.lower()
+    firma = FIRMAS.get(extension)
+    if firma is None:
+        raise AdjuntoInvalido(ERROR_TIPO)
+    if not contenido.startswith(firma):
+        raise AdjuntoInvalido(ERROR_CONTENIDO)
+    if extension == EXTENSION_DOCX and not _es_docx(contenido):
+        raise AdjuntoInvalido(ERROR_CONTENIDO)

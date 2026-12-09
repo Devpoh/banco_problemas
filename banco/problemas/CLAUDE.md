@@ -1,0 +1,27 @@
+# Pieza: problemas
+
+Problemas, su clasificación, sus estados y quién puede actuar sobre ellos. Puede importar de `cuentas`.
+
+- `banco/problemas/__init__.py` — marca el paquete
+- `banco/problemas/apps.py` — registro de la app
+- `banco/problemas/models.py` — `Problema`, `Tematica`, `Proyecto`, `Adjunto` y reglas de la base [modelo, constraints]
+- `banco/problemas/admin.py` — gestiona temáticas y proyectos; problemas en solo lectura [panel]
+- `banco/problemas/migrations/__init__.py` — marca el paquete de migraciones
+- `banco/problemas/migrations/0001_initial.py` — crea las tablas de problemas
+- `banco/problemas/migrations/0002_indice_estado_creado.py` — índice para la cola y el catálogo [rendimiento]
+- `banco/problemas/migrations/0003_extension_unaccent.py` — activa `unaccent` para buscar sin tildes [búsqueda]
+- `banco/problemas/flujo.py` — estados, transiciones y datos que exige cada cambio; puro [estados, aprobar]
+- `banco/problemas/permisos.py` — quién propone, revisa, ve y corrige; puro [roles, acceso]
+- `banco/problemas/validadores.py` — adjuntos (cantidad, tamaño, contenido real) y proyecto de la misma institución; puro [archivos, DOCX]
+- `banco/problemas/servicios.py` — proponer y corregir con sus adjuntos y avisos [transacciones]
+- `banco/problemas/servicios_revision.py` — editar, aprobar, devolver, rechazar, fusionar y seguimiento [revisión, decisiones]
+- `banco/problemas/correos.py` — avisos a autores de recepción, decisiones y fusiones; un fallo se registra y no revierte [email]
+- `banco/problemas/formularios.py` — proponer, corregir, clasificar, motivo, fusión y filtros del catálogo [forms]
+- `banco/problemas/consultas.py` — propuestas de un autor, bandejas, candidatas a principal, catálogo con búsqueda en español, ficha pública y créditos [queries, cola, filtros]
+- `banco/problemas/vistas_autor.py` — proponer, Mis propuestas y corregir; vistas finas que llaman a servicios [autor]
+- `banco/problemas/vistas_revision.py` — cola y decisiones de quien revisa; vistas finas [revisión]
+- `banco/problemas/vistas_publicas.py` — catálogo, detalle público y descarga de adjuntos con `puede_ver` [descargas, catálogo]
+- `banco/problemas/urls.py` — rutas de catálogo, autor, revisión y adjuntos
+
+Un cambio de estado se valida con `flujo.validar_transicion` y se hace en `servicios.py`. Los avisos
+salen con `transaction.on_commit`. Un adjunto solo se sirve por `descargar_adjunto`, nunca desde `media/`.

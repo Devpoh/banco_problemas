@@ -1,0 +1,191 @@
+"""Problemas, su clasificación y sus adjuntos. Los cambios de estado van por `servicios.py`."""
+
+import uuid
+from pathlib import PurePosixPath
+from typing import ClassVar
+
+from django.conf import settings
+from django.db import models
+from django.db.models import F, Q
+
+from banco.cuentas.models import Institucion
+from banco.problemas.flujo import ESTADOS_CON_MOTIVO, ESTADOS_PUBLICOS, ETIQUETAS_ESTADO, Estado
+
+MAX_NOMBRE = 150
+MAX_TITULO = 250
+MAX_PALABRAS_CLAVE = 300
+MAX_ENTIDAD = 200
+MAX_NIVEL = 20
+MAX_ESTADO = 20
+MAX_NOMBRE_ARCHIVO = 255
+CARPETA_ADJUNTOS = "adjuntos"
+
+# Ordenados: un conjunto cambia de orden entre ejecuciones y generaría migraciones falsas.
+_VALORES_PUBLICOS = sorted(estado.value for estado in ESTADOS_PUBLICOS)
+_VALORES_CON_MOTIVO = sorted(estado.value for estado in ESTADOS_CON_MOTIVO)
+
+
+class Nivel(models.TextChoices):
+    PREGRADO = "pregrado", "Pregrado"
+    MAESTRIA = "maestria", "Maestría"
+    DOCTORADO = "doctorado", "Doctorado"
+
+
+class Tematica(models.Model):
+    nombre = models.CharField(max_length=MAX_NOMBRE, unique=True)
+    slug = models.SlugField(max_length=MAX_NOMBRE, unique=True)
+
+    class Meta:
+        ordering: ClassVar[list[str]] = ["nombre"]
+        verbose_name = "temática"
+        verbose_name_plural = "temáticas"
+
+    def __str__(self) -> str:
+        return self.nombre
+
+
+class Proyecto(models.Model):
+    nombre = models.CharField(max_length=MAX_NOMBRE)
+    descripcion = models.TextField("descripción", blank=True)
+    tematica = models.ForeignKey(
+        Tematica, on_delete=models.PROTECT, related_name="proyectos", verbose_name="temática"
+    )
+    institucion = models.ForeignKey(
+        Institucion, on_delete=models.PROTECT, related_name="proyectos", verbose_name="institución"
+    )
+
+    class Meta:
+        ordering: ClassVar[list[str]] = ["nombre"]
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.UniqueConstraint(
+                fields=["institucion", "nombre"], name="proyecto_nombre_unico_por_institucion"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.nombre
+
+
+class Problema(models.Model):
+    titulo = models.CharField("título", max_length=MAX_TITULO)
+    descripcion = models.TextField("descripción")
+    justificacion = models.TextField("justificación e impacto")
+    palabras_clave = models.CharField(max_length=MAX_PALABRAS_CLAVE)
+    entidad_beneficiaria = models.CharField(max_length=MAX_ENTIDAD)
+    # Vacío mientras se propone: se exige al publicar.
+    nivel = models.CharField(max_length=MAX_NIVEL, choices=Nivel.choices, blank=True)
+    institucion = models.ForeignKey(
+        Institucion, on_delete=models.PROTECT, related_name="problemas", verbose_name="institución"
+    )
+    tematicas = models.ManyToManyField(
+        Tematica,
+        through="ProblemaTematica",
+        related_name="problemas",
+        blank=True,
+        verbose_name="temáticas",
+    )
+    proyecto = models.ForeignKey(
+        Proyecto, on_delete=models.PROTECT, related_name="problemas", null=True, blank=True
+    )
+    # PROTECT: cada autor conserva su crédito; una cuenta con propuestas se desactiva.
+    autor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="propuestas",
+        editable=False,
+    )
+    anonimo = models.BooleanField("publicar sin mi nombre", default=False)
+    estado = models.CharField(
+        max_length=MAX_ESTADO,
+        choices=ETIQUETAS_ESTADO,
+        default=Estado.PENDIENTE.value,
+        editable=False,
+    )
+    motivo = models.TextField(blank=True)
+    fusionado_en = models.ForeignKey(
+        "self",
+        on_delete=models.PROTECT,
+        related_name="fusionados",
+        null=True,
+        blank=True,
+        editable=False,
+    )
+    responsable = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        related_name="problemas_a_cargo",
+        null=True,
+        blank=True,
+    )
+    creado = models.DateTimeField(auto_now_add=True)
+    actualizado = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering: ClassVar[list[str]] = ["-creado", "-id"]
+        # La cola y el catálogo filtran por estado y ordenan por antigüedad.
+        indexes: ClassVar[list[models.Index]] = [
+            models.Index(fields=["estado", "creado"], name="problema_estado_creado"),
+        ]
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.CheckConstraint(
+                condition=Q(estado__in=list(ETIQUETAS_ESTADO)), name="problema_estado_valido"
+            ),
+            models.CheckConstraint(
+                condition=Q(nivel="") | Q(nivel__in=Nivel.values), name="problema_nivel_valido"
+            ),
+            models.CheckConstraint(
+                condition=~Q(estado__in=_VALORES_CON_MOTIVO, motivo=""),
+                name="problema_devuelto_o_rechazado_con_motivo",
+            ),
+            models.CheckConstraint(
+                condition=~Q(estado__in=_VALORES_PUBLICOS, nivel=""),
+                name="problema_publico_con_nivel",
+            ),
+            models.CheckConstraint(
+                condition=Q(estado=Estado.FUSIONADA.value, fusionado_en__isnull=False)
+                | (~Q(estado=Estado.FUSIONADA.value) & Q(fusionado_en__isnull=True)),
+                name="problema_fusion_coherente",
+            ),
+            models.CheckConstraint(
+                condition=~Q(fusionado_en=F("id")), name="problema_no_fusionado_consigo"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.titulo
+
+
+class ProblemaTematica(models.Model):
+    """Tabla explícita para proteger la temática: un problema público debe conservar alguna."""
+
+    problema = models.ForeignKey(Problema, on_delete=models.CASCADE)
+    tematica = models.ForeignKey(Tematica, on_delete=models.PROTECT)
+
+    class Meta:
+        verbose_name = "temática del problema"
+        verbose_name_plural = "temáticas del problema"
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.UniqueConstraint(
+                fields=["problema", "tematica"], name="problema_tematica_unica"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.problema_id}-{self.tematica_id}"
+
+
+def ruta_adjunto(_instancia: "Adjunto", nombre: str) -> str:
+    # El nombre del cliente no decide la ruta; el original se guarda aparte para mostrarlo.
+    return f"{CARPETA_ADJUNTOS}/{uuid.uuid4().hex}{PurePosixPath(nombre).suffix.lower()}"
+
+
+class Adjunto(models.Model):
+    problema = models.ForeignKey(Problema, on_delete=models.CASCADE, related_name="adjuntos")
+    archivo = models.FileField(upload_to=ruta_adjunto)
+    nombre_original = models.CharField(max_length=MAX_NOMBRE_ARCHIVO)
+
+    class Meta:
+        ordering: ClassVar[list[str]] = ["id"]
+
+    def __str__(self) -> str:
+        return self.nombre_original

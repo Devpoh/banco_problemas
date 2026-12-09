@@ -1,0 +1,136 @@
+"""Estados de un problema y transiciones permitidas. Puro: sin ORM, red, archivos ni reloj."""
+
+from enum import StrEnum
+
+
+class Estado(StrEnum):
+    PENDIENTE = "pendiente"
+    DISPONIBLE = "disponible"
+    DEVUELTA = "devuelta"
+    RECHAZADA = "rechazada"
+    FUSIONADA = "fusionada"
+    EN_DESARROLLO = "en_desarrollo"
+    RESUELTO = "resuelto"
+
+
+ETIQUETAS_ESTADO: dict[str, str] = {
+    Estado.PENDIENTE.value: "Pendiente",
+    Estado.DISPONIBLE.value: "Disponible",
+    Estado.DEVUELTA.value: "Devuelta",
+    Estado.RECHAZADA.value: "Rechazada",
+    Estado.FUSIONADA.value: "Fusionada",
+    Estado.EN_DESARROLLO.value: "En desarrollo",
+    Estado.RESUELTO.value: "Resuelto",
+}
+
+SITUACION_PARA_EL_AUTOR: dict[str, str] = {
+    Estado.PENDIENTE.value: "En espera de que un investigador la revise.",
+    Estado.DISPONIBLE.value: "Publicada. Ya se puede elegir como tema de tesis.",
+    Estado.DEVUELTA.value: "Un investigador pidió cambios. Corrígela y vuelve a enviarla.",
+    Estado.RECHAZADA.value: "No se publicará.",
+    Estado.FUSIONADA.value: "Se unió a otra propuesta parecida. Conservas el crédito como autor.",
+    Estado.EN_DESARROLLO.value: "Publicada. Alguien ya trabaja en ella.",
+    Estado.RESUELTO.value: "Publicada y resuelta.",
+}
+
+ESTADOS_PUBLICOS = frozenset({Estado.DISPONIBLE, Estado.EN_DESARROLLO, Estado.RESUELTO})
+ESTADOS_CON_MOTIVO = frozenset({Estado.DEVUELTA, Estado.RECHAZADA})
+# Los que un revisor aún puede editar y los únicos que pueden recibir una fusión.
+ESTADOS_ABIERTOS = frozenset({Estado.PENDIENTE, *ESTADOS_PUBLICOS})
+ORDEN_SEGUIMIENTO = (Estado.DISPONIBLE, Estado.EN_DESARROLLO, Estado.RESUELTO)
+MIN_TEMATICAS_PARA_PUBLICAR = 1
+
+TRANSICIONES: dict[str, frozenset[Estado]] = {
+    Estado.PENDIENTE: frozenset(
+        {Estado.DISPONIBLE, Estado.DEVUELTA, Estado.RECHAZADA, Estado.FUSIONADA}
+    ),
+    Estado.DEVUELTA: frozenset({Estado.PENDIENTE}),
+    Estado.DISPONIBLE: frozenset({Estado.EN_DESARROLLO}),
+    Estado.EN_DESARROLLO: frozenset({Estado.DISPONIBLE, Estado.RESUELTO}),
+    Estado.RESUELTO: frozenset({Estado.EN_DESARROLLO}),
+    Estado.RECHAZADA: frozenset(),
+    Estado.FUSIONADA: frozenset(),
+}
+
+ERROR_TRANSICION = "Un problema «{origen}» no puede pasar a «{destino}»."
+ERROR_MOTIVO = "Indica el motivo."
+ERROR_NIVEL = "Indica el nivel antes de publicar."
+ERROR_TEMATICA = "Indica al menos una temática antes de publicar."
+ERROR_APROBAR = "Solo se aprueba una propuesta pendiente."
+ERROR_NO_EDITABLE = "Un problema «{estado}» ya no se puede editar."
+ERROR_FUSION_MISMA = "Una propuesta no puede fusionarse consigo misma."
+ERROR_FUSION_INSTITUCION = "Solo se fusionan propuestas de la misma institución."
+ERROR_FUSION_PRINCIPAL = "La propuesta principal debe estar pendiente o publicada."
+
+
+class TransicionInvalida(Exception):
+    """El cambio de estado no cumple las reglas; su texto se puede mostrar al usuario."""
+
+
+def puede_transitar(origen: str, destino: str) -> bool:
+    return destino in TRANSICIONES.get(origen, frozenset())
+
+
+def validar_transicion(
+    origen: str,
+    destino: str,
+    *,
+    motivo: str = "",
+    nivel: str = "",
+    num_tematicas: int = 0,
+) -> None:
+    """Lanza `TransicionInvalida` si el cambio no está permitido o le faltan datos."""
+    if not puede_transitar(origen, destino):
+        raise TransicionInvalida(
+            ERROR_TRANSICION.format(
+                origen=ETIQUETAS_ESTADO.get(origen, origen),
+                destino=ETIQUETAS_ESTADO.get(destino, destino),
+            )
+        )
+    if destino in ESTADOS_CON_MOTIVO and not motivo.strip():
+        raise TransicionInvalida(ERROR_MOTIVO)
+    if destino in ESTADOS_PUBLICOS:
+        validar_clasificacion(nivel, num_tematicas)
+
+
+def validar_clasificacion(nivel: str, num_tematicas: int) -> None:
+    if not nivel:
+        raise TransicionInvalida(ERROR_NIVEL)
+    if num_tematicas < MIN_TEMATICAS_PARA_PUBLICAR:
+        raise TransicionInvalida(ERROR_TEMATICA)
+
+
+def validar_aprobacion(estado: str, nivel: str, num_tematicas: int) -> None:
+    """«En desarrollo» también llega a «disponible», pero eso es seguimiento, no aprobar."""
+    if estado != Estado.PENDIENTE:
+        raise TransicionInvalida(ERROR_APROBAR)
+    validar_transicion(estado, Estado.DISPONIBLE, nivel=nivel, num_tematicas=num_tematicas)
+
+
+def validar_edicion(estado: str, nivel: str, num_tematicas: int) -> None:
+    """Un revisor edita lo abierto; lo ya publicado no puede quedarse sin clasificación."""
+    if estado not in ESTADOS_ABIERTOS:
+        raise TransicionInvalida(
+            ERROR_NO_EDITABLE.format(estado=ETIQUETAS_ESTADO.get(estado, estado))
+        )
+    if estado in ESTADOS_PUBLICOS:
+        validar_clasificacion(nivel, num_tematicas)
+
+
+def validar_fusion(
+    problema_id: int, principal_id: int, estado_principal: str, *, misma_institucion: bool
+) -> None:
+    """Reglas de la principal; el estado de la que se cierra lo valida `validar_transicion`."""
+    if problema_id == principal_id:
+        raise TransicionInvalida(ERROR_FUSION_MISMA)
+    if not misma_institucion:
+        raise TransicionInvalida(ERROR_FUSION_INSTITUCION)
+    if estado_principal not in ESTADOS_ABIERTOS:
+        raise TransicionInvalida(ERROR_FUSION_PRINCIPAL)
+
+
+def destinos_de_seguimiento(estado: str) -> list[Estado]:
+    """Solo entre estados públicos: aprobar desde «pendiente» no es seguimiento."""
+    if estado not in ESTADOS_PUBLICOS:
+        return []
+    return [destino for destino in ORDEN_SEGUIMIENTO if puede_transitar(estado, destino)]
