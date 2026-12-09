@@ -1,0 +1,68 @@
+# Decisiones
+
+Una entrada por decisión: **fecha — qué — por qué**.
+
+## Del dueño (22/11/2026)
+- 2026-11-22 — Sin sobreingeniería, ni más ni menos — requisito central del proyecto.
+- 2026-11-22 — Máximo 600 líneas por archivo, con aviso desde 500 — es un tope; no se rellenan archivos.
+- 2026-11-22 — `frontend-design` autorizada y estética azul y blanca de la UCI — el dueño retiró la prohibición y la identidad neutral tras ver la primera versión.
+- 2026-11-22 — Logo oficial de la UCI, solo Lato como en uci.cu y cada sección a pantalla completa con ajuste al desplazar — pedido del dueño.
+- 2026-11-22 — Django con PostgreSQL y Docker — menos código propio y portable, con servidor aún sin decidir.
+- 2026-11-22 — Banco único con filtro por institución; investigador asignado por un admin a una institución.
+- 2026-11-22 — Cuenta con correo verificado para proponer; el público ve solo lo aprobado.
+- 2026-11-22 — Nombre del autor visible con opción anónima; correo nunca público.
+- 2026-11-22 — Fusión con una propuesta principal y las demás enlazadas.
+- 2026-11-22 — Avisos por correo más una sola página "Mis propuestas" — hace falta para corregir las devueltas.
+- 2026-11-22 — Seguimiento por estado manual: disponible, en desarrollo, resuelto.
+- 2026-11-22 — Git local con respaldo verificado en `D:\Respaldos\Banco-de-problemas\`.
+- 2026-11-22 — Portal y panel rediseñados con la identidad de la UCI, panel siempre claro y en lenguaje sencillo; en móvil el ajuste al desplazar es suave para poder leer secciones altas — pedido del dueño.
+- 2026-11-22 — Investigadores y admins pueden aprobar sus propias propuestas; el investigador, solo en su institución — decisión expresa del dueño.
+- 2026-11-22 — Subagentes prohibidos, también los que abren `/code-review` y `/security-review`; Claude revisa el diff en la sesión principal — un subagente gastó unos 100 000 tokens y era la segunda vez. Bloqueado en `.claude/settings.json`.
+- 2026-11-22 — En desarrollo, sin Docker: el PostgreSQL 17.6 ya instalado, con datos propios en `datos/postgres/data` y puerto 54318; Docker solo para producción (Fase 6) — Docker Desktop pone lenta la laptop y guarda sus datos en C:. Se arranca con `npm run dev`. Antes de la Fase 6, decidir si producción usa 17 o 18.
+
+- 2026-11-22 — Correo por Resend, no Gmail — el dueño usará su clave de Resend; entra por SMTP (`smtp.resend.com`, usuario `resend`) con las mismas variables `EMAIL_*`, sin dependencia nueva. Resend exige un dominio verificado para enviar a cualquier destinatario.
+- 2026-11-23 — Se mantienen plantillas de Django, CSS propio y htmx tras valorar React y Next — el dueño lo confirmó: el portal es de formularios, listas y permisos, y una API añadiría código y superficie sin resolver ningún problema real.
+
+## Del dueño (09/12/2026)
+- 2026-12-09 — Rediseño visual (5b) aprobado.
+- 2026-12-09 — Rol web master global, con todo lo de un admin, que reparte las propuestas; el reparto es obligatorio y a investigadores de la misma institución o a admins — sustituye la cola abierta por institución.
+- 2026-12-09 — Problemas divididos en partes que se solicitan para una tesis: una tesis por parte, la acepta un revisor y se publica nombre, título y nivel.
+- 2026-12-09 — El autor puede sugerir partes y quien revisa decide; publicar exige al menos una; el nivel pasa a la parte.
+- 2026-12-09 — El estado en desarrollo y resuelto se calcula desde las partes — sustituye el seguimiento manual del 2026-11-22.
+- 2026-12-09 — Historial de git nuevo en esta copia, que llegó sin él.
+- Detalle y puntos provisionales: sección «Fase 5c» del plan maestro.
+
+## Técnicas
+- 2026-11-22 — Quien propone elige institución y proyecto opcional; nivel y temáticas las pone el revisor al aprobar — flujo.py ya exige ambos para publicar y un autor novato no sabe clasificar.
+- 2026-11-22 — `descargar_adjunto` vive en `vistas_publicas.py` — sirve a autor, revisores y público con una sola regla (`puede_ver`); no hace falta un cuarto archivo de vistas.
+- 2026-11-22 — Un problema sin permiso responde 404 y uno visible pero no corregible, 403 — no se revela qué propuestas existen.
+- 2026-11-22 — Los avisos de propuesta recibida y corregida van solo al autor; no hay aviso a revisores — la cola de la Fase 4 es su herramienta y el plan no pide más. Provisional, pendiente del dueño.
+- 2026-11-22 — Solo se fusionan propuestas de la misma institución, en una principal pendiente o publicada, y lo que colgaba de la fusionada pasa a la nueva principal — evita cadenas y que un revisor toque otra institución; por eso una principal con unidas no cambia de institución al corregirse. Confirmada por el dueño (2026-11-23).
+- 2026-11-22 — Los autores fusionados reciben aviso cuando la principal se publica, cambia de seguimiento o se rechaza, sin ver su título ni su motivo — conservan seguimiento sin revelar una propuesta privada ajena. Confirmada por el dueño (2026-11-23).
+- 2026-11-22 — El revisor no cambia institución ni anonimato; `responsable` es quien aprobó — son decisiones del autor, que puede cambiarlas al corregir, y queda constancia de quién publicó. Confirmada por el dueño (2026-11-23).
+- 2026-11-23 — Una propuesta anónima también oculta su autor al revisor — para decidir no hace falta saber quién la envió y así se evita el sesgo; el panel de administración sí muestra el autor. Confirmada por el dueño (2026-11-23).
+- 2026-11-23 — Correo con límite de 10 s y, si el servidor no responde, no se insiste con los demás autores de ese aviso — se envía dentro de la petición y Celery no entra en el stack; el fallo queda registrado y la decisión no se revierte.
+- 2026-11-23 — La lista de fusión muestra hasta 50 candidatas con búsqueda por título y valida contra todas — con miles de propuestas la ficha pesaría demasiado.
+- 2026-11-23 — Temáticas y proyectos los crea solo un admin en el panel; el investigador clasifica con los existentes — evita duplicados. Confirmada por el dueño (2026-11-23).
+- 2026-11-23 — Rechazar y fusionar piden una casilla de confirmación en el servidor, sin diálogos de JavaScript — son irreversibles y la página debe funcionar sin JS.
+- 2026-11-22 — Los servicios de revisión van en `servicios_revision.py`, con su test y en la lista del sabotaje — `test_servicios.py` pasaría de 600 líneas y el sabotaje solo corre `test_<módulo>.py`.
+- 2026-11-22 — Pendiente para la Fase 6: limitar el tamaño total de la subida en el servidor web (Gunicorn o proxy) — Django solo comprueba los 10 MB por archivo después de recibirlo; un envío enorme ocuparía disco temporal antes de rechazarse.
+- 2026-11-22 — Correo con `MAILERS` de Django 6.1 — los ajustes `EMAIL_*` están deprecados y daban avisos en cada test.
+- 2026-11-22 — Sistema de trabajo copiado de Wally sin `vigilaContexto`, relevo ni orquestado — coste sin beneficio en un proyecto de este tamaño.
+- 2026-11-22 — `revisar-cambios` eliminada — la revisión se hace leyendo el diff en la sesión principal.
+- 2026-11-22 — Sabotaje por niveles — con base de datos en cada paso sería demasiado lento.
+- 2026-11-22 — htmx 2 y no 4 — la 4 acaba de salir y la 2 sigue soportada.
+- 2026-11-22 — PostgreSQL 18 y no 19 — la 19 salió hace días.
+- 2026-11-22 — `Rol` en `cuentas/roles.py`, sin Django — `permisos.py` lo necesita y debe seguir puro.
+- 2026-11-22 — Problemas en solo lectura en el panel — editarlos allí se saltaría `flujo` y `servicios`.
+- 2026-11-22 — Los adjuntos de un problema público son públicos, con la misma regla `puede_ver` — el plan solo protege los de propuestas no aprobadas.
+- 2026-11-22 — Autores, temáticas, proyectos e instituciones en uso no se borran (`PROTECT`) — conservan crédito y clasificación; una cuenta con propuestas se desactiva.
+- 2026-11-23 — Búsqueda del catálogo con texto completo de PostgreSQL (`spanish` + `unaccent`) calculado al vuelo, sin columna ni índice GIN — `unaccent` no es inmutable y no se indexa directo; con cientos o miles de problemas públicos basta. Si crece: columna `busqueda` + GIN. Pesos: título > palabras clave > entidad y descripción > justificación. La extensión `unaccent` la crea la migración `0003`, así que el usuario de la base debe poder crearla (en PostgreSQL 13+ es de confianza para el dueño de la base).
+- 2026-11-23 — El detalle público existe solo para estados públicos: lo demás da 404 a todos, también al autor y a los revisores — ellos tienen Mis propuestas y la mesa de revisión; así una URL pública nunca revela una propuesta privada. Provisional, pendiente del dueño.
+- 2026-11-23 — El detalle acredita al autor y a los de las propuestas fusionadas en él, salvo quien pidió anonimato; si nadie queda, «Autoría reservada» — es el crédito que promete el plan a cada autor fusionado. Provisional, pendiente del dueño.
+- 2026-11-23 — El catálogo se ordena por `actualizado` (lo recién publicado o con seguimiento nuevo, primero) y no hay fecha de publicación propia — un campo más no se justifica todavía; con texto, por relevancia.
+- 2026-11-23 — Los filtros solo ofrecen instituciones, temáticas y proyectos con algún problema público, y un valor inválido en la URL se ignora — un filtro que no lleva a nada es ruido, y un enlace viejo no debe dar error.
+- 2026-11-23 — Presupuesto de `verificar` completo sube de 90 a 120 s — con la Fase 5 hay más de 550 tests de ~0,1 s y ya pasaba de 90 s; paralelizar pytest añadiría una dependencia. Provisional, pendiente del dueño.
+- 2026-11-23 — Rediseño visual completo, en Django + htmx y sin React — el dueño pidió un aspecto moderno («limpia y moderna»); el problema era de diseño, no de plantillas, y React exigiría API y reescribir todo. Sustituye a la decisión del 2026-11-22 de solo Lato y secciones a pantalla completa: ahora Plus Jakarta Sans, sin scroll por saltos, esquinas amplias y sombras suaves.
+- 2026-11-23 — Iconos de Lucide (ISC) en un sprite propio (`static/img/iconos.svg`, solo los usados) y no SVG dibujados a mano ni CDN — el dueño pidió una biblioteca; el sprite se regenera con `scripts/iconos.mjs` a partir de `npm pack lucide-static`.
+- 2026-11-23 — htmx 2.0.11 en `static/vendor/` (de `npm pack`, que verifica la integridad contra el registro; sha384 `2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg`) con `includeIndicatorStyles` y `allowEval` apagados, para una CSP sin `unsafe-inline` ni `unsafe-eval`. El servidor devuelve siempre la página entera y htmx recorta `#resultados` con `hx-select`: sin plantilla parcial ni rama `HX-Request`, y sin JavaScript el formulario funciona igual.

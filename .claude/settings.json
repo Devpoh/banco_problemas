@@ -1,0 +1,189 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "plansDirectory": ".claude/plans",
+  "enabledPlugins": {
+    "frontend-design@claude-plugins-official": true
+  },
+  "permissions": {
+    "allow": [
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git show*)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git branch --show-current)",
+      "Bash(git branch --list)",
+      "Bash(git branch -vv)",
+      "Bash(git switch -c *)",
+      "Bash(git switch main)",
+      "Bash(git switch fase-*)",
+      "Bash(git checkout -b *)",
+      "Bash(git merge *)",
+      "Bash(git stash push*)",
+      "Bash(git stash list*)",
+      "Bash(git stash pop*)",
+      "Bash(git bundle *)",
+      "Bash(node scripts/*)",
+      "Bash(node --test scripts/*)",
+      "Bash(python scripts/*)",
+      "Bash(.venv/Scripts/python -m pytest*)",
+      "Bash(.venv/Scripts/python -m ruff*)",
+      "Bash(.venv/Scripts/python -m mypy*)",
+      "Bash(.venv/Scripts/python manage.py check*)",
+      "Bash(.venv/Scripts/python manage.py makemigrations*)",
+      "Bash(.venv/Scripts/python manage.py migrate*)",
+      "Bash(.venv/Scripts/python manage.py showmigrations*)",
+      "Bash(.venv/Scripts/python manage.py collectstatic*)",
+      "Bash(.venv/Scripts/python manage.py runserver*)",
+      "Bash(docker compose ps*)",
+      "Bash(docker compose logs*)",
+      "Bash(docker compose build*)",
+      "Bash(docker compose up*)",
+      "PowerShell(git status*)",
+      "PowerShell(git diff*)",
+      "PowerShell(git log*)",
+      "PowerShell(git show*)",
+      "PowerShell(git add *)",
+      "PowerShell(git commit *)",
+      "PowerShell(git switch -c *)",
+      "PowerShell(git switch main)",
+      "PowerShell(git switch fase-*)",
+      "PowerShell(git bundle *)",
+      "PowerShell(node scripts/*)",
+      "PowerShell(node --test scripts/*)",
+      "PowerShell(python scripts/*)",
+      "PowerShell(.venv\\\\Scripts\\\\python -m pytest*)",
+      "PowerShell(.venv\\\\Scripts\\\\python -m ruff*)",
+      "PowerShell(.venv\\\\Scripts\\\\python -m mypy*)",
+      "PowerShell(.venv\\\\Scripts\\\\python manage.py check*)",
+      "PowerShell(.venv\\\\Scripts\\\\python manage.py makemigrations*)",
+      "PowerShell(.venv\\\\Scripts\\\\python manage.py migrate*)",
+      "PowerShell(.venv\\\\Scripts\\\\python manage.py showmigrations*)",
+      "PowerShell(.venv\\\\Scripts\\\\python manage.py collectstatic*)",
+      "PowerShell(.venv\\\\Scripts\\\\python manage.py runserver*)",
+      "PowerShell(docker compose ps*)",
+      "PowerShell(docker compose logs*)",
+      "PowerShell(docker compose build*)",
+      "PowerShell(docker compose up*)"
+    ],
+    "deny": [
+      "Agent",
+      "Task",
+      "Skill(code-review)",
+      "Skill(code-review:code-review)",
+      "Skill(security-review)",
+      "Skill(simplify)",
+      "Skill(anthropic-skills:deep-research)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git reset --hard*)",
+      "Bash(git clean -f*)",
+      "Bash(git branch* -D*)",
+      "Bash(git branch* --delete*)",
+      "Bash(git branch* -M*)",
+      "Bash(git branch* -f*)",
+      "Bash(git branch* --force*)",
+      "Bash(git switch* -f*)",
+      "Bash(git switch* --force*)",
+      "Bash(git switch* --*)",
+      "Bash(git checkout* --*)",
+      "Bash(git switch* --discard-changes*)",
+      "Bash(git switch* -C *)",
+      "Bash(git checkout* -f*)",
+      "Bash(git checkout* --force*)",
+      "Bash(git checkout* -B *)",
+      "Bash(git checkout -- *)",
+      "Bash(git stash drop*)",
+      "Bash(git stash clear*)",
+      "Bash(git worktree remove*)",
+      "Bash(git diff* --output*)",
+      "Bash(git log* --output*)",
+      "Bash(git show* --output*)",
+      "Bash(rm -rf *)",
+      "Bash(rm -r *)",
+      "Bash(*python* -c *)",
+      "Bash(*manage.py shell*)",
+      "Bash(*manage.py flush*)",
+      "Bash(*manage.py dbshell*)",
+      "Bash(node -e*)",
+      "Bash(node --eval*)",
+      "Bash(docker compose down -v*)",
+      "Bash(docker compose down --volumes*)",
+      "Bash(docker volume rm*)",
+      "Bash(docker system prune*)",
+      "PowerShell(git push --force*)",
+      "PowerShell(git push -f*)",
+      "PowerShell(git reset --hard*)",
+      "PowerShell(git clean -f*)",
+      "PowerShell(git branch* -D*)",
+      "PowerShell(git branch* --delete*)",
+      "PowerShell(git branch* -M*)",
+      "PowerShell(git branch* -f*)",
+      "PowerShell(git branch* --force*)",
+      "PowerShell(git switch* -f*)",
+      "PowerShell(git switch* --force*)",
+      "PowerShell(git switch* --*)",
+      "PowerShell(git checkout* --*)",
+      "PowerShell(git switch* --discard-changes*)",
+      "PowerShell(git switch* -C *)",
+      "PowerShell(git checkout* -f*)",
+      "PowerShell(git checkout* --force*)",
+      "PowerShell(git checkout* -B *)",
+      "PowerShell(git checkout -- *)",
+      "PowerShell(git stash drop*)",
+      "PowerShell(git stash clear*)",
+      "PowerShell(git worktree remove*)",
+      "PowerShell(git diff* --output*)",
+      "PowerShell(git log* --output*)",
+      "PowerShell(git show* --output*)",
+      "PowerShell(Remove-Item *-Recurse*)",
+      "PowerShell(*python* -c *)",
+      "PowerShell(*manage.py shell*)",
+      "PowerShell(*manage.py flush*)",
+      "PowerShell(*manage.py dbshell*)",
+      "PowerShell(node -e*)",
+      "PowerShell(node --eval*)",
+      "PowerShell(docker compose down -v*)",
+      "PowerShell(docker compose down --volumes*)",
+      "PowerShell(docker volume rm*)",
+      "PowerShell(docker system prune*)",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/alEmpezar.mjs\"" }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit|NotebookEdit",
+        "hooks": [
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/soloEnProyecto.mjs\"" }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/limiteLineas.mjs\"" }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/alTerminar.mjs\"" }
+        ]
+      }
+    ]
+  }
+}

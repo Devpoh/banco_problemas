@@ -1,0 +1,24 @@
+# Temporales y lo que se regenera solo (todo en D:, lo limpia scripts/limpiar.mjs)
+.temporal/
+.venv/
+__pycache__/
+*.pyc
+staticfiles/
+
+# Datos locales y archivos subidos: fuera de git
+datos/
+media/
+
+# Secretos
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Privado de esta máquina
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Librerías incluidas en la copia de prueba (las usa INICIAR.bat)
+librerias/

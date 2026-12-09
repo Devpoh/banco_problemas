@@ -1,0 +1,16 @@
+# Texto siempre en LF dentro del repo; los scripts de Windows en CRLF.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binarios
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.docx binary
+*.woff2 binary
+*.bundle binary

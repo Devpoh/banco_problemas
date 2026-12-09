@@ -1,0 +1,8 @@
+{
+  "name": "banco-de-problemas",
+  "private": true,
+  "description": "Atajos de desarrollo; el proyecto no tiene dependencias de Node",
+  "scripts": {
+    "dev": "node scripts/dev.mjs"
+  }
+}

@@ -1,0 +1,42 @@
+[project]
+name = "banco-de-problemas"
+version = "0.0.0"
+description = "Portal web para gestionar bancos de problemas de investigación"
+requires-python = ">=3.13"
+
+# Todas las cachés van a .temporal/ (dentro de D:): en C: no hay espacio.
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+cache-dir = ".temporal/ruff_cache"
+extend-exclude = [".venv", ".temporal", "media", "datos", "migrations"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.mypy]
+python_version = "3.13"
+cache_dir = ".temporal/mypy_cache"
+strict = true
+mypy_path = "."
+explicit_package_bases = true
+plugins = ["mypy_django_plugin.main"]
+
+[[tool.mypy.overrides]]
+module = ["allauth.*"]
+ignore_missing_imports = true
+
+[tool.django-stubs]
+django_settings_module = "config.settings_pruebas"
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings_pruebas"
+# Buscaría manage.py hacia arriba y las copias del sabotaje importarían el repo real.
+django_find_project = false
+testpaths = ["pruebas"]
+pythonpath = [".", "scripts"]
+addopts = "-q -p no:cacheprovider --basetemp=.temporal/pytest-tmp"
+
+[tool.coverage.run]
+data_file = ".temporal/.coverage"
+branch = true
