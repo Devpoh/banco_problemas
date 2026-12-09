@@ -1,0 +1,18 @@
+#!/usr/bin/env python
+"""Punto de entrada de los comandos de Django."""
+
+import os
+import sys
+
+
+def main() -> None:
+    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
+    # Solo en local: producción fija DJANGO_DEBUG=0 y arranca por wsgi.
+    os.environ.setdefault("DJANGO_DEBUG", "1")
+    from django.core.management import execute_from_command_line
+
+    execute_from_command_line(sys.argv)
+
+
+if __name__ == "__main__":
+    main()
