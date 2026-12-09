@@ -19,8 +19,9 @@ from banco.problemas.flujo import (
     validar_fusion,
     validar_transicion,
 )
-from banco.problemas.models import Problema
-from banco.problemas.permisos import puede_revisar
+from banco.problemas.models import Evento, Problema
+from banco.problemas.permisos import puede_fusionar_en, puede_revisar
+from banco.problemas.servicios import registrar
 from banco.problemas.validadores import validar_proyecto
 
 # La institución y el anonimato no están: los decide el autor, que puede cambiarlos al corregir.
@@ -34,6 +35,10 @@ CAMPOS_REVISION = (
     "proyecto",
 )
 ERROR_SEGUIMIENTO = "Un problema «{origen}» no admite ese cambio de seguimiento."
+EVENTO_AL_CERRAR: dict[str, Evento.Tipo] = {
+    Estado.DEVUELTA.value: Evento.Tipo.DEVUELTA,
+    Estado.RECHAZADA.value: Evento.Tipo.RECHAZADA,
+}
 
 
 def _bloquear(problema_id: int, revisor: Usuario) -> Problema:
@@ -65,6 +70,7 @@ def _publicar(problema: Problema, revisor: Usuario, url_seguimiento: str) -> Non
     problema.estado = Estado.DISPONIBLE.value
     problema.responsable = revisor
     problema.save()
+    registrar(problema, Evento.Tipo.APROBADA, revisor)
     _avisar(problema, url_seguimiento)
 
 
@@ -101,6 +107,7 @@ def _cerrar_con_motivo(
     problema.estado = destino.value
     problema.motivo = motivo.strip()
     problema.save()
+    registrar(problema, EVENTO_AL_CERRAR[destino.value], revisor)
     _avisar(problema, url_seguimiento)
     return problema
 
@@ -130,7 +137,7 @@ def fusionar(
     problema, principal = filas.get(problema_id), filas.get(principal_id)
     if problema is None or principal is None:
         raise Http404
-    if not (puede_revisar(revisor, problema) and puede_revisar(revisor, principal)):
+    if not (puede_revisar(revisor, problema) and puede_fusionar_en(revisor, principal)):
         raise PermissionDenied
     validar_fusion(
         problema.pk,
@@ -144,6 +151,7 @@ def fusionar(
     problema.estado = Estado.FUSIONADA.value
     problema.fusionado_en = principal
     problema.save()
+    registrar(problema, Evento.Tipo.FUSIONADA, revisor)
     _avisar(problema, url_seguimiento)
     return problema
 
@@ -163,5 +171,8 @@ def cambiar_seguimiento(
     )
     problema.estado = destino
     problema.save()
+    registrar(
+        problema, Evento.Tipo.SEGUIMIENTO, revisor, detalle=str(problema.get_estado_display())
+    )
     _avisar(problema, url_seguimiento)
     return problema

@@ -25,12 +25,13 @@ from banco.problemas.flujo import (
 from banco.problemas.models import Nivel, Problema
 from banco.problemas.validadores import ERROR_PROYECTO, DatoInvalido
 from pruebas.problemas.ayudas import (
+    asignado_en_estado,
+    crear_asignado,
     crear_autor,
     crear_institucion,
-    crear_problema,
+    crear_investigador,
     crear_proyecto,
     crear_tematica,
-    en_estado,
 )
 
 pytestmark = pytest.mark.django_db
@@ -42,11 +43,7 @@ NO_PENDIENTES = (*PUBLICOS, *CERRADOS)
 
 
 def investigador(institucion: Institucion | None = None) -> Usuario:
-    return crear_autor(
-        "investigador@ejemplo.cu",
-        rol=Rol.INVESTIGADOR,
-        institucion=institucion or crear_institucion(),
-    )
+    return crear_investigador(institucion)
 
 
 def datos_revision(**cambios: Any) -> dict[str, Any]:
@@ -79,7 +76,7 @@ def acciones(problema_id: int, revisor: Usuario) -> list[Callable[[], Any]]:
 
 @pytest.mark.parametrize("indice", range(6))
 def test_investigador_de_otra_institucion_no_decide(indice: int) -> None:
-    problema = crear_problema(crear_autor())
+    problema = crear_asignado(crear_autor())
     ajeno = investigador(crear_institucion("Otra universidad"))
     with pytest.raises(PermissionDenied):
         acciones(problema.pk, ajeno)[indice]()
@@ -91,7 +88,7 @@ def test_investigador_de_otra_institucion_no_decide(indice: int) -> None:
 @pytest.mark.parametrize("indice", range(6))
 def test_miembro_no_decide_ni_en_su_propuesta(indice: int) -> None:
     autor = crear_autor(institucion=crear_institucion())
-    problema = crear_problema(autor)
+    problema = crear_asignado(autor)
     with pytest.raises(PermissionDenied):
         acciones(problema.pk, autor)[indice]()
     problema.refresh_from_db()
@@ -105,7 +102,7 @@ def test_un_problema_inexistente_responde_404(indice: int) -> None:
 
 
 def test_admin_decide_en_cualquier_institucion() -> None:
-    problema = crear_problema(crear_autor())
+    problema = crear_asignado(crear_autor())
     admin = crear_autor(
         "admin@ejemplo.cu", rol=Rol.ADMIN, institucion=crear_institucion("Otra universidad")
     )
@@ -117,7 +114,7 @@ def test_admin_decide_en_cualquier_institucion() -> None:
 
 def test_editar_guarda_lo_revisable_y_respeta_lo_del_autor() -> None:
     autor = crear_autor()
-    problema = crear_problema(autor, anonimo=True)
+    problema = crear_asignado(autor, anonimo=True)
     tematica = crear_tematica("Redes", "redes")
     proyecto = crear_proyecto(problema.institucion)
     revision.editar(
@@ -140,7 +137,7 @@ def test_editar_guarda_lo_revisable_y_respeta_lo_del_autor() -> None:
 
 
 def test_editar_reemplaza_las_tematicas() -> None:
-    problema = crear_problema(crear_autor())
+    problema = crear_asignado(crear_autor())
     problema.tematicas.add(crear_tematica("Vieja", "vieja"))
     nueva = crear_tematica("Nueva", "nueva")
     revision.editar(problema.pk, investigador(), datos_revision(tematicas=[nueva]))
@@ -148,7 +145,7 @@ def test_editar_reemplaza_las_tematicas() -> None:
 
 
 def test_editar_una_pendiente_sin_clasificar_pasa() -> None:
-    problema = crear_problema(crear_autor())
+    problema = crear_asignado(crear_autor())
     revision.editar(problema.pk, investigador(), datos_revision(nivel="", tematicas=[]))
     problema.refresh_from_db()
     assert problema.nivel == ""
@@ -157,7 +154,7 @@ def test_editar_una_pendiente_sin_clasificar_pasa() -> None:
 
 @pytest.mark.parametrize("estado", PUBLICOS)
 def test_editar_lo_publicado_sin_tematicas_falla_y_no_cambia(estado: str) -> None:
-    problema = en_estado(crear_autor(), estado)
+    problema = asignado_en_estado(crear_autor(), estado)
     with pytest.raises(TransicionInvalida) as error:
         revision.editar(problema.pk, investigador(), datos_revision(tematicas=[]))
     assert str(error.value) == ERROR_TEMATICA
@@ -168,7 +165,7 @@ def test_editar_lo_publicado_sin_tematicas_falla_y_no_cambia(estado: str) -> Non
 
 @pytest.mark.parametrize("estado", CERRADOS)
 def test_editar_lo_cerrado_falla(estado: str) -> None:
-    problema = en_estado(crear_autor(), estado)
+    problema = asignado_en_estado(crear_autor(), estado)
     with pytest.raises(TransicionInvalida):
         revision.editar(problema.pk, investigador(), datos_revision())
     problema.refresh_from_db()
@@ -176,7 +173,7 @@ def test_editar_lo_cerrado_falla(estado: str) -> None:
 
 
 def test_editar_con_proyecto_de_otra_institucion_falla_y_no_cambia() -> None:
-    problema = crear_problema(crear_autor())
+    problema = crear_asignado(crear_autor())
     ajeno = crear_proyecto(crear_institucion("Otra universidad"))
     with pytest.raises(DatoInvalido) as error:
         revision.editar(problema.pk, investigador(), datos_revision(proyecto=ajeno))
@@ -187,7 +184,7 @@ def test_editar_con_proyecto_de_otra_institucion_falla_y_no_cambia() -> None:
 
 
 def test_editar_no_avisa_a_nadie(django_capture_on_commit_callbacks: Callable[..., Any]) -> None:
-    problema = crear_problema(crear_autor())
+    problema = crear_asignado(crear_autor())
     with django_capture_on_commit_callbacks(execute=True):
         revision.editar(problema.pk, investigador(), datos_revision())
     assert mail.outbox == []
@@ -200,7 +197,7 @@ def test_aprobar_publica_anota_al_responsable_y_avisa(
     django_capture_on_commit_callbacks: Callable[..., Any],
 ) -> None:
     autor = crear_autor()
-    problema = crear_problema(autor, nivel=Nivel.MAESTRIA)
+    problema = crear_asignado(autor, nivel=Nivel.MAESTRIA)
     problema.tematicas.add(crear_tematica())
     revisor = investigador()
     with django_capture_on_commit_callbacks(execute=True):
@@ -213,7 +210,7 @@ def test_aprobar_publica_anota_al_responsable_y_avisa(
 
 
 def test_aprobar_sin_nivel_falla() -> None:
-    problema = crear_problema(crear_autor())
+    problema = crear_asignado(crear_autor())
     problema.tematicas.add(crear_tematica())
     with pytest.raises(TransicionInvalida) as error:
         revision.aprobar(problema.pk, investigador(), URL)
@@ -223,7 +220,7 @@ def test_aprobar_sin_nivel_falla() -> None:
 def test_aprobar_sin_tematicas_falla_sin_avisar(
     django_capture_on_commit_callbacks: Callable[..., Any],
 ) -> None:
-    problema = crear_problema(crear_autor(), nivel=Nivel.MAESTRIA)
+    problema = crear_asignado(crear_autor(), nivel=Nivel.MAESTRIA)
     with (
         django_capture_on_commit_callbacks(execute=True) as avisos,
         pytest.raises(TransicionInvalida) as error,
@@ -238,7 +235,7 @@ def test_aprobar_sin_tematicas_falla_sin_avisar(
 
 @pytest.mark.parametrize("estado", NO_PENDIENTES)
 def test_aprobar_lo_que_no_esta_pendiente_falla(estado: str) -> None:
-    problema = en_estado(crear_autor(), estado, nivel=Nivel.MAESTRIA)
+    problema = asignado_en_estado(crear_autor(), estado, nivel=Nivel.MAESTRIA)
     problema.tematicas.add(crear_tematica())
     with pytest.raises(TransicionInvalida):
         revision.aprobar(problema.pk, investigador(), URL)
@@ -250,7 +247,7 @@ def test_editar_y_aprobar_clasifica_y_publica(
     django_capture_on_commit_callbacks: Callable[..., Any],
 ) -> None:
     autor = crear_autor()
-    problema = crear_problema(autor)
+    problema = crear_asignado(autor)
     revisor = investigador()
     with django_capture_on_commit_callbacks(execute=True):
         revision.editar_y_aprobar(problema.pk, revisor, datos_revision(), URL)
@@ -263,7 +260,7 @@ def test_editar_y_aprobar_clasifica_y_publica(
 
 
 def test_editar_y_aprobar_algo_en_desarrollo_falla_y_no_guarda_la_edicion() -> None:
-    problema = en_estado(crear_autor(), "en_desarrollo")
+    problema = asignado_en_estado(crear_autor(), "en_desarrollo")
     with pytest.raises(TransicionInvalida) as error:
         revision.editar_y_aprobar(problema.pk, investigador(), datos_revision(), URL)
     assert str(error.value) == ERROR_APROBAR
@@ -274,7 +271,7 @@ def test_editar_y_aprobar_algo_en_desarrollo_falla_y_no_guarda_la_edicion() -> N
 
 
 def test_editar_y_aprobar_sin_tematicas_no_guarda_la_edicion() -> None:
-    problema = crear_problema(crear_autor())
+    problema = crear_asignado(crear_autor())
     with pytest.raises(TransicionInvalida) as error:
         revision.editar_y_aprobar(problema.pk, investigador(), datos_revision(tematicas=[]), URL)
     assert str(error.value) == ERROR_TEMATICA
@@ -297,7 +294,7 @@ def test_devolver_o_rechazar_guarda_el_motivo_limpio_y_avisa(
     django_capture_on_commit_callbacks: Callable[..., Any],
 ) -> None:
     autor = crear_autor()
-    problema = crear_problema(autor)
+    problema = crear_asignado(autor)
     with django_capture_on_commit_callbacks(execute=True):
         decidir(problema.pk, investigador(), "  Falta el año de los datos \n", URL)
     problema.refresh_from_db()
@@ -310,7 +307,7 @@ def test_devolver_o_rechazar_guarda_el_motivo_limpio_y_avisa(
 @pytest.mark.parametrize("decidir", [revision.devolver, revision.rechazar])
 @pytest.mark.parametrize("motivo", ["", "   ", "\n\t"])
 def test_devolver_o_rechazar_sin_motivo_falla(decidir: Callable[..., Any], motivo: str) -> None:
-    problema = crear_problema(crear_autor())
+    problema = crear_asignado(crear_autor())
     with pytest.raises(TransicionInvalida) as error:
         decidir(problema.pk, investigador(), motivo, URL)
     assert str(error.value) == ERROR_MOTIVO
@@ -323,7 +320,7 @@ def test_devolver_o_rechazar_sin_motivo_falla(decidir: Callable[..., Any], motiv
 def test_devolver_o_rechazar_lo_no_pendiente_falla(
     decidir: Callable[..., Any], estado: str
 ) -> None:
-    problema = en_estado(crear_autor(), estado)
+    problema = asignado_en_estado(crear_autor(), estado)
     with pytest.raises(TransicionInvalida):
         decidir(problema.pk, investigador(), "Motivo nuevo", URL)
     problema.refresh_from_db()
@@ -338,8 +335,8 @@ def test_fusionar_cierra_enlaza_y_avisa_solo_a_su_autor(
     django_capture_on_commit_callbacks: Callable[..., Any],
 ) -> None:
     autor = crear_autor()
-    problema = crear_problema(autor)
-    principal = crear_problema(crear_autor("berta@ejemplo.cu"))
+    problema = crear_asignado(autor)
+    principal = crear_asignado(crear_autor("berta@ejemplo.cu"))
     with django_capture_on_commit_callbacks(execute=True):
         resultado = revision.fusionar(problema.pk, principal.pk, investigador(), URL)
     assert resultado.pk == problema.pk
@@ -355,17 +352,17 @@ def test_fusionar_cierra_enlaza_y_avisa_solo_a_su_autor(
 
 @pytest.mark.parametrize("estado", ["pendiente", *PUBLICOS])
 def test_fusionar_en_una_principal_abierta_pasa(estado: str) -> None:
-    problema = crear_problema(crear_autor())
-    principal = en_estado(crear_autor("berta@ejemplo.cu"), estado)
+    problema = crear_asignado(crear_autor())
+    principal = asignado_en_estado(crear_autor("berta@ejemplo.cu"), estado)
     revision.fusionar(problema.pk, principal.pk, investigador(), URL)
     problema.refresh_from_db()
     assert problema.fusionado_en == principal
 
 
 def test_fusionar_una_principal_mueve_lo_que_colgaba_de_ella() -> None:
-    intermedia = crear_problema(crear_autor())
-    colgada = crear_problema(crear_autor("carla@ejemplo.cu"))
-    final = crear_problema(crear_autor("berta@ejemplo.cu"))
+    intermedia = crear_asignado(crear_autor())
+    colgada = crear_asignado(crear_autor("carla@ejemplo.cu"))
+    final = crear_asignado(crear_autor("berta@ejemplo.cu"))
     revisor = investigador()
     revision.fusionar(colgada.pk, intermedia.pk, revisor, URL)
     revision.fusionar(intermedia.pk, final.pk, revisor, URL)
@@ -377,7 +374,7 @@ def test_fusionar_una_principal_mueve_lo_que_colgaba_de_ella() -> None:
 
 
 def test_fusionar_consigo_misma_falla() -> None:
-    problema = crear_problema(crear_autor())
+    problema = crear_asignado(crear_autor())
     with pytest.raises(TransicionInvalida) as error:
         revision.fusionar(problema.pk, problema.pk, investigador(), URL)
     assert str(error.value) == ERROR_FUSION_MISMA
@@ -386,9 +383,9 @@ def test_fusionar_consigo_misma_falla() -> None:
 
 
 def test_admin_no_fusiona_entre_instituciones() -> None:
-    problema = crear_problema(crear_autor())
+    problema = crear_asignado(crear_autor())
     otra = crear_institucion("Otra universidad")
-    principal = crear_problema(crear_autor("berta@ejemplo.cu"), institucion=otra)
+    principal = crear_asignado(crear_autor("berta@ejemplo.cu"), institucion=otra)
     admin = crear_autor("admin@ejemplo.cu", rol=Rol.ADMIN)
     with pytest.raises(TransicionInvalida) as error:
         revision.fusionar(problema.pk, principal.pk, admin, URL)
@@ -397,8 +394,8 @@ def test_admin_no_fusiona_entre_instituciones() -> None:
 
 @pytest.mark.parametrize("estado", CERRADOS)
 def test_fusionar_en_una_principal_cerrada_falla(estado: str) -> None:
-    problema = crear_problema(crear_autor())
-    principal = en_estado(crear_autor("berta@ejemplo.cu"), estado)
+    problema = crear_asignado(crear_autor())
+    principal = asignado_en_estado(crear_autor("berta@ejemplo.cu"), estado)
     with pytest.raises(TransicionInvalida) as error:
         revision.fusionar(problema.pk, principal.pk, investigador(), URL)
     assert str(error.value) == ERROR_FUSION_PRINCIPAL
@@ -408,10 +405,10 @@ def test_fusionar_en_una_principal_cerrada_falla(estado: str) -> None:
 
 @pytest.mark.parametrize("estado", NO_PENDIENTES)
 def test_fusionar_lo_que_no_esta_pendiente_falla_sin_mover_nada(estado: str) -> None:
-    problema = en_estado(crear_autor(), estado)
-    colgada = en_estado(crear_autor("carla@ejemplo.cu"), "fusionada")
+    problema = asignado_en_estado(crear_autor(), estado)
+    colgada = asignado_en_estado(crear_autor("carla@ejemplo.cu"), "fusionada")
     Problema.objects.filter(pk=colgada.pk).update(fusionado_en=problema)
-    principal = crear_problema(crear_autor("berta@ejemplo.cu"))
+    principal = crear_asignado(crear_autor("berta@ejemplo.cu"))
     with pytest.raises(TransicionInvalida):
         revision.fusionar(problema.pk, principal.pk, investigador(), URL)
     colgada.refresh_from_db()
@@ -419,9 +416,9 @@ def test_fusionar_lo_que_no_esta_pendiente_falla_sin_mover_nada(estado: str) -> 
 
 
 def test_investigador_no_fusiona_hacia_una_principal_ajena() -> None:
-    problema = crear_problema(crear_autor())
+    problema = crear_asignado(crear_autor())
     otra = crear_institucion("Otra universidad")
-    principal = crear_problema(crear_autor("berta@ejemplo.cu"), institucion=otra)
+    principal = crear_asignado(crear_autor("berta@ejemplo.cu"), institucion=otra)
     with pytest.raises(PermissionDenied):
         revision.fusionar(problema.pk, principal.pk, investigador(), URL)
     problema.refresh_from_db()
@@ -430,20 +427,20 @@ def test_investigador_no_fusiona_hacia_una_principal_ajena() -> None:
 
 def test_investigador_no_fusiona_una_propuesta_ajena() -> None:
     otra = crear_institucion("Otra universidad")
-    problema = crear_problema(crear_autor(), institucion=otra)
-    principal = crear_problema(crear_autor("berta@ejemplo.cu"))
+    problema = crear_asignado(crear_autor(), institucion=otra)
+    principal = crear_asignado(crear_autor("berta@ejemplo.cu"))
     with pytest.raises(PermissionDenied):
         revision.fusionar(problema.pk, principal.pk, investigador(), URL)
 
 
 def test_fusionar_con_una_principal_inexistente_responde_404() -> None:
-    problema = crear_problema(crear_autor())
+    problema = crear_asignado(crear_autor())
     with pytest.raises(Http404):
         revision.fusionar(problema.pk, ID_INEXISTENTE, investigador(), URL)
 
 
 def test_fusionar_una_propuesta_inexistente_responde_404() -> None:
-    principal = crear_problema(crear_autor())
+    principal = crear_asignado(crear_autor())
     with pytest.raises(Http404):
         revision.fusionar(ID_INEXISTENTE, principal.pk, investigador(), URL)
 
@@ -464,7 +461,7 @@ def test_seguimiento_permitido_cambia_y_avisa(
     origen: str, destino: str, django_capture_on_commit_callbacks: Callable[..., Any]
 ) -> None:
     autor = crear_autor()
-    problema = en_estado(autor, origen)
+    problema = asignado_en_estado(autor, origen)
     with django_capture_on_commit_callbacks(execute=True):
         revision.cambiar_seguimiento(problema.pk, investigador(), destino, URL)
     problema.refresh_from_db()
@@ -473,7 +470,7 @@ def test_seguimiento_permitido_cambia_y_avisa(
 
 
 def test_seguimiento_no_sirve_para_aprobar_una_pendiente() -> None:
-    problema = crear_problema(crear_autor(), nivel=Nivel.MAESTRIA)
+    problema = crear_asignado(crear_autor(), nivel=Nivel.MAESTRIA)
     problema.tematicas.add(crear_tematica())
     with pytest.raises(TransicionInvalida) as error:
         revision.cambiar_seguimiento(problema.pk, investigador(), "disponible", URL)
@@ -484,7 +481,7 @@ def test_seguimiento_no_sirve_para_aprobar_una_pendiente() -> None:
 
 @pytest.mark.parametrize("destino", ["resuelto", "pendiente", "rechazada", "inventado"])
 def test_seguimiento_a_un_destino_no_permitido_falla(destino: str) -> None:
-    problema = en_estado(crear_autor(), "disponible")
+    problema = asignado_en_estado(crear_autor(), "disponible")
     with pytest.raises(TransicionInvalida):
         revision.cambiar_seguimiento(problema.pk, investigador(), destino, URL)
     problema.refresh_from_db()
@@ -492,7 +489,7 @@ def test_seguimiento_a_un_destino_no_permitido_falla(destino: str) -> None:
 
 
 def test_seguimiento_exige_que_siga_clasificado() -> None:
-    problema = en_estado(crear_autor(), "disponible")
+    problema = asignado_en_estado(crear_autor(), "disponible")
     problema.tematicas.clear()
     with pytest.raises(TransicionInvalida) as error:
         revision.cambiar_seguimiento(problema.pk, investigador(), "en_desarrollo", URL)

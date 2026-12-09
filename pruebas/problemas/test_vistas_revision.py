@@ -22,11 +22,12 @@ from banco.problemas.vistas_revision import (
     MENSAJE_SEGUIMIENTO,
 )
 from pruebas.problemas.ayudas import (
+    asignado_en_estado,
+    crear_asignado,
     crear_autor,
     crear_institucion,
-    crear_problema,
+    crear_investigador,
     crear_tematica,
-    en_estado,
 )
 
 pytestmark = pytest.mark.django_db
@@ -43,11 +44,7 @@ def entrar(usuario: Usuario) -> Client:
 
 
 def investigador(institucion: Institucion | None = None) -> Usuario:
-    return crear_autor(
-        "investigador@ejemplo.cu",
-        rol=Rol.INVESTIGADOR,
-        institucion=institucion or crear_institucion(),
-    )
+    return crear_investigador(institucion)
 
 
 def ajeno() -> Usuario:
@@ -87,7 +84,7 @@ def test_anonimo_va_a_entrar_antes_de_la_cola() -> None:
 
 @pytest.mark.parametrize("nombre", NOMBRES_FICHA)
 def test_anonimo_va_a_entrar_antes_de_cada_decision(nombre: str) -> None:
-    problema = crear_problema(crear_autor())
+    problema = crear_asignado(crear_autor())
     respuesta = Client().post(url(nombre, problema), {"destino": "disponible"})
     assert respuesta.status_code == 302
     assert respuesta["Location"].startswith("/cuentas/login/")
@@ -107,7 +104,7 @@ def test_investigador_y_admin_entran_a_la_cola(rol: Rol) -> None:
 
 @pytest.mark.parametrize("nombre", NOMBRES_FICHA)
 def test_miembro_ajeno_no_sabe_que_existe_una_propuesta_privada(nombre: str) -> None:
-    problema = crear_problema(crear_autor(CORREO_AUTOR))
+    problema = crear_asignado(crear_autor(CORREO_AUTOR))
     cliente = entrar(crear_autor("otro@ejemplo.cu"))
     assert cliente.post(url(nombre, problema), {}).status_code == 404
     problema.refresh_from_db()
@@ -116,14 +113,14 @@ def test_miembro_ajeno_no_sabe_que_existe_una_propuesta_privada(nombre: str) -> 
 
 @pytest.mark.parametrize("nombre", NOMBRES_FICHA)
 def test_investigador_de_otra_institucion_no_sabe_que_existe(nombre: str) -> None:
-    problema = crear_problema(crear_autor())
+    problema = crear_asignado(crear_autor())
     assert entrar(ajeno()).post(url(nombre, problema), {}).status_code == 404
 
 
 @pytest.mark.parametrize("nombre", NOMBRES_FICHA)
 def test_el_autor_miembro_no_decide_sobre_su_propuesta(nombre: str) -> None:
     autor = crear_autor()
-    problema = crear_problema(autor)
+    problema = crear_asignado(autor)
     respuesta = entrar(autor).post(url(nombre, problema), {"destino": "disponible"})
     assert respuesta.status_code == 403
     problema.refresh_from_db()
@@ -132,7 +129,7 @@ def test_el_autor_miembro_no_decide_sobre_su_propuesta(nombre: str) -> None:
 
 @pytest.mark.parametrize("nombre", NOMBRES_FICHA)
 def test_investigador_de_otra_institucion_no_toca_lo_publicado(nombre: str) -> None:
-    problema = en_estado(crear_autor(), "disponible")
+    problema = asignado_en_estado(crear_autor(), "disponible")
     respuesta = entrar(ajeno()).post(url(nombre, problema), {"destino": "en_desarrollo"})
     assert respuesta.status_code == 403
     problema.refresh_from_db()
@@ -141,7 +138,7 @@ def test_investigador_de_otra_institucion_no_toca_lo_publicado(nombre: str) -> N
 
 @pytest.mark.parametrize("nombre", NOMBRES_POST)
 def test_las_decisiones_no_se_toman_por_get(nombre: str) -> None:
-    problema = crear_problema(crear_autor())
+    problema = crear_asignado(crear_autor())
     assert entrar(investigador()).get(url(nombre, problema)).status_code == 405
 
 
@@ -150,7 +147,7 @@ def test_un_problema_inexistente_responde_404() -> None:
 
 
 def test_admin_abre_una_propuesta_de_otra_institucion() -> None:
-    problema = crear_problema(crear_autor(), institucion=crear_institucion("Otra universidad"))
+    problema = crear_asignado(crear_autor(), institucion=crear_institucion("Otra universidad"))
     admin = crear_autor("admin@ejemplo.cu", rol=Rol.ADMIN)
     assert entrar(admin).get(url("revisar", problema)).status_code == 200
 
@@ -170,8 +167,8 @@ def test_el_menu_ofrece_revisar_solo_a_quien_puede(rol: Rol, aparece: bool) -> N
 def test_la_cola_no_muestra_propuestas_de_otra_institucion() -> None:
     propia = crear_institucion()
     autor = crear_autor()
-    crear_problema(autor, titulo="De mi institución", institucion=propia)
-    crear_problema(autor, titulo="Secreto ajeno", institucion=crear_institucion("Otra"))
+    crear_asignado(autor, titulo="De mi institución", institucion=propia)
+    crear_asignado(autor, titulo="Secreto ajeno", institucion=crear_institucion("Otra"))
     contenido = entrar(investigador(propia)).get(URL_COLA).content.decode()
     assert "De mi institución" in contenido
     assert "Secreto ajeno" not in contenido
@@ -186,8 +183,8 @@ def test_la_cola_dice_sobre_que_institucion_se_trabaja() -> None:
 
 def test_la_bandeja_se_elige_por_la_url() -> None:
     autor = crear_autor()
-    crear_problema(autor, titulo="Sigue pendiente")
-    en_estado(autor, "disponible", titulo="Ya publicada")
+    crear_asignado(autor, titulo="Sigue pendiente")
+    asignado_en_estado(autor, "disponible", titulo="Ya publicada")
     contenido = entrar(investigador()).get(URL_COLA, {"bandeja": "publicadas"}).content.decode()
     assert "Ya publicada" in contenido
     assert "Sigue pendiente" not in contenido
@@ -195,7 +192,7 @@ def test_la_bandeja_se_elige_por_la_url() -> None:
 
 
 def test_una_bandeja_inventada_abre_las_pendientes() -> None:
-    crear_problema(crear_autor(), titulo="Sigue pendiente")
+    crear_asignado(crear_autor(), titulo="Sigue pendiente")
     respuesta = entrar(investigador()).get(URL_COLA, {"bandeja": "inventada"})
     assert respuesta.status_code == 200
     assert "Sigue pendiente" in respuesta.content.decode()
@@ -212,13 +209,13 @@ def test_la_cola_vacia_explica_y_ofrece_seguir() -> None:
 def test_la_paginacion_conserva_la_bandeja() -> None:
     autor = crear_autor()
     for numero in range(FILAS_POR_PAGINA_COLA + 1):
-        en_estado(autor, "disponible", titulo=f"Publicada {numero}")
+        asignado_en_estado(autor, "disponible", titulo=f"Publicada {numero}")
     contenido = entrar(investigador()).get(URL_COLA, {"bandeja": "publicadas"}).content.decode()
     assert "?bandeja=publicadas&amp;pagina=2" in contenido
 
 
 def test_la_ficha_nunca_muestra_el_correo_del_autor() -> None:
-    problema = crear_problema(crear_autor(CORREO_AUTOR, first_name="Ana", last_name="Pérez"))
+    problema = crear_asignado(crear_autor(CORREO_AUTOR, first_name="Ana", last_name="Pérez"))
     contenido = entrar(investigador()).get(url("revisar", problema)).content.decode()
     assert "Ana Pérez" in contenido
     assert CORREO_AUTOR not in contenido
@@ -226,8 +223,8 @@ def test_la_ficha_nunca_muestra_el_correo_del_autor() -> None:
 
 def test_la_ficha_respeta_el_anonimato_ante_el_revisor() -> None:
     autor = crear_autor(CORREO_AUTOR, first_name="Ana", last_name="Pérez")
-    problema = crear_problema(autor, anonimo=True)
-    unida = crear_problema(
+    problema = crear_asignado(autor, anonimo=True)
+    unida = crear_asignado(
         crear_autor("berta@ejemplo.cu", first_name="Berta", last_name="Gómez"),
         anonimo=True,
         estado=Estado.FUSIONADA,
@@ -241,7 +238,7 @@ def test_la_ficha_respeta_el_anonimato_ante_el_revisor() -> None:
 
 
 def test_un_titulo_con_html_se_muestra_escapado() -> None:
-    problema = crear_problema(crear_autor(), titulo="<script>alert(1)</script>")
+    problema = crear_asignado(crear_autor(), titulo="<script>alert(1)</script>")
     cliente = entrar(investigador())
     for pagina in (URL_COLA, url("revisar", problema)):
         contenido = cliente.get(pagina).content.decode()
@@ -263,7 +260,7 @@ def test_un_titulo_con_html_se_muestra_escapado() -> None:
 def test_cada_estado_ofrece_solo_sus_acciones(
     estado: str, visibles: list[str], ocultos: list[str]
 ) -> None:
-    problema = en_estado(crear_autor(), estado)
+    problema = asignado_en_estado(crear_autor(), estado)
     contenido = entrar(investigador()).get(url("revisar", problema)).content.decode()
     assert all(texto in contenido for texto in visibles)
     assert not any(texto in contenido for texto in ocultos)
@@ -273,7 +270,7 @@ def test_cada_estado_ofrece_solo_sus_acciones(
 
 
 def test_guardar_cambios_no_publica() -> None:
-    problema = crear_problema(crear_autor())
+    problema = crear_asignado(crear_autor())
     respuesta = entrar(investigador()).post(url("revisar", problema), datos_edicion(), follow=True)
     assert MENSAJE_GUARDADA in mensajes(respuesta)
     problema.refresh_from_db()
@@ -286,7 +283,7 @@ def test_guardar_y_aprobar_publica_avisa_y_vuelve_a_la_cola(
     django_capture_on_commit_callbacks: Callable[..., Any],
 ) -> None:
     autor = crear_autor()
-    problema = crear_problema(autor)
+    problema = crear_asignado(autor)
     cliente = entrar(investigador())
     with django_capture_on_commit_callbacks(execute=True):
         respuesta = cliente.post(url("revisar", problema), datos_edicion(aprobar="1"), follow=True)
@@ -300,7 +297,7 @@ def test_guardar_y_aprobar_publica_avisa_y_vuelve_a_la_cola(
 
 
 def test_aprobar_sin_tematicas_conserva_lo_escrito_y_explica() -> None:
-    problema = crear_problema(crear_autor())
+    problema = crear_asignado(crear_autor())
     respuesta = entrar(investigador()).post(
         url("revisar", problema), datos_edicion(tematicas=[], aprobar="1")
     )
@@ -314,7 +311,7 @@ def test_aprobar_sin_tematicas_conserva_lo_escrito_y_explica() -> None:
 
 
 def test_un_envio_invalido_no_cambia_el_titulo_de_la_ficha() -> None:
-    problema = crear_problema(crear_autor())
+    problema = crear_asignado(crear_autor())
     respuesta = entrar(investigador()).post(
         url("revisar", problema), datos_edicion(titulo="Otro título", descripcion="")
     )
@@ -324,7 +321,7 @@ def test_un_envio_invalido_no_cambia_el_titulo_de_la_ficha() -> None:
 
 
 def test_devolver_exige_motivo_y_lo_guarda() -> None:
-    problema = crear_problema(crear_autor())
+    problema = crear_asignado(crear_autor())
     cliente = entrar(investigador())
     vacio = cliente.post(url("devolver", problema), {"devolver-motivo": "   "})
     assert vacio.status_code == 200
@@ -341,7 +338,7 @@ def test_devolver_exige_motivo_y_lo_guarda() -> None:
 
 
 def test_rechazar_sin_confirmar_no_cambia_nada() -> None:
-    problema = crear_problema(crear_autor())
+    problema = crear_asignado(crear_autor())
     respuesta = entrar(investigador()).post(
         url("rechazar", problema), {"rechazar-motivo": "Duplicado"}
     )
@@ -352,7 +349,7 @@ def test_rechazar_sin_confirmar_no_cambia_nada() -> None:
 
 
 def test_rechazar_con_motivo_y_confirmacion() -> None:
-    problema = crear_problema(crear_autor())
+    problema = crear_asignado(crear_autor())
     respuesta = entrar(investigador()).post(
         url("rechazar", problema),
         {"rechazar-motivo": "Duplicado", "rechazar-confirmar": "on"},
@@ -364,8 +361,8 @@ def test_rechazar_con_motivo_y_confirmacion() -> None:
 
 
 def test_fusionar_sin_confirmar_no_cambia_nada() -> None:
-    problema = crear_problema(crear_autor())
-    principal = crear_problema(crear_autor("berta@ejemplo.cu"))
+    problema = crear_asignado(crear_autor())
+    principal = crear_asignado(crear_autor("berta@ejemplo.cu"))
     respuesta = entrar(investigador()).post(
         url("fusionar", problema), {"fusion-principal": principal.pk}
     )
@@ -376,8 +373,8 @@ def test_fusionar_sin_confirmar_no_cambia_nada() -> None:
 
 
 def test_fusionar_enlaza_con_la_principal() -> None:
-    problema = crear_problema(crear_autor())
-    principal = crear_problema(crear_autor("berta@ejemplo.cu"))
+    problema = crear_asignado(crear_autor())
+    principal = crear_asignado(crear_autor("berta@ejemplo.cu"))
     respuesta = entrar(investigador()).post(
         url("fusionar", problema),
         {"fusion-principal": principal.pk, "fusion-confirmar": "on"},
@@ -389,9 +386,9 @@ def test_fusionar_enlaza_con_la_principal() -> None:
 
 
 def test_no_se_fusiona_con_una_principal_de_otra_institucion() -> None:
-    problema = crear_problema(crear_autor())
+    problema = crear_asignado(crear_autor())
     otra = crear_institucion("Otra universidad")
-    principal = crear_problema(crear_autor("berta@ejemplo.cu"), institucion=otra)
+    principal = crear_asignado(crear_autor("berta@ejemplo.cu"), institucion=otra)
     admin = crear_autor("admin@ejemplo.cu", rol=Rol.ADMIN)
     respuesta = entrar(admin).post(
         url("fusionar", problema),
@@ -404,14 +401,14 @@ def test_no_se_fusiona_con_una_principal_de_otra_institucion() -> None:
 
 
 def test_sin_otra_propuesta_abierta_lo_explica() -> None:
-    problema = crear_problema(crear_autor())
+    problema = crear_asignado(crear_autor())
     contenido = entrar(investigador()).get(url("revisar", problema)).content.decode()
     assert "No hay otra propuesta abierta" in contenido
     assert "Fusionar propuesta" not in contenido
 
 
 def test_cambiar_seguimiento_vuelve_a_la_ficha() -> None:
-    problema = en_estado(crear_autor(), "disponible")
+    problema = asignado_en_estado(crear_autor(), "disponible")
     respuesta = entrar(investigador()).post(
         url("seguimiento", problema), {"destino": "en_desarrollo"}, follow=True
     )
@@ -423,7 +420,7 @@ def test_cambiar_seguimiento_vuelve_a_la_ficha() -> None:
 
 @pytest.mark.parametrize("destino", ["resuelto", "pendiente", "", "inventado"])
 def test_un_seguimiento_no_permitido_se_explica_y_no_cambia(destino: str) -> None:
-    problema = en_estado(crear_autor(), "disponible")
+    problema = asignado_en_estado(crear_autor(), "disponible")
     respuesta = entrar(investigador()).post(
         url("seguimiento", problema), {"destino": destino}, follow=True
     )
@@ -433,7 +430,7 @@ def test_un_seguimiento_no_permitido_se_explica_y_no_cambia(destino: str) -> Non
 
 
 def test_el_seguimiento_no_aprueba_una_pendiente_desde_la_url() -> None:
-    problema = crear_problema(crear_autor(), nivel=Nivel.MAESTRIA)
+    problema = crear_asignado(crear_autor(), nivel=Nivel.MAESTRIA)
     problema.tematicas.add(crear_tematica())
     entrar(investigador()).post(url("seguimiento", problema), {"destino": "disponible"})
     problema.refresh_from_db()
@@ -441,7 +438,7 @@ def test_el_seguimiento_no_aprueba_una_pendiente_desde_la_url() -> None:
 
 
 def test_editar_algo_cerrado_por_post_se_explica_y_no_cambia() -> None:
-    problema = en_estado(crear_autor(), "rechazada")
+    problema = asignado_en_estado(crear_autor(), "rechazada")
     respuesta = entrar(investigador()).post(url("revisar", problema), datos_edicion())
     assert respuesta.status_code == 200
     assert "ya no se puede editar" in respuesta.content.decode()
@@ -450,10 +447,10 @@ def test_editar_algo_cerrado_por_post_se_explica_y_no_cambia() -> None:
 
 
 def test_buscar_principal_filtra_y_abre_la_seccion() -> None:
-    problema = crear_problema(crear_autor())
+    problema = crear_asignado(crear_autor())
     autor = crear_autor("berta@ejemplo.cu")
-    crear_problema(autor, titulo="Radar costero")
-    crear_problema(autor, titulo="Otra cosa")
+    crear_asignado(autor, titulo="Radar costero")
+    crear_asignado(autor, titulo="Otra cosa")
     contenido = (
         entrar(investigador()).get(url("revisar", problema), {"buscar": " radar "}).content.decode()
     )
@@ -463,8 +460,8 @@ def test_buscar_principal_filtra_y_abre_la_seccion() -> None:
 
 
 def test_buscar_sin_coincidencias_lo_dice_con_el_texto_escapado() -> None:
-    problema = crear_problema(crear_autor())
-    crear_problema(crear_autor("berta@ejemplo.cu"), titulo="Radar costero")
+    problema = crear_asignado(crear_autor())
+    crear_asignado(crear_autor("berta@ejemplo.cu"), titulo="Radar costero")
     contenido = (
         entrar(investigador())
         .get(url("revisar", problema), {"buscar": "<b>nada</b>"})
@@ -475,17 +472,17 @@ def test_buscar_sin_coincidencias_lo_dice_con_el_texto_escapado() -> None:
 
 
 def test_buscar_con_un_caracter_nulo_no_rompe_la_pagina() -> None:
-    problema = crear_problema(crear_autor())
-    crear_problema(crear_autor("berta@ejemplo.cu"), titulo="Radar costero")
+    problema = crear_asignado(crear_autor())
+    crear_asignado(crear_autor("berta@ejemplo.cu"), titulo="Radar costero")
     respuesta = entrar(investigador()).get(url("revisar", problema), {"buscar": "Ra\x00dar"})
     assert respuesta.status_code == 200
     assert "Radar costero (Pendiente)" in respuesta.content.decode()
 
 
 def test_un_error_al_fusionar_conserva_la_busqueda() -> None:
-    problema = crear_problema(crear_autor())
-    buscada = crear_problema(crear_autor("berta@ejemplo.cu"), titulo="Radar costero")
-    crear_problema(crear_autor("carla@ejemplo.cu"), titulo="Otra cosa")
+    problema = crear_asignado(crear_autor())
+    buscada = crear_asignado(crear_autor("berta@ejemplo.cu"), titulo="Radar costero")
+    crear_asignado(crear_autor("carla@ejemplo.cu"), titulo="Otra cosa")
     respuesta = entrar(investigador()).post(
         url("fusionar", problema), {"fusion-principal": buscada.pk, "buscar": "radar"}
     )
@@ -496,21 +493,21 @@ def test_un_error_al_fusionar_conserva_la_busqueda() -> None:
 
 
 def test_sin_tematicas_el_investigador_sabe_a_quien_pedirlas() -> None:
-    problema = crear_problema(crear_autor())
+    problema = crear_asignado(crear_autor())
     contenido = entrar(investigador()).get(url("revisar", problema)).content.decode()
     assert "Pide a un administrador" in contenido
     assert "/admin/problemas/tematica/add/" not in contenido
 
 
 def test_sin_tematicas_el_admin_puede_crearlas() -> None:
-    problema = crear_problema(crear_autor())
+    problema = crear_asignado(crear_autor())
     admin = crear_autor("admin@ejemplo.cu", rol=Rol.ADMIN)
     contenido = entrar(admin).get(url("revisar", problema)).content.decode()
     assert "/admin/problemas/tematica/add/" in contenido
 
 
 def test_con_tematicas_no_se_avisa_que_faltan() -> None:
-    problema = crear_problema(crear_autor())
+    problema = crear_asignado(crear_autor())
     crear_tematica()
     contenido = entrar(investigador()).get(url("revisar", problema)).content.decode()
     assert "Todavía no hay temáticas" not in contenido

@@ -11,22 +11,39 @@ from django.core.paginator import Paginator
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from banco.cuentas.models import Usuario
 from banco.cuentas.roles import Rol
-from banco.problemas import consultas, servicios_revision
+from banco.problemas import consultas, consultas_reparto, servicios_reparto, servicios_revision
 from banco.problemas.flujo import (
     ESTADOS_ABIERTOS,
+    ESTADOS_ASIGNABLES,
+    PLAZO_REVISION_DIAS,
     Estado,
     TransicionInvalida,
     destinos_de_seguimiento,
 )
-from banco.problemas.formularios import FusionForm, MotivoForm, RechazoForm, RevisionForm
-from banco.problemas.models import Problema
-from banco.problemas.permisos import puede_entrar_a_revision, puede_revisar, puede_ver
+from banco.problemas.formularios import (
+    AsignarForm,
+    FusionForm,
+    MotivoForm,
+    RechazoForm,
+    RevisionForm,
+)
+from banco.problemas.models import Evento, Problema
+from banco.problemas.permisos import (
+    puede_asignar,
+    puede_entrar_a_revision,
+    puede_revisar,
+    puede_ver,
+)
 from banco.problemas.validadores import DatoInvalido
 
+MENSAJE_ASIGNADA = "Propuesta asignada."
+# Pasos que da el autor: en una propuesta anónima no se dice quién fue.
+EVENTOS_DEL_AUTOR = frozenset({Evento.Tipo.CORREGIDA, Evento.Tipo.SIN_ASIGNAR})
 MENSAJE_GUARDADA = "Cambios guardados."
 MENSAJE_APROBADA = "Propuesta aprobada y publicada."
 MENSAJE_DEVUELTA = "Propuesta devuelta al autor."
@@ -69,10 +86,25 @@ def _texto_buscado(request: HttpRequest) -> str:
     return texto.replace("\x00", "").strip()
 
 
+def _reparto(problema: Problema, asignar: AsignarForm | None) -> dict[str, Any]:
+    """Lo que solo ve quien reparte: a quién asignar y el historial con fechas y horas."""
+    historial = [
+        {
+            "evento": evento,
+            "oculto": problema.anonimo and evento.tipo in EVENTOS_DEL_AUTOR,
+        }
+        for evento in consultas_reparto.historial_de(problema)
+    ]
+    if asignar is None and problema.estado in ESTADOS_ASIGNABLES:
+        asignar = AsignarForm(problema=problema, initial={"destinatario": problema.asignado_id})
+    return {"reparte": True, "asignar": asignar, "historial": historial}
+
+
 def _pantalla(
     request: HttpRequest,
     problema: Problema,
     *,
+    asignar: AsignarForm | None = None,
     edicion: RevisionForm | None = None,
     devolver: MotivoForm | None = None,
     rechazar: RechazoForm | None = None,
@@ -93,15 +125,20 @@ def _pantalla(
             for destino in destinos_de_seguimiento(problema.estado)
         ],
     }
+    usuario = cast(Usuario, request.user)
+    if puede_asignar(usuario):
+        contexto |= _reparto(problema, asignar)
     if pendiente:
         buscar = _texto_buscado(request)
-        fusion = fusion or FusionForm(problema=problema, prefix=PREFIJO_FUSION, buscar=buscar)
+        fusion = fusion or FusionForm(
+            problema=problema, revisor=usuario, prefix=PREFIJO_FUSION, buscar=buscar
+        )
         contexto |= {
             "devolver": devolver or MotivoForm(prefix=PREFIJO_DEVOLVER),
             "rechazar": rechazar or RechazoForm(prefix=PREFIJO_RECHAZAR),
             "fusion": fusion,
             "buscar": buscar,
-            "hay_candidatas": consultas.candidatas_a_principal(problema).exists(),
+            "hay_candidatas": consultas.candidatas_a_principal(problema, usuario).exists(),
         }
     return render(request, "problemas/revisar.html", contexto)
 
@@ -128,25 +165,55 @@ def cola_revision(request: HttpRequest) -> HttpResponse:
     usuario = cast(Usuario, request.user)
     if not puede_entrar_a_revision(usuario):
         raise PermissionDenied
+    bandejas = consultas.bandejas_de(usuario)
     nombre = request.GET.get("bandeja", consultas.BANDEJA_INICIAL)
-    if nombre not in consultas.BANDEJAS:
+    if nombre not in bandejas:
         nombre = consultas.BANDEJA_INICIAL
     pagina = Paginator(
         consultas.cola_de(usuario, nombre), consultas.FILAS_POR_PAGINA_COLA
     ).get_page(request.GET.get("pagina"))
+    ahora = timezone.now()
+    consultas_reparto.marcar_plazos(pagina, ahora)
     alcance = ALCANCE_ADMIN if usuario.rol == Rol.ADMIN else usuario.institucion.nombre
     return render(
         request,
         "problemas/cola.html",
         {
             "pagina": pagina,
-            "bandejas": consultas.BANDEJAS,
+            "bandejas": bandejas,
             "actual": nombre,
-            "bandeja": consultas.BANDEJAS[nombre],
+            "bandeja": bandejas[nombre],
             "inicial": consultas.BANDEJA_INICIAL,
             "alcance": alcance,
+            "reparte": puede_asignar(usuario),
+            "ahora": ahora,
+            "plazo": PLAZO_REVISION_DIAS,
         },
     )
+
+
+@login_required
+@require_POST
+def asignar_propuesta(request: HttpRequest, pk: int) -> HttpResponse:
+    usuario, problema = _revisable(request, pk)
+    if not puede_asignar(usuario):
+        raise PermissionDenied
+    formulario = AsignarForm(request.POST, problema=problema)
+    if not formulario.is_valid():
+        return _pantalla(request, problema, asignar=formulario)
+    try:
+        servicios_reparto.asignar(
+            problema.pk,
+            usuario,
+            formulario.cleaned_data["destinatario"].pk,
+            request.build_absolute_uri(reverse("revisar", args=[problema.pk])),
+            confirmada_propia=formulario.cleaned_data["confirmar_propia"],
+        )
+    except (TransicionInvalida, DatoInvalido) as error:
+        formulario.add_error(None, str(error))
+        return _pantalla(request, problema, asignar=formulario)
+    messages.success(request, MENSAJE_ASIGNADA)
+    return redirect("revisar", problema.pk)
 
 
 @login_required
@@ -219,7 +286,11 @@ def rechazar_propuesta(request: HttpRequest, pk: int) -> HttpResponse:
 def fusionar_propuesta(request: HttpRequest, pk: int) -> HttpResponse:
     usuario, problema = _revisable(request, pk)
     formulario = FusionForm(
-        request.POST, problema=problema, prefix=PREFIJO_FUSION, buscar=_texto_buscado(request)
+        request.POST,
+        problema=problema,
+        revisor=usuario,
+        prefix=PREFIJO_FUSION,
+        buscar=_texto_buscado(request),
     )
     if not formulario.is_valid():
         return _pantalla(request, problema, fusion=formulario)

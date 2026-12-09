@@ -11,13 +11,13 @@
   <div class="contenedor pagina trabajo__interior">
     <header class="trabajo__cabeza">
       <h1>Revisar propuestas</h1>
-      <p>Trabajas sobre {{ alcance }}. Las pendientes más antiguas van primero.</p>
+      <p>{% if reparte %}Repartes las propuestas de {{ alcance }}.{% else %}Estas son las propuestas que te asignaron en {{ alcance }}.{% endif %} Las pendientes más antiguas van primero; pasados {{ plazo }} días se marcan como atrasadas.</p>
     </header>
 
     <nav class="bandejas" aria-label="Bandejas de revisión">
       {% for clave, opcion in bandejas.items %}
         <a href="?bandeja={{ clave }}"{% if clave == actual %} aria-current="page"{% endif %}>
-          {% if clave == "pendientes" %}{% include "_icono.html" with nombre="clock" %}{% elif clave == "devueltas" %}{% include "_icono.html" with nombre="undo-2" %}{% elif clave == "publicadas" %}{% include "_icono.html" with nombre="circle-check" %}{% else %}{% include "_icono.html" with nombre="ban" %}{% endif %}{{ opcion.etiqueta }}
+          {% if clave == "sin_asignar" %}{% include "_icono.html" with nombre="user-plus" %}{% elif clave == "pendientes" %}{% include "_icono.html" with nombre="clock" %}{% elif clave == "devueltas" %}{% include "_icono.html" with nombre="undo-2" %}{% elif clave == "publicadas" %}{% include "_icono.html" with nombre="circle-check" %}{% else %}{% include "_icono.html" with nombre="ban" %}{% endif %}{{ opcion.etiqueta }}
         </a>
       {% endfor %}
     </nav>
@@ -30,7 +30,10 @@
             <tr>
               <th scope="col">Propuesta</th>
               <th scope="col">Institución</th>
+              {% if reparte %}<th scope="col">Asignada a</th>{% endif %}
               <th scope="col">Enviada</th>
+              <th scope="col">Asignada</th>
+              <th scope="col">Revisión entregada</th>
               <th scope="col">Estado</th>
             </tr>
           </thead>
@@ -38,9 +41,25 @@
             {% for problema in pagina %}
               <tr>
                 <th scope="row" class="cola__titulo"><a href="{% url 'revisar' problema.pk %}">{{ problema.titulo }}</a></th>
-                <td>{{ problema.institucion.nombre }}</td>
-                <td>{{ problema.creado|date:"SHORT_DATE_FORMAT" }}</td>
-                <td>{% include "problemas/_estado.html" %}</td>
+                <td data-etiqueta="Institución">{{ problema.institucion.nombre }}</td>
+                {% if reparte %}<td data-etiqueta="Asignada a">{% if problema.asignado %}{{ problema.asignado.get_full_name|default:problema.asignado.email }}{% else %}<span class="cola__sin">Sin asignar</span>{% endif %}</td>{% endif %}
+                <td data-etiqueta="Enviada" class="cola__fecha">{{ problema.creado|date:"d/m/Y H:i" }}</td>
+                <td data-etiqueta="Asignada" class="cola__fecha">{{ problema.asignada_en|date:"d/m/Y H:i"|default:"—" }}</td>
+                <td data-etiqueta="Revisión entregada" class="cola__fecha">
+                  {% if problema.revisada_en %}
+                    {{ problema.revisada_en|date:"d/m/Y H:i" }}
+                    <span class="cola__tiempo">Tardó {{ problema.entro_en|timesince:problema.revisada_en }}</span>
+                  {% elif problema.estado == "pendiente" %}
+                    —
+                    <span class="cola__tiempo">Lleva {{ problema.entro_en|timesince:ahora }}</span>
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+                <td class="cola__estado">
+                  {% include "problemas/_estado.html" %}
+                  {% if problema.atrasada %}<span class="atrasada">{% include "_icono.html" with nombre="triangle-alert" %}Atrasada</span>{% endif %}
+                </td>
               </tr>
             {% endfor %}
           </tbody>
@@ -59,7 +78,7 @@
         {% include "_icono.html" with nombre="inbox" %}
         <h2 id="titulo-vacio">{{ bandeja.vacia }}</h2>
         {% if actual == inicial %}
-          <p>Cuando alguien envíe una propuesta, aparecerá aquí.</p>
+          <p>{% if reparte %}Cuando alguien envíe una propuesta, aparecerá aquí.{% else %}Cuando un administrador te asigne una propuesta, aparecerá aquí.{% endif %}</p>
         {% else %}
           <p><a href="?bandeja={{ inicial }}">Ver las pendientes</a></p>
         {% endif %}

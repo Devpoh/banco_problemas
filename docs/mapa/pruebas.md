@@ -20,6 +20,10 @@
 - `pruebas/problemas/test_formularios.py` — campos permitidos, varios archivos y alcance de «quitar» [forms]
 - `pruebas/problemas/test_consultas.py` — propuestas del autor: solo las suyas, orden y consultas
 - `pruebas/problemas/test_vistas_autor.py` — matriz rol × URL de proponer, Mis propuestas y corregir, y sus recorridos [permisos]
+- `pruebas/test_datos_demo.py` — los datos de ejemplo cargan y sirven para probar el reparto [fixture, demo]
+- `pruebas/problemas/test_servicios_reparto.py` — asignar, historial de cada paso y correo a quien revisa [reparto]
+- `pruebas/problemas/test_vistas_reparto.py` — matriz rol × URL de asignar, historial solo del admin, anonimato y campana
+- `pruebas/problemas/test_consultas_reparto.py` — sin asignar, destinatarios, fechas y atrasadas
 - `pruebas/problemas/test_vistas_revision.py` — matriz rol × URL de la cola y las decisiones, privacidad y recorridos [permisos, revisión]
 - `pruebas/problemas/test_vistas_publicas.py` — descarga de adjuntos según quién ve el problema [permisos]
 - `pruebas/problemas/test_servicios.py` — proponer y corregir: lo guardado, lo rechazado sin rastro y los avisos [correos]

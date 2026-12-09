@@ -20,7 +20,7 @@
         <dl class="propuesta__datos">
           <div><dt>{% include "_icono.html" with nombre="building-2" %}Institución</dt><dd>{{ problema.institucion.nombre }}</dd></div>
           <div><dt>{% include "_icono.html" with nombre="user" %}Autor</dt><dd>{% if problema.anonimo %}Anónimo{% else %}{{ problema.autor }}{% endif %}</dd></div>
-          <div><dt>{% include "_icono.html" with nombre="calendar" %}Enviada el</dt><dd>{{ problema.creado|date:"DATE_FORMAT" }}</dd></div>
+          <div><dt>{% include "_icono.html" with nombre="calendar" %}Enviada el</dt><dd>{{ problema.creado|date:"d/m/Y H:i" }}</dd></div>
           {% if problema.nivel %}<div><dt>{% include "_icono.html" with nombre="graduation-cap" %}Nivel</dt><dd>{{ problema.get_nivel_display }}</dd></div>{% endif %}
           {% if problema.proyecto %}<div><dt>{% include "_icono.html" with nombre="folder-kanban" %}Proyecto</dt><dd>{{ problema.proyecto.nombre }}</dd></div>{% endif %}
           {% if problema.tematicas.all %}<div><dt>{% include "_icono.html" with nombre="tag" %}Temáticas</dt><dd>{{ problema.tematicas.all|join:", " }}</dd></div>{% endif %}
@@ -102,6 +102,28 @@
           {% endif %}
         </div>
 
+        <div class="revision__lateral">
+        {% if reparte %}
+          <section class="panel reparto" aria-labelledby="titulo-reparto">
+            <h2 id="titulo-reparto" class="revision__subtitulo">{% include "_icono.html" with nombre="user-plus" %}Reparto</h2>
+            <p>{% if problema.asignado %}A cargo de <strong>{{ problema.asignado.get_full_name|default:problema.asignado.email }}</strong>.{% else %}Todavía no tiene a nadie asignado.{% endif %}</p>
+            {% if asignar %}
+              <form method="post" action="{% url 'asignar' problema.pk %}">
+                {% csrf_token %}
+                {{ asignar.non_field_errors }}
+                <div class="campo">{{ asignar.destinatario.as_field_group }}</div>
+                {% if asignar.is_bound %}
+                  <div class="campo campo--casilla">
+                    {{ asignar.confirmar_propia }}
+                    <label for="{{ asignar.confirmar_propia.id_for_label }}">{{ asignar.confirmar_propia.label }}</label>
+                  </div>
+                {% endif %}
+                <button type="submit">Asignar</button>
+              </form>
+            {% endif %}
+          </section>
+        {% endif %}
+
         <aside class="decision" aria-labelledby="titulo-decision">
           <h2 id="titulo-decision">{% include "_icono.html" with nombre="shield-check" %}Decisión</h2>
 
@@ -174,6 +196,25 @@
             <p class="decision__nota">Esta propuesta está cerrada y no admite más decisiones.</p>
           {% endif %}
         </aside>
+
+        {% if reparte %}
+          <section class="panel" aria-labelledby="titulo-historial">
+            <h2 id="titulo-historial" class="revision__subtitulo">{% include "_icono.html" with nombre="clock" %}Historial</h2>
+            <ol class="historial">
+              <li>
+                <time datetime="{{ problema.creado|date:'c' }}">{{ problema.creado|date:"d/m/Y H:i" }}</time>
+                <span><strong>Enviada</strong>{% if not problema.anonimo %} por {{ problema.autor }}{% endif %}</span>
+              </li>
+              {% for paso in historial %}
+                <li>
+                  <time datetime="{{ paso.evento.momento|date:'c' }}">{{ paso.evento.momento|date:"d/m/Y H:i" }}</time>
+                  <span><strong>{{ paso.evento.get_tipo_display }}</strong>{% if paso.evento.destinatario %} a {{ paso.evento.destinatario.get_full_name|default:paso.evento.destinatario.email }}{% endif %}{% if paso.evento.detalle %}: {{ paso.evento.detalle }}{% endif %}{% if not paso.oculto %} · por {{ paso.evento.actor.get_full_name|default:paso.evento.actor.email }}{% endif %}</span>
+                </li>
+              {% endfor %}
+            </ol>
+          </section>
+        {% endif %}
+        </div>
       </div>
     </div>
   </div>

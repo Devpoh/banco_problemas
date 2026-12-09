@@ -38,7 +38,9 @@ SABOTEABLES = {
     "validadores",
     "servicios",
     "servicios_revision",
+    "servicios_reparto",
     "consultas",
+    "consultas_reparto",
     "formularios",
     "correos",
 }

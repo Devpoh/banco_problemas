@@ -31,6 +31,7 @@ CAMPOS_PROBLEMA = (
     "motivo",
     "fusionado_en",
     "responsable",
+    "asignado",
     "creado",
     "actualizado",
 )

@@ -7,6 +7,7 @@ from typing import ClassVar
 from django.conf import settings
 from django.db import models
 from django.db.models import F, Q
+from django.utils import timezone
 
 from banco.cuentas.models import Institucion
 from banco.problemas.flujo import ESTADOS_CON_MOTIVO, ESTADOS_PUBLICOS, ETIQUETAS_ESTADO, Estado
@@ -117,6 +118,15 @@ class Problema(models.Model):
         null=True,
         blank=True,
     )
+    # Quién debe revisarlo ahora; `responsable` es quien lo aprobó.
+    asignado = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        related_name="asignados",
+        null=True,
+        blank=True,
+        editable=False,
+    )
     creado = models.DateTimeField(auto_now_add=True)
     actualizado = models.DateTimeField(auto_now=True)
 
@@ -172,6 +182,42 @@ class ProblemaTematica(models.Model):
 
     def __str__(self) -> str:
         return f"{self.problema_id}-{self.tematica_id}"
+
+
+class Evento(models.Model):
+    """Historial con fecha, hora y persona. Solo se añade: nada lo edita ni lo borra.
+
+    El envío no se guarda aquí: es `Problema.creado`.
+    """
+
+    class Tipo(models.TextChoices):
+        ASIGNADA = "asignada", "Asignada"
+        SIN_ASIGNAR = "sin_asignar", "Quedó sin asignar"
+        CORREGIDA = "corregida", "Corregida por el autor"
+        APROBADA = "aprobada", "Aprobada"
+        DEVUELTA = "devuelta", "Devuelta al autor"
+        RECHAZADA = "rechazada", "Rechazada"
+        FUSIONADA = "fusionada", "Fusionada"
+        SEGUIMIENTO = "seguimiento", "Seguimiento"
+
+    problema = models.ForeignKey(Problema, on_delete=models.CASCADE, related_name="eventos")
+    tipo = models.CharField(max_length=MAX_ESTADO, choices=Tipo.choices)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    destinatario = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="+",
+        null=True,
+        blank=True,
+    )
+    detalle = models.CharField(max_length=MAX_NOMBRE, blank=True)
+    momento = models.DateTimeField(default=timezone.now, editable=False)
+
+    class Meta:
+        ordering: ClassVar[list[str]] = ["momento", "id"]
+
+    def __str__(self) -> str:
+        return f"{self.problema_id}-{self.tipo}"
 
 
 def ruta_adjunto(_instancia: "Adjunto", nombre: str) -> str:

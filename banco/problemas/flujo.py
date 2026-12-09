@@ -1,5 +1,6 @@
 """Estados de un problema y transiciones permitidas. Puro: sin ORM, red, archivos ni reloj."""
 
+from datetime import datetime, timedelta
 from enum import StrEnum
 
 
@@ -38,7 +39,10 @@ ESTADOS_CON_MOTIVO = frozenset({Estado.DEVUELTA, Estado.RECHAZADA})
 # Los que un revisor aún puede editar y los únicos que pueden recibir una fusión.
 ESTADOS_ABIERTOS = frozenset({Estado.PENDIENTE, *ESTADOS_PUBLICOS})
 ORDEN_SEGUIMIENTO = (Estado.DISPONIBLE, Estado.EN_DESARROLLO, Estado.RESUELTO)
+# Lo rechazado o fusionado está cerrado: no tiene sentido ponerlo a cargo de nadie.
+ESTADOS_ASIGNABLES = frozenset({Estado.PENDIENTE, Estado.DEVUELTA, *ESTADOS_PUBLICOS})
 MIN_TEMATICAS_PARA_PUBLICAR = 1
+PLAZO_REVISION_DIAS = 15
 
 TRANSICIONES: dict[str, frozenset[Estado]] = {
     Estado.PENDIENTE: frozenset(
@@ -61,6 +65,7 @@ ERROR_NO_EDITABLE = "Un problema «{estado}» ya no se puede editar."
 ERROR_FUSION_MISMA = "Una propuesta no puede fusionarse consigo misma."
 ERROR_FUSION_INSTITUCION = "Solo se fusionan propuestas de la misma institución."
 ERROR_FUSION_PRINCIPAL = "La propuesta principal debe estar pendiente o publicada."
+ERROR_NO_ASIGNABLE = "Un problema «{estado}» ya no se asigna a nadie."
 
 
 class TransicionInvalida(Exception):
@@ -127,6 +132,18 @@ def validar_fusion(
         raise TransicionInvalida(ERROR_FUSION_INSTITUCION)
     if estado_principal not in ESTADOS_ABIERTOS:
         raise TransicionInvalida(ERROR_FUSION_PRINCIPAL)
+
+
+def validar_asignacion(estado: str) -> None:
+    if estado not in ESTADOS_ASIGNABLES:
+        raise TransicionInvalida(
+            ERROR_NO_ASIGNABLE.format(estado=ETIQUETAS_ESTADO.get(estado, estado))
+        )
+
+
+def esta_atrasada(estado: str, desde: datetime, ahora: datetime) -> bool:
+    """`desde` es cuando entró a pendiente: incluye lo que tarde en repartirse."""
+    return estado == Estado.PENDIENTE and ahora - desde > timedelta(days=PLAZO_REVISION_DIAS)
 
 
 def destinos_de_seguimiento(estado: str) -> list[Estado]:

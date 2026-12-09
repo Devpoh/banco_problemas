@@ -25,6 +25,7 @@ from banco.problemas.models import Adjunto
 from banco.problemas.servicios import CAMPOS_PROPUESTA
 from banco.problemas.servicios_revision import CAMPOS_REVISION
 from pruebas.problemas.ayudas import (
+    crear_admin,
     crear_autor,
     crear_institucion,
     crear_problema,
@@ -246,7 +247,7 @@ def test_rechazar_exige_confirmar() -> None:
 def test_fusion_ofrece_las_candidatas_con_su_estado() -> None:
     problema = crear_problema(crear_autor())
     candidata = en_estado(crear_autor("berta@ejemplo.cu"), "disponible", titulo="Otra")
-    formulario = FusionForm(problema=problema)
+    formulario = FusionForm(problema=problema, revisor=crear_admin())
     assert list(formulario.fields["principal"].queryset) == [candidata]
     etiquetas = [etiqueta for _, etiqueta in formulario.fields["principal"].choices]
     assert etiquetas == ["Elige la propuesta principal", "Otra (Disponible)"]
@@ -255,11 +256,17 @@ def test_fusion_ofrece_las_candidatas_con_su_estado() -> None:
 def test_fusion_rechaza_la_propia_y_exige_confirmar() -> None:
     problema = crear_problema(crear_autor())
     candidata = crear_problema(crear_autor("berta@ejemplo.cu"))
-    consigo = FusionForm({"principal": problema.pk, "confirmar": "on"}, problema=problema)
+    consigo = FusionForm(
+        {"principal": problema.pk, "confirmar": "on"}, problema=problema, revisor=crear_admin()
+    )
     assert "principal" in consigo.errors
-    sin_confirmar = FusionForm({"principal": candidata.pk}, problema=problema)
+    sin_confirmar = FusionForm(
+        {"principal": candidata.pk}, problema=problema, revisor=crear_admin()
+    )
     assert "confirmar" in sin_confirmar.errors
-    assert FusionForm({"principal": candidata.pk, "confirmar": "on"}, problema=problema).is_valid()
+    assert FusionForm(
+        {"principal": candidata.pk, "confirmar": "on"}, problema=problema, revisor=crear_admin()
+    ).is_valid()
 
 
 def crear_candidatas(cantidad: int) -> list[Any]:
@@ -270,7 +277,9 @@ def crear_candidatas(cantidad: int) -> list[Any]:
 def test_fusion_muestra_como_maximo_el_limite_justo() -> None:
     problema = crear_problema(crear_autor())
     candidatas = crear_candidatas(MAX_CANDIDATAS_VISIBLES + 1)
-    opciones = list(FusionForm(problema=problema).fields["principal"].choices)
+    opciones = list(
+        FusionForm(problema=problema, revisor=crear_admin()).fields["principal"].choices
+    )
     assert len(opciones) == MAX_CANDIDATAS_VISIBLES + 1
     assert opciones[0][0] == ""
     assert opciones[-1][0] == candidatas[MAX_CANDIDATAS_VISIBLES - 1].pk
@@ -279,7 +288,9 @@ def test_fusion_muestra_como_maximo_el_limite_justo() -> None:
 def test_fusion_acepta_una_candidata_que_no_cabe_en_la_lista() -> None:
     problema = crear_problema(crear_autor())
     ultima = crear_candidatas(MAX_CANDIDATAS_VISIBLES + 1)[-1]
-    formulario = FusionForm({"principal": ultima.pk, "confirmar": "on"}, problema=problema)
+    formulario = FusionForm(
+        {"principal": ultima.pk, "confirmar": "on"}, problema=problema, revisor=crear_admin()
+    )
     assert formulario.is_valid(), formulario.errors
     assert formulario.cleaned_data["principal"] == ultima
 
@@ -288,14 +299,22 @@ def test_fusion_busca_por_titulo_sin_distinguir_mayusculas() -> None:
     problema = crear_problema(crear_autor())
     crear_candidatas(2)
     buscada = crear_problema(crear_autor("carla@ejemplo.cu"), titulo="Señales de radar")
-    opciones = list(FusionForm(problema=problema, buscar="SEÑALES").fields["principal"].choices)
+    opciones = list(
+        FusionForm(problema=problema, revisor=crear_admin(), buscar="SEÑALES")
+        .fields["principal"]
+        .choices
+    )
     assert [valor for valor, _ in opciones] == ["", buscada.pk]
 
 
 def test_fusion_con_busqueda_sigue_sin_ofrecer_la_propia_ni_lo_cerrado() -> None:
     problema = crear_problema(crear_autor(), titulo="Radar propio")
     en_estado(crear_autor("berta@ejemplo.cu"), "rechazada", titulo="Radar rechazado")
-    opciones = list(FusionForm(problema=problema, buscar="Radar").fields["principal"].choices)
+    opciones = list(
+        FusionForm(problema=problema, revisor=crear_admin(), buscar="Radar")
+        .fields["principal"]
+        .choices
+    )
     assert [valor for valor, _ in opciones] == [""]
 
 
