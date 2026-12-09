@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block head_title %}{{ problema.titulo }}{% endblock %}
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/problemas.css' %}">
+  <link rel="stylesheet" href="{% static 'css/catalogo.css' %}">
+{% endblock %}
+
+{% block body %}
+  <div class="contenedor pagina ficha-publica">
+    <a class="volver" href="{% url 'catalogo' %}">{% include "_icono.html" with nombre="arrow-left" %}Volver al catálogo</a>
+
+    <header class="panel ficha-publica__cabeza">
+      <div class="ficha-publica__etiquetas">
+        {% include "problemas/_estado.html" %}
+        <span class="chip">{% include "_icono.html" with nombre="graduation-cap" %}{{ problema.get_nivel_display }}</span>
+      </div>
+      <h1 class="ficha-publica__titulo">{{ problema.titulo }}</h1>
+      <dl class="ficha-datos">
+        <div class="ficha-dato"><dt>{% include "_icono.html" with nombre="building-2" %}Institución</dt><dd>{{ problema.institucion.nombre }}</dd></div>
+        {% if problema.tematicas.all %}
+          <div class="ficha-dato"><dt>{% include "_icono.html" with nombre="tag" %}Temáticas</dt><dd>{% for tematica in problema.tematicas.all %}<span class="chip chip--tematica">{{ tematica.nombre }}</span>{% endfor %}</dd></div>
+        {% endif %}
+        {% if problema.proyecto %}
+          <div class="ficha-dato"><dt>{% include "_icono.html" with nombre="folder-kanban" %}Proyecto</dt><dd>{{ problema.proyecto.nombre }}</dd></div>
+        {% endif %}
+        <div class="ficha-dato"><dt>{% include "_icono.html" with nombre="target" %}Beneficia a</dt><dd>{{ problema.entidad_beneficiaria }}</dd></div>
+        <div class="ficha-dato"><dt>{% include "_icono.html" with nombre="users" %}Propuesto por</dt><dd>{{ autores|join:", "|default:"Autoría reservada" }}</dd></div>
+      </dl>
+    </header>
+
+    <div class="ficha-publica__cuerpo">
+      <article class="panel ficha-publica__texto">
+        <section aria-labelledby="titulo-descripcion">
+          <h2 id="titulo-descripcion">{% include "_icono.html" with nombre="file-text" %}Descripción</h2>
+          <p>{{ problema.descripcion|linebreaksbr }}</p>
+        </section>
+        <section aria-labelledby="titulo-justificacion">
+          <h2 id="titulo-justificacion">{% include "_icono.html" with nombre="lightbulb" %}Justificación e impacto</h2>
+          <p>{{ problema.justificacion|linebreaksbr }}</p>
+        </section>
+      </article>
+
+      <aside class="ficha-lateral" aria-label="Más información">
+        {% if problema.palabras_clave %}
+          <section class="panel" aria-labelledby="titulo-clave">
+            <h2 id="titulo-clave">{% include "_icono.html" with nombre="tag" %}Palabras clave</h2>
+            <p>{{ problema.palabras_clave }}</p>
+          </section>
+        {% endif %}
+        {% if problema.adjuntos.all %}
+          <section class="panel" aria-labelledby="titulo-adjuntos">
+            <h2 id="titulo-adjuntos">{% include "_icono.html" with nombre="paperclip" %}Documentos adjuntos</h2>
+            <ul class="adjuntos">
+              {% for adjunto in problema.adjuntos.all %}
+                <li><a href="{% url 'descargar_adjunto' adjunto.pk %}">{% include "_icono.html" with nombre="download" %}<span>{{ adjunto.nombre_original }}</span></a></li>
+              {% endfor %}
+            </ul>
+          </section>
+        {% endif %}
+        <section class="panel ficha-lateral__invitacion" aria-labelledby="titulo-invitacion">
+          <h2 id="titulo-invitacion">{% include "_icono.html" with nombre="lightbulb" %}¿Conoces otro problema?</h2>
+          <p>Propónlo y un investigador lo revisará.</p>
+          <a class="boton boton--oro boton--compacto" href="{% url 'proponer' %}">{% include "_icono.html" with nombre="plus" %}Proponer un problema</a>
+        </section>
+        {% if puede_revisar %}
+          <a class="boton boton--suave" href="{% url 'revisar' problema.pk %}">{% include "_icono.html" with nombre="inbox" %}Abrir en la mesa de revisión</a>
+        {% endif %}
+      </aside>
+    </div>
+  </div>
+{% endblock %}

@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block head_title %}Catálogo de problemas{% endblock %}
+{% block estilos %}
+  {# htmx sin estilos ni eval propios: la política de seguridad de contenido podrá ser estricta. #}
+  <meta name="htmx-config" content='{"includeIndicatorStyles": false, "allowEval": false}'>
+  <link rel="stylesheet" href="{% static 'css/problemas.css' %}">
+  <link rel="stylesheet" href="{% static 'css/catalogo.css' %}">
+{% endblock %}
+
+{% block body %}
+  <section class="buscador-portada">
+    <div class="contenedor">
+      <h1>Encuentra un problema para tu tesis</h1>
+      <p class="buscador-portada__entrada">Problemas de investigación reales, revisados por investigadores. Busca por palabra o filtra por nivel, institución y temática.</p>
+
+      <form class="filtros" method="get" action="{% url 'catalogo' %}" role="search"
+            hx-get="{% url 'catalogo' %}" hx-target="#resultados" hx-select="#resultados"
+            hx-swap="outerHTML" hx-push-url="true" hx-trigger="submit, input delay:300ms">
+        <div class="buscador">
+          {% include "_icono.html" with nombre="search" %}
+          <label class="solo-lector" for="{{ formulario.texto.id_for_label }}">{{ formulario.texto.label }}</label>
+          {{ formulario.texto }}
+          <button type="submit">Buscar</button>
+        </div>
+
+        <fieldset class="segmentos">
+          <legend class="solo-lector">Nivel</legend>
+          {% for valor, texto in formulario.nivel.field.choices %}
+            <label class="segmento">
+              <input type="radio" name="nivel" value="{{ valor }}"{% if valor == nivel_actual %} checked{% endif %}>
+              <span>{% if valor == "pregrado" or valor == "maestria" or valor == "doctorado" %}{% include "_icono.html" with nombre="graduation-cap" %}{% endif %}{{ texto }}</span>
+            </label>
+          {% endfor %}
+        </fieldset>
+
+        <div class="filtros__grupo">
+          <div class="filtro">
+            <label for="{{ formulario.institucion.id_for_label }}">{% include "_icono.html" with nombre="building-2" %}{{ formulario.institucion.label }}</label>
+            <div class="selector">{{ formulario.institucion }}{% include "_icono.html" with nombre="chevron-down" %}</div>
+          </div>
+          <div class="filtro">
+            <label for="{{ formulario.tematica.id_for_label }}">{% include "_icono.html" with nombre="tag" %}{{ formulario.tematica.label }}</label>
+            <div class="selector">{{ formulario.tematica }}{% include "_icono.html" with nombre="chevron-down" %}</div>
+          </div>
+          <div class="filtro">
+            <label for="{{ formulario.proyecto.id_for_label }}">{% include "_icono.html" with nombre="folder-kanban" %}{{ formulario.proyecto.label }}</label>
+            <div class="selector">{{ formulario.proyecto }}{% include "_icono.html" with nombre="chevron-down" %}</div>
+          </div>
+          <div class="filtro">
+            <label for="{{ formulario.estado.id_for_label }}">{% include "_icono.html" with nombre="circle-dot" %}{{ formulario.estado.label }}</label>
+            <div class="selector">{{ formulario.estado }}{% include "_icono.html" with nombre="chevron-down" %}</div>
+          </div>
+        </div>
+        {% if hay_filtros %}<p class="filtros__quitar"><a href="{% url 'catalogo' %}">{% include "_icono.html" with nombre="x" %}Quitar los filtros</a></p>{% endif %}
+      </form>
+    </div>
+  </section>
+
+  <section id="resultados" class="contenedor resultados" aria-label="Resultados">
+    <p class="resultados__resumen" role="status">
+      {% with total=pagina.paginator.count %}
+        {% if total %}{{ total }} problema{{ total|pluralize }}{% if hay_filtros %} con estos filtros{% endif %}.{% elif hay_filtros %}Ningún problema coincide.{% else %}Todavía no hay problemas publicados.{% endif %}
+      {% endwith %}
+    </p>
+
+    {% if pagina.object_list %}
+      <ul class="tarjetas">
+        {% for problema in pagina %}
+          <li class="tarjeta tarjeta--{{ problema.estado }}">
+            <div class="tarjeta__cabeza">
+              {% include "problemas/_estado.html" %}
+              <span class="chip">{% include "_icono.html" with nombre="graduation-cap" %}{{ problema.get_nivel_display }}</span>
+            </div>
+            <h2 class="tarjeta__titulo"><a class="tarjeta__enlace" href="{% url 'detalle' problema.pk %}">{{ problema.titulo }}</a></h2>
+            <p class="tarjeta__extracto">{{ problema.descripcion|truncatechars:220 }}</p>
+            <div class="tarjeta__pie">
+              <span class="dato">{% include "_icono.html" with nombre="building-2" %}<span>{{ problema.institucion.nombre }}</span></span>
+              {% for tematica in problema.tematicas.all %}<span class="chip chip--tematica">{% include "_icono.html" with nombre="tag" %}{{ tematica.nombre }}</span>{% endfor %}
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+
+      {% if pagina.has_other_pages %}
+        <nav class="paginacion" aria-label="Páginas del catálogo"
+             hx-boost="true" hx-target="#resultados" hx-select="#resultados" hx-swap="outerHTML">
+          {% if pagina.has_previous %}<a class="boton boton--suave" href="?{% if filtros_url %}{{ filtros_url }}&amp;{% endif %}pagina={{ pagina.previous_page_number }}">{% include "_icono.html" with nombre="arrow-left" %}Anterior</a>{% endif %}
+          <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+          {% if pagina.has_next %}<a class="boton boton--suave" href="?{% if filtros_url %}{{ filtros_url }}&amp;{% endif %}pagina={{ pagina.next_page_number }}">Siguiente{% include "_icono.html" with nombre="arrow-right" %}</a>{% endif %}
+        </nav>
+      {% endif %}
+    {% else %}
+      <div class="vacio">
+        {% if hay_filtros %}
+          {% include "_icono.html" with nombre="search" %}
+          <p>Prueba con otra palabra o <a href="{% url 'catalogo' %}">quita los filtros</a>.</p>
+        {% else %}
+          {% include "_icono.html" with nombre="lightbulb" %}
+          <p>¿Conoces uno? <a href="{% url 'proponer' %}">Propón un problema</a> y un investigador lo revisará.</p>
+        {% endif %}
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}
+
+{% block scripts %}<script src="{% static 'vendor/htmx.min.js' %}" defer></script>{% endblock %}
