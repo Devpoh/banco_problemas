@@ -30,6 +30,10 @@ Una entrada por decisión: **fecha — qué — por qué**.
 - 2026-12-09 — El autor puede sugerir partes y quien revisa decide; publicar exige al menos una; el nivel pasa a la parte.
 - 2026-12-09 — El estado en desarrollo y resuelto se calcula desde las partes — sustituye el seguimiento manual del 2026-11-22.
 - 2026-12-09 — Historial de git nuevo en esta copia, que llegó sin él.
+- 2026-12-09 — Commits por hitos o módulos, también del trabajo ya hecho — el dueño los necesita para justificar su trabajo. Los del trabajo previo van antes de programar la 5c, para no mezclarlos, y con la fecha real en que se hagan.
+- 2026-12-09 — La 5c se hace con Sonnet 5.5 y advisor Opus 5.5.
+- 2026-12-09 — Los mensajes de Django van en una campana de la cabecera y no sobre la página; error y advertencia abren el panel solos. Sin historial guardado: duran lo que la página.
+- 2026-12-09 — Pie compacto de una fila (marca y enlaces), a partir de un ejemplo del dueño; los enlaces de cuenta quedan solo en la cabecera.
 - Detalle y puntos provisionales: sección «Fase 5c» del plan maestro.
 
 ## Técnicas

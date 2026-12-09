@@ -163,7 +163,7 @@ se acepta y la ficha pública lo muestra; y nadie sin asignación puede ver ni d
 
 ### Modelo y esfuerzo por fase
 
-- Fase 5c (web master y partes): Opus 5.5 · high, porque cambia permisos, estados y el modelo de datos.
+- Fase 5c (web master y partes): Sonnet 5.5 · high con advisor Opus 5.5 (elegido por el dueño).
 - Fase 1 (base): Opus 5.5 · medium.
 - Fase 2 (núcleo): Opus 5.5 · high, porque fija estados y permisos.
 - Fase 3 (proponer): Sonnet 5.5 · high.
