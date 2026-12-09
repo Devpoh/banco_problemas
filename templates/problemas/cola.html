@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block head_title %}Revisar propuestas{% endblock %}
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/problemas.css' %}">
+  <link rel="stylesheet" href="{% static 'css/revision.css' %}">
+{% endblock %}
+
+{% block body %}
+  <div class="contenedor pagina trabajo__interior">
+    <header class="trabajo__cabeza">
+      <h1>Revisar propuestas</h1>
+      <p>Trabajas sobre {{ alcance }}. Las pendientes más antiguas van primero.</p>
+    </header>
+
+    <nav class="bandejas" aria-label="Bandejas de revisión">
+      {% for clave, opcion in bandejas.items %}
+        <a href="?bandeja={{ clave }}"{% if clave == actual %} aria-current="page"{% endif %}>
+          {% if clave == "pendientes" %}{% include "_icono.html" with nombre="clock" %}{% elif clave == "devueltas" %}{% include "_icono.html" with nombre="undo-2" %}{% elif clave == "publicadas" %}{% include "_icono.html" with nombre="circle-check" %}{% else %}{% include "_icono.html" with nombre="ban" %}{% endif %}{{ opcion.etiqueta }}
+        </a>
+      {% endfor %}
+    </nav>
+
+    {% if pagina.object_list %}
+      <div class="cola-caja">
+        <table class="cola">
+          <caption class="solo-lector">{{ bandeja.etiqueta }}: {{ pagina.paginator.count }} en total</caption>
+          <thead>
+            <tr>
+              <th scope="col">Propuesta</th>
+              <th scope="col">Institución</th>
+              <th scope="col">Enviada</th>
+              <th scope="col">Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for problema in pagina %}
+              <tr>
+                <th scope="row" class="cola__titulo"><a href="{% url 'revisar' problema.pk %}">{{ problema.titulo }}</a></th>
+                <td>{{ problema.institucion.nombre }}</td>
+                <td>{{ problema.creado|date:"SHORT_DATE_FORMAT" }}</td>
+                <td>{% include "problemas/_estado.html" %}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% if pagina.has_other_pages %}
+        <nav class="paginacion" aria-label="Páginas de la bandeja">
+          {% if pagina.has_previous %}<a class="boton boton--suave" href="?bandeja={{ actual }}&amp;pagina={{ pagina.previous_page_number }}">{% include "_icono.html" with nombre="arrow-left" %}Anterior</a>{% endif %}
+          <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+          {% if pagina.has_next %}<a class="boton boton--suave" href="?bandeja={{ actual }}&amp;pagina={{ pagina.next_page_number }}">Siguiente{% include "_icono.html" with nombre="arrow-right" %}</a>{% endif %}
+        </nav>
+      {% endif %}
+    {% else %}
+      <section class="vacio" aria-labelledby="titulo-vacio">
+        {% include "_icono.html" with nombre="inbox" %}
+        <h2 id="titulo-vacio">{{ bandeja.vacia }}</h2>
+        {% if actual == inicial %}
+          <p>Cuando alguien envíe una propuesta, aparecerá aquí.</p>
+        {% else %}
+          <p><a href="?bandeja={{ inicial }}">Ver las pendientes</a></p>
+        {% endif %}
+      </section>
+    {% endif %}
+  </div>
+{% endblock %}
