@@ -1,6 +1,11 @@
 """La interfaz guía al usuario: portada del portal, menú de cuenta y panel en lenguaje claro."""
 
+import re
+
 import pytest
+from django.contrib.messages.constants import DEFAULT_LEVELS, ERROR, INFO, SUCCESS, WARNING
+from django.contrib.messages.storage.base import Message
+from django.template.loader import render_to_string
 from django.test import Client
 
 from banco.cuentas.models import Usuario
@@ -46,6 +51,44 @@ def test_miembro_ve_su_menu_sin_enlace_al_panel() -> None:
 
 def test_admin_ve_el_enlace_al_panel_en_su_menu() -> None:
     assert "/admin/" in cliente_con_rol(Rol.ADMIN).get("/").content.decode()
+
+
+def pintar_con_aviso(nivel: int) -> str:
+    return render_to_string(
+        "base.html",
+        {"messages": [Message(nivel, "Texto del aviso")], "DEFAULT_MESSAGE_LEVELS": DEFAULT_LEVELS},
+    )
+
+
+def panel_abierto(contenido: str) -> bool:
+    etiqueta = re.search(r'<details class="avisos"[^>]*>', contenido)
+    assert etiqueta is not None
+    return " open" in etiqueta.group()
+
+
+def test_el_aviso_de_cerrar_sesion_va_en_la_cabecera_y_no_sobre_la_pagina() -> None:
+    respuesta = cliente_con_rol(Rol.MIEMBRO).post("/cuentas/logout/", follow=True)
+    cabecera, pagina = respuesta.content.decode().split("<main")
+    assert "Ha cerrado sesión" in cabecera
+    assert 'class="avisos__cuenta">1<' in cabecera
+    assert "Ha cerrado sesión" not in pagina
+
+
+@pytest.mark.parametrize(
+    ("nivel", "abierto"), [(SUCCESS, False), (INFO, False), (WARNING, True), (ERROR, True)]
+)
+def test_solo_lo_urgente_abre_el_panel_de_avisos(nivel: int, abierto: bool) -> None:
+    assert panel_abierto(pintar_con_aviso(nivel)) is abierto
+
+
+def test_con_sesion_la_campana_esta_aunque_no_haya_avisos() -> None:
+    contenido = cliente_con_rol(Rol.MIEMBRO).get("/").content.decode()
+    assert "No tienes notificaciones nuevas" in contenido
+    assert not panel_abierto(contenido)
+
+
+def test_anonimo_sin_avisos_no_ve_la_campana() -> None:
+    assert 'class="avisos"' not in Client().get("/").content.decode()
 
 
 def test_portada_del_panel_lleva_a_cada_seccion() -> None:

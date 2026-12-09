@@ -29,7 +29,7 @@
         <a class="navegacion__icono" href="{% url 'catalogo' %}" aria-label="Catálogo de problemas">{% include "_icono.html" with nombre="search" %}</a>
         {% if user.is_authenticated %}
           {% firstof user.first_name user.email as nombre_visible %}
-          <details class="cuenta">
+          <details class="cuenta" name="desplegable-cabecera">
             <summary>
               <span class="cuenta__inicial" aria-hidden="true">{{ nombre_visible|first|upper }}</span>
               <span class="cuenta__nombre">Mi cuenta</span>
@@ -55,71 +55,51 @@
           <a class="navegacion__enlace" href="{% url 'account_login' %}">Entrar</a>
           <a class="boton boton--oro boton--compacto navegacion__registro" href="{% url 'account_signup' %}">Crear cuenta</a>
         {% endif %}
+        {% if user.is_authenticated or messages %}
+          {# Un error o una advertencia abren el panel solos: no deben pasar desapercibidos. #}
+          <details class="avisos" name="desplegable-cabecera"{% for mensaje in messages %}{% if mensaje.level >= DEFAULT_MESSAGE_LEVELS.WARNING %}{% ifchanged %} open{% endifchanged %}{% endif %}{% endfor %}>
+            <summary>
+              {% include "_icono.html" with nombre="bell" %}
+              <span class="solo-lector">Notificaciones</span>
+              {% if messages %}<span class="avisos__cuenta">{{ messages|length }}<span class="solo-lector"> sin leer</span></span>{% endif %}
+            </summary>
+            <div class="avisos__panel">
+              <p class="avisos__titulo">Notificaciones</p>
+              {% if messages %}
+                <ul role="status">
+                  {% for mensaje in messages %}
+                    <li{% if mensaje.tags %} class="{{ mensaje.tags }}"{% endif %}>
+                      {% if "error" in mensaje.tags %}{% include "_icono.html" with nombre="circle-alert" %}{% elif "success" in mensaje.tags %}{% include "_icono.html" with nombre="circle-check" %}{% else %}{% include "_icono.html" with nombre="info" %}{% endif %}
+                      <span>{{ mensaje }}</span>
+                    </li>
+                  {% endfor %}
+                </ul>
+              {% else %}
+                <p class="avisos__vacio">No tienes notificaciones nuevas.</p>
+              {% endif %}
+            </div>
+          </details>
+        {% endif %}
       </nav>
     </div>
   </header>
   <main class="principal" id="contenido">
-    {% if messages %}
-      <ul class="mensajes" role="status">
-        {% for mensaje in messages %}
-          <li{% if mensaje.tags %} class="{{ mensaje.tags }}"{% endif %}>
-            {% if "error" in mensaje.tags %}{% include "_icono.html" with nombre="circle-alert" %}{% elif "success" in mensaje.tags %}{% include "_icono.html" with nombre="circle-check" %}{% else %}{% include "_icono.html" with nombre="info" %}{% endif %}
-            <span>{{ mensaje }}</span>
-          </li>
-        {% endfor %}
-      </ul>
-    {% endif %}
     {% block body %}<div class="contenedor pagina">{% block content %}{% endblock %}</div>{% endblock %}
   </main>
   {% block pie %}
   <footer class="pie">
     <div class="contenedor pie__cuerpo">
-      <div class="pie__marca">
-        <img src="{% static 'img/logo-uci.png' %}" alt="Universidad de las Ciencias Informáticas" width="190" height="73" loading="lazy">
-        <p class="pie__lema">Conectados al futuro</p>
-        <p class="pie__descripcion">Banco de problemas de investigación para tesis de pregrado, maestría y doctorado.</p>
-      </div>
-      <nav class="pie__columna" aria-labelledby="pie-portal">
-        <h2 id="pie-portal">Portal</h2>
-        <ul>
-          <li><a href="{% url 'inicio' %}">Inicio</a></li>
-          <li><a href="{% url 'catalogo' %}">Catálogo de problemas</a></li>
-          <li><a href="{% url 'inicio' %}#recorrido">Cómo funciona</a></li>
-          <li><a href="{% url 'inicio' %}#perfiles">Para quién es</a></li>
-        </ul>
+      <p class="pie__marca">
+        <span class="pie__nombre">Banco de problemas<span class="pie__punto">·</span>UCI</span>
+        <span class="pie__lema">— Problemas reales para tu tesis.</span>
+      </p>
+      <nav class="pie__enlaces" aria-label="Pie de página">
+        <a href="{% url 'catalogo' %}">Catálogo</a>
+        <a href="{% url 'inicio' %}#recorrido">Cómo funciona</a>
+        <a href="https://www.uci.cu/" rel="noopener">uci.cu</a>
+        <a href="https://www.uci.cu/contactenos" rel="noopener">Contactos</a>
+        <span>© {% now "Y" %} UCI</span>
       </nav>
-      <nav class="pie__columna" aria-labelledby="pie-cuenta">
-        <h2 id="pie-cuenta">Tu cuenta</h2>
-        <ul>
-          {% if user.is_authenticated %}
-            <li><a href="{% url 'proponer' %}">Proponer un problema</a></li>
-            <li><a href="{% url 'mis_propuestas' %}">Mis propuestas</a></li>
-            {% if user.es_revisor %}<li><a href="{% url 'cola_revision' %}">Revisar propuestas</a></li>{% endif %}
-            <li><a href="{% url 'account_email' %}">Mi correo</a></li>
-            <li><a href="{% url 'account_change_password' %}">Cambiar contraseña</a></li>
-            {% if user.is_staff %}<li><a href="{% url 'admin:index' %}">Administración</a></li>{% endif %}
-          {% else %}
-            <li><a href="{% url 'account_login' %}">Entrar</a></li>
-            <li><a href="{% url 'account_signup' %}">Crear cuenta</a></li>
-            <li><a href="{% url 'account_reset_password' %}">Recuperar contraseña</a></li>
-          {% endif %}
-        </ul>
-      </nav>
-      <nav class="pie__columna pie__columna--ancha" aria-labelledby="pie-uci">
-        <h2 id="pie-uci">La UCI</h2>
-        <ul>
-          <li><a href="https://www.uci.cu/" rel="noopener">Sitio oficial</a></li>
-          <li><a href="https://admision.uci.cu/" rel="noopener">Admisión</a></li>
-          <li><a href="https://www.uci.cu/preguntas-frecuentes" rel="noopener">Preguntas frecuentes</a></li>
-          <li><a href="https://www.uci.cu/contactenos" rel="noopener">Contactos</a></li>
-        </ul>
-      </nav>
-    </div>
-    <div class="pie__base">
-      <div class="contenedor">
-        <p>Universidad de las Ciencias Informáticas</p>
-        <p>La Habana, Cuba · {% now "Y" %}</p>
-      </div>
     </div>
   </footer>
   {% endblock %}

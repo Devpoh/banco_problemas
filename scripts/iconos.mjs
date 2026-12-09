@@ -6,7 +6,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const ICONOS = [
-  'arrow-left', 'arrow-right', 'ban', 'book-open', 'building-2', 'calendar', 'check', 'chevron-down',
+  'arrow-left', 'arrow-right', 'ban', 'bell', 'book-open','building-2', 'calendar', 'check', 'chevron-down',
   'circle-alert', 'circle-check', 'circle-dot', 'clipboard-list', 'clock', 'download',
   'eye-off', 'file-text', 'flask-conical', 'folder-kanban', 'git-merge', 'graduation-cap',
   'house', 'inbox', 'info', 'layout-list', 'lightbulb', 'loader-circle', 'lock', 'log-in',

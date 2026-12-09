@@ -16,7 +16,7 @@ Una sola aplicación Django, renderizada en servidor, con PostgreSQL. Cada app d
 - `banco/__init__.py` — marca el paquete
 - `banco/cuentas/CLAUDE.md` — mapa de cuentas: Usuario, Institucion y roles
 - `banco/problemas/CLAUDE.md` — mapa de problemas: estados, permisos, adjuntos y modelos
-- `templates/base.html` — estructura común: cabecera, mensajes, contenido y pie (`block pie`, que una pantalla puede vaciar)
+- `templates/base.html` — estructura común: cabecera con la campana de notificaciones, contenido y pie compacto (`block pie`, que una pantalla puede vaciar) [mensajes, avisos, footer]
 - `templates/inicio.html` — portada: héroe, perfiles, niveles que enlazan al catálogo y recorrido
 - `templates/allauth/layouts/base.html` — pantallas de cuenta con panel azul y formulario, sin pie, a pantalla completa [login, registro, sesión]
 - `templates/admin/base_site.html` — cabecera, estilos y menú del panel, siempre en tema claro
