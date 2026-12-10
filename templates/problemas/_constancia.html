@@ -1,0 +1,3 @@
+{# `parte.enlace` solo trae la referencia si es http o https: otro esquema se queda en texto. #}
+<span class="tesis__autores">Tesis defendida en {{ parte.anio_resuelta }}</span>
+<span class="tesis__autores">{% if parte.enlace %}<a href="{{ parte.enlace }}" rel="noopener noreferrer">{{ parte.referencia }}</a>{% else %}{{ parte.referencia }}{% endif %}</span>

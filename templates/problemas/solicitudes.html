@@ -28,10 +28,7 @@
               <dl class="propuesta__datos"><div><dt>{% include "_icono.html" with nombre="graduation-cap" %}Nivel</dt><dd>{{ parte.get_nivel_display }}</dd></div></dl>
             {% endif %}
             {% if parte.anio_resuelta %}
-              <p class="tesis">
-                <span class="tesis__titulo">Resuelta con una tesis de {{ parte.anio_resuelta }}</span>
-                <span class="tesis__autores">{% if parte.enlace %}<a href="{{ parte.enlace }}" rel="noopener noreferrer">{{ parte.referencia }}</a>{% else %}{{ parte.referencia }}{% endif %}</span>
-              </p>
+              <p class="tesis">{% include "problemas/_constancia.html" %}</p>
             {% endif %}
             {% with solicitudes=parte.solicitudes.all %}
               {% if solicitudes %}
@@ -64,7 +61,7 @@
                 </ul>
               {% elif parte.estado == "libre" %}
                 <p class="propuesta__situacion">Nadie ha solicitado esta parte todavía.</p>
-              {% else %}
+              {% elif not parte.anio_resuelta %}
                 <p class="propuesta__situacion">Tesis sin registrar.</p>
               {% endif %}
             {% endwith %}

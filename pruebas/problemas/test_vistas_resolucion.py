@@ -245,6 +245,7 @@ def test_con_constancia_se_muestra_y_ya_no_se_ofrece_nada() -> None:
     assert f'href="{REFERENCIA}" rel="noopener noreferrer"' in contenido
     assert url("resolver_parte", parte) not in contenido
     assert url("liberar_parte", parte) not in contenido
+    assert "Tesis sin registrar" not in contenido
 
 
 @pytest.mark.parametrize("referencia", ["javascript:alert(1)", "Biblioteca UCI, estante 3"])
@@ -263,6 +264,60 @@ def test_cada_formulario_tiene_identificadores_propios() -> None:
     for pk in (parte.pk, otra.pk):
         assert contenido.count(f'id="parte-{pk}-anio"') == 1
         assert contenido.count(f'id="parte-{pk}-confirmar"') == 1
+
+
+# --- la ficha pública ---
+
+
+def ficha(problema: Problema) -> str:
+    respuesta = Client().get(reverse("detalle", args=[problema.pk]))
+    assert respuesta.status_code == 200
+    return str(respuesta.content.decode())
+
+
+def con_constancia(referencia: str) -> Problema:
+    problema, parte = heredada("resuelta")
+    Parte.objects.filter(pk=parte.pk).update(anio_resuelta=2019, referencia=referencia)
+    return problema
+
+
+def test_la_ficha_conserva_la_tesis_resuelta_y_suma_el_anio_y_el_enlace() -> None:
+    problema, parte, _ = en_curso()
+    entrar(problema.asignado).post(url("resolver_parte", parte), DATOS_RESOLVER)
+    contenido = ficha(problema)
+    assert "Tesis en curso" in contenido
+    assert "Tania" in contenido
+    assert "Tesis defendida en 2025" in contenido
+    assert f'href="{REFERENCIA}" rel="noopener noreferrer"' in contenido
+    assert CORREO_TESISTA not in contenido
+
+
+def test_la_ficha_de_una_heredada_con_constancia_no_dice_que_falta_la_tesis() -> None:
+    contenido = ficha(con_constancia(REFERENCIA))
+    assert "Tesis defendida en 2019" in contenido
+    assert "Tesis sin registrar" not in contenido
+    assert "Solicitar esta parte" not in contenido
+
+
+@pytest.mark.parametrize("estado", ["en_desarrollo", "resuelta"])
+def test_la_ficha_de_una_heredada_sin_constancia_dice_que_falta_la_tesis(estado: str) -> None:
+    problema, _ = heredada(estado)
+    contenido = ficha(problema)
+    assert "Tesis sin registrar" in contenido
+    assert "Tesis defendida" not in contenido
+
+
+@pytest.mark.parametrize("referencia", ["javascript:alert(1)", "Biblioteca UCI, estante 3"])
+def test_la_ficha_no_enlaza_una_referencia_que_no_es_web(referencia: str) -> None:
+    contenido = ficha(con_constancia(referencia))
+    assert referencia in contenido
+    assert f'href="{referencia}"' not in contenido
+
+
+def test_la_ficha_escapa_la_referencia() -> None:
+    contenido = ficha(con_constancia('"><script>alert(1)</script>'))
+    assert "<script>alert(1)</script>" not in contenido
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in contenido
 
 
 # --- lo que ve quien pidió la tesis y el historial ---

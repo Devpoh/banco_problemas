@@ -36,6 +36,7 @@ Una sola aplicación Django, renderizada en servidor, con PostgreSQL. Cada app d
 - `templates/problemas/solicitar.html` — formulario para pedir una parte con el título de la tesis y el tutor [solicitudes, tesis]
 - `templates/problemas/solicitudes.html` — solicitudes de cada parte de un problema, con aceptar y rechazar, para quien revisa [solicitudes]
 - `templates/problemas/_estado_parte.html` — etiqueta de estado de una parte (libre, en desarrollo, resuelta) [partes]
+- `templates/problemas/_constancia.html` — año y referencia de una parte resuelta, en la ficha y en «Partes y tesis»; enlaza solo si es web [resolución]
 - `templates/problemas/_estado_solicitud.html` — etiqueta de estado de una solicitud (pendiente, aceptada, rechazada) [solicitudes]
 - `templates/problemas/_partes_formset.html` — filas de partes dentro de un formulario: sugeridas al proponer, fijadas al revisar [partes]
 - `static/favicon.svg` — icono del portal

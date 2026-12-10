@@ -53,10 +53,13 @@
                   {% if parte.nivel %}<p class="tesis__autores">{% include "_icono.html" with nombre="graduation-cap" %} {{ parte.get_nivel_display }}</p>{% endif %}
                   {% if parte.descripcion %}<p>{{ parte.descripcion|linebreaksbr }}</p>{% endif %}
                   {% with tesis=parte.tesis_aceptada.0 %}
-                    {% if tesis %}
+                    {% if tesis or parte.anio_resuelta %}
                       <p class="tesis">
-                        <span class="tesis__titulo">{{ tesis.titulo_tesis }}</span>
-                        <span class="tesis__autores">{{ tesis.solicitante }}{% if tesis.segundo_nombre %} y {{ tesis.segundo_nombre }}{% endif %}</span>
+                        {% if tesis %}
+                          <span class="tesis__titulo">{{ tesis.titulo_tesis }}</span>
+                          <span class="tesis__autores">{{ tesis.solicitante }}{% if tesis.segundo_nombre %} y {{ tesis.segundo_nombre }}{% endif %}</span>
+                        {% endif %}
+                        {% if parte.anio_resuelta %}{% include "problemas/_constancia.html" %}{% endif %}
                       </p>
                     {% elif parte.estado == "libre" %}
                       <p><a class="boton boton--oro boton--compacto" href="{% url 'solicitar_parte' parte.pk %}">{% include "_icono.html" with nombre="graduation-cap" %}Solicitar esta parte</a></p>
