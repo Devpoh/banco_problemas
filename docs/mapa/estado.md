@@ -15,8 +15,17 @@ siguiente: el trabajo acaba aquí. La Fase 6 (producción) no se toca sin que el
 - Aprobadas las diez decisiones que estaban en esta lista (documentos, «Partes y tesis», catálogo y Fase 5); anotado en `decisiones.md`.
 - `abrir-servidor.bat` se queda como está.
 
+## Recorrido en navegador hecho por Claude (2026-12-10), no sustituye al del dueño
+Sobre una copia en `localhost:8010` con base aparte. Funcionó: buscar y filtrar con htmx, ficha por partes, registro y confirmación, proponer, asignar, publicar con documento, devolver y corregir, pedir, aceptar y resolver una parte, y el 404 de lo privado. Sin probar: vista móvil, rechazar, fusionar, liberar y el panel de administración.
+
+Fallos hallados, **sin corregir**:
+1. El registro solo pide correo y contraseña y no hay pantalla para poner el nombre (solo el panel). Quien se registra aparece como «Usuario sin nombre» ante quien revisa y en la ficha pública.
+2. En proponer y en la ficha de revisión, un error de un campo recarga la página arriba y queda varias pantallas abajo, sin aviso (los errores generales sí salen arriba).
+
 ## Pendiente del dueño
+- Decidir cómo arreglar el fallo 1 (propuesta: pedir nombre y apellidos al registrarse y dar una pantalla para cambiarlos).
 - Recorrido en el navegador de las Fases 1, 3, 4, 5, 5b (incluido htmx) y 5c: aún sin hacer (2026-12-10).
+- Borrar, si quiere, lo que dejó el recorrido de Claude: la base `banco_recorrido` y `media/adjuntos/b287c4e6faf54abbba88df779ee05e38.pdf`.
 - Siguen provisionales en `decisiones.md`, sin preguntar todavía: los avisos solo al autor (2026-11-22) y, de la 5c, lo de partes, solicitudes de tesis, lo público de una tesis, estado automático, liberar y resolver, documentos subidos por quien revisa y publicado sin asignado. También los puntos provisionales de la sección «Fase 5c» del plan maestro.
 - Para la próxima vez que se toque `test_flujo.py` (517 líneas): dividirlo antes de añadir más.
 - Servidor de producción (antes de la Fase 6).
