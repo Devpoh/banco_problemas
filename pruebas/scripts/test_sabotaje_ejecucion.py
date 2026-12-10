@@ -148,3 +148,17 @@ def test_contar_no_ejecuta_nada_y_el_repo_no_se_toca(
     assert codigo == 0
     assert "RESULTADO: 7 sabotajes posibles" in salida
     assert (juguete / "banco" / "flujo.py").read_text(encoding="utf-8") == antes
+
+
+def test_ningun_modulo_con_logica_del_repo_se_salta_en_silencio() -> None:
+    # Pasó dos veces: un módulo nuevo fuera de la lista o sin su test salía como «0 vivos».
+    raiz = Path(sabotaje.RAIZ)
+    saboteados = {modulo.stem for modulo, _ in sabotaje.objetivos(raiz)}
+    con_logica = {
+        modulo.stem
+        for modulo in (raiz / "banco").rglob("*.py")
+        if modulo.stem.split("_")[0]
+        in {"flujo", "permisos", "validadores", "servicios", "consultas", "formularios", "correos"}
+    }
+    assert "servicios_resolucion" in con_logica
+    assert con_logica - saboteados == set()

@@ -32,21 +32,14 @@ import sabotaje_motor as motor
 RAIZ = Path(__file__).resolve().parents[1]
 TIEMPO_MAXIMO = 60  # un sabotaje puede dejar un bucle infinito: cortado cuenta como detectado
 # Solo módulos con lógica: vistas finas, admin, modelos declarativos y settings no se sabotean.
+# Por el comienzo del nombre: con una lista a mano, un módulo nuevo se saltaba y salía «0 vivos».
 SABOTEABLES = {
     "flujo",
     "permisos",
     "validadores",
     "servicios",
-    "servicios_revision",
-    "servicios_reparto",
-    "servicios_partes",
-    "servicios_solicitudes",
-    "servicios_estado",
     "consultas",
-    "consultas_reparto",
-    "consultas_solicitudes",
     "formularios",
-    "formularios_solicitudes",
     "correos",
 }
 SE_COPIA = ("banco", "config", "pruebas", "templates")
@@ -69,7 +62,7 @@ def objetivos(raiz: Path) -> list[tuple[Path, list[Path]]]:
     """Módulos saboteables de `banco/` con su test, en orden estable."""
     lista = []
     for modulo in sorted((raiz / "banco").rglob("*.py")):
-        if "__pycache__" in modulo.parts or modulo.stem not in SABOTEABLES:
+        if "__pycache__" in modulo.parts or modulo.stem.split("_")[0] not in SABOTEABLES:
             continue
         if tests := tests_de(modulo, raiz):
             lista.append((modulo, tests))
