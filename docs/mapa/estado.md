@@ -15,7 +15,7 @@ siguiente: nada pendiente de programar; falta el visto bueno del dueño a las de
 
 ## Pendiente del dueño
 - Recorrido en el navegador de las Fases 1, 3, 4, 5, 5b (incluido htmx), 5c y 5d.
-- Provisionales en `decisiones.md`: las siete de la 5d; los avisos solo al autor (2026-11-22); de la 5c, partes, solicitudes de tesis, lo público de una tesis, estado automático, liberar y resolver, documentos de quien revisa y publicado sin asignado; y los puntos provisionales de «Fase 5c» del plan maestro.
+- Provisionales en `decisiones.md`: las nueve de la 5d; los avisos solo al autor (2026-11-22); de la 5c, partes, solicitudes de tesis, lo público de una tesis, estado automático, liberar y resolver, documentos de quien revisa y publicado sin asignado; y los puntos provisionales de «Fase 5c» del plan maestro.
 - Al tocar `test_flujo.py` o `test_vistas_autor.py` (más de 500 líneas), dividirlos antes de añadir; `test_servicios.py` está cerca de 500.
 - Servidor de producción, clave de Resend con dominio verificado y nombre público del portal.
 - Para la Fase 6: limitar el tamaño total de la subida en el servidor web y que el usuario de la base pueda crear la extensión `unaccent`.

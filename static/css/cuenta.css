@@ -17,10 +17,10 @@
 .acceso__caja button[type="submit"] { width: 100%; }
 .acceso__caja hr { margin-block: var(--espacio-3); border: 0; border-top: 1px solid var(--azul-velo); }
 
-/* Registro: nombre y apellidos comparten fila para que quepa sin scroll. */
-.acceso__caja form:has(#id_first_name):has(#id_password1) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--espacio-3); }
-.acceso__caja form:has(#id_first_name):has(#id_password1) > * { grid-column: 1 / -1; }
-.acceso__caja form:has(#id_password1) > p:has(#id_first_name, #id_last_name) { grid-column: auto; }
+/* Registro: nombre y apellidos comparten fila para que quepa; con errores van uno bajo otro. */
+.acceso__caja form:has(#id_first_name):has(#id_password1):not(:has(.errorlist)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--espacio-3); }
+.acceso__caja form:has(#id_first_name):has(#id_password1):not(:has(.errorlist)) > * { grid-column: 1 / -1; }
+.acceso__caja form:has(#id_first_name):has(#id_password1):not(:has(.errorlist)) > p:has(#id_first_name, #id_last_name) { grid-column: auto; }
 
 /* Los márgenes verticales se encogen con el alto de la ventana: el formulario cabe sin scroll. */
 @media (min-width: 56rem) {
