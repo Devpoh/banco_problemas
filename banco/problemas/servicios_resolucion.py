@@ -6,7 +6,12 @@ from django.http import Http404
 from django.utils import timezone
 
 from banco.cuentas.models import Usuario
-from banco.problemas.flujo import EstadoParte, EstadoSolicitud, validar_parte_en_desarrollo
+from banco.problemas.flujo import (
+    EstadoParte,
+    EstadoSolicitud,
+    validar_parte_en_desarrollo,
+    validar_resolucion,
+)
 from banco.problemas.models import MAX_NOMBRE, Evento, Parte, Problema, Solicitud
 from banco.problemas.permisos import puede_revisar
 from banco.problemas.servicios import registrar
@@ -17,7 +22,7 @@ from banco.problemas.validadores import validar_datos_resolucion
 def _bloquear(parte_id: int, revisor: Usuario) -> tuple[Parte, Problema, Solicitud | None]:
     """Bloquea el problema y lee ya bloqueado la parte y la tesis aceptada, si la tiene.
 
-    Una parte heredada en desarrollo no tiene solicitud: también se libera y se resuelve.
+    Una parte heredada no tiene solicitud: también se libera y se resuelve.
     """
     previa = Parte.objects.filter(pk=parte_id).first()
     if previa is None:
@@ -26,7 +31,6 @@ def _bloquear(parte_id: int, revisor: Usuario) -> tuple[Parte, Problema, Solicit
     if not puede_revisar(revisor, problema):
         raise PermissionDenied
     parte = Parte.objects.get(pk=parte_id)
-    validar_parte_en_desarrollo(problema.estado, parte.titulo, parte.estado)
     tesis = (
         Solicitud.objects.select_related("solicitante")
         .filter(parte=parte, estado=EstadoSolicitud.ACEPTADA.value)
@@ -39,6 +43,7 @@ def _bloquear(parte_id: int, revisor: Usuario) -> tuple[Parte, Problema, Solicit
 def liberar(parte_id: int, revisor: Usuario, url_seguimiento: str) -> Parte:
     """Tesis abandonada: la parte vuelve a estar libre y la solicitud aceptada deja de contar."""
     parte, problema, tesis = _bloquear(parte_id, revisor)
+    validar_parte_en_desarrollo(problema.estado, parte.titulo, parte.estado)
     parte.estado = EstadoParte.LIBRE.value
     parte.save(update_fields=["estado"])
     if tesis is not None:
@@ -62,6 +67,12 @@ def resolver(
 ) -> Parte:
     """La tesis se defendió: la parte queda resuelta con el año y el enlace o referencia."""
     parte, problema, tesis = _bloquear(parte_id, revisor)
+    validar_resolucion(
+        problema.estado,
+        parte.titulo,
+        parte.estado,
+        tiene_constancia=parte.anio_resuelta is not None,
+    )
     validar_datos_resolucion(anio, referencia, timezone.localdate().year)
     parte.estado = EstadoParte.RESUELTA.value
     parte.anio_resuelta = anio

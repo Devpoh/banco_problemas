@@ -43,6 +43,7 @@ from banco.problemas.flujo import (
     validar_edicion,
     validar_fusion,
     validar_parte_en_desarrollo,
+    validar_resolucion,
     validar_solicitud,
     validar_transicion,
 )
@@ -486,3 +487,31 @@ def test_no_se_libera_ni_resuelve_una_parte_que_no_esta_en_desarrollo(estado: st
     with pytest.raises(TransicionInvalida) as error:
         validar_parte_en_desarrollo("en_desarrollo", "Primera", estado)
     assert str(error.value) == ERROR_NO_EN_DESARROLLO.format(titulo="Primera", estado=estado)
+
+
+@pytest.mark.parametrize("estado", sorted(ESTADOS_PUBLICOS))
+@pytest.mark.parametrize("estado_parte", ["en_desarrollo", "resuelta"])
+def test_se_resuelve_lo_que_esta_en_curso_o_resuelto_sin_constancia(
+    estado: str, estado_parte: str
+) -> None:
+    validar_resolucion(estado, "Primera", estado_parte, tiene_constancia=False)
+
+
+@pytest.mark.parametrize(
+    ("estado_parte", "tiene_constancia"), [("resuelta", True), ("libre", False)]
+)
+def test_no_se_resuelve_lo_libre_ni_lo_que_ya_tiene_constancia(
+    estado_parte: str, tiene_constancia: bool
+) -> None:
+    with pytest.raises(TransicionInvalida) as error:
+        validar_resolucion(
+            "en_desarrollo", "Primera", estado_parte, tiene_constancia=tiene_constancia
+        )
+    assert str(error.value) == ERROR_NO_EN_DESARROLLO.format(titulo="Primera", estado=estado_parte)
+
+
+@pytest.mark.parametrize("estado", sorted(set(TODOS) - ESTADOS_PUBLICOS))
+def test_no_se_completa_la_constancia_de_un_problema_sin_publicar(estado: str) -> None:
+    with pytest.raises(TransicionInvalida) as error:
+        validar_resolucion(estado, "Primera", "resuelta", tiene_constancia=False)
+    assert str(error.value) == ERROR_RESOLVER_NO_PUBLICO

@@ -79,6 +79,15 @@
 button.boton--peligro { border-color: var(--error); background: var(--error); color: var(--blanco); }
 button.boton--peligro:hover { border-color: var(--azul-hondo); background: var(--azul-hondo); }
 
+/* Cierre de una parte: resolverla o liberarla, plegados para no tocarlos sin querer. */
+.cierre { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--espacio-2); }
+.cierre details { flex: 1 1 18rem; max-width: 34rem; border: var(--linea); border-radius: var(--radio); }
+.cierre summary { display: flex; align-items: center; gap: var(--espacio-2); min-height: var(--objetivo-clic); padding-inline: var(--espacio-3); color: var(--azul); font-weight: var(--peso-fuerte); list-style: none; cursor: pointer; }
+.cierre summary::-webkit-details-marker { display: none; }
+.cierre details[open] summary { border-bottom: 1px solid var(--azul-velo); margin-bottom: var(--espacio-3); }
+.cierre form { margin: 0; padding: 0 var(--espacio-3) var(--espacio-3); }
+.cierre button { width: 100%; white-space: normal; }
+
 @media (min-width: 48rem) {
   .cola { display: table; }
   .cola thead { position: static; width: auto; height: auto; clip-path: none; background: var(--azul-niebla); }

@@ -23,6 +23,7 @@ from banco.problemas.validadores import (
     AdjuntoInvalido,
     DatoInvalido,
     InstitucionInvalida,
+    es_enlace,
     validar_cambio_institucion,
     validar_cantidad,
     validar_contenido,
@@ -258,3 +259,27 @@ def test_una_referencia_mas_larga_que_el_maximo_no_es_valida() -> None:
     with pytest.raises(DatoInvalido) as error:
         validar_datos_resolucion(2025, "x" * (MAX_REFERENCIA + 1), ANIO_ACTUAL)
     assert str(error.value) == ERROR_REFERENCIA_LARGA
+
+
+@pytest.mark.parametrize(
+    "referencia",
+    ["http://repositorio.cu/1", "https://repositorio.cu/tesis/42", "HTTPS://REPOSITORIO.CU"],
+)
+def test_una_direccion_web_es_un_enlace(referencia: str) -> None:
+    assert es_enlace(referencia) is True
+
+
+@pytest.mark.parametrize(
+    "referencia",
+    [
+        "",
+        "javascript:alert(1)",
+        "data:text/html,hola",
+        "ftp://repositorio.cu",
+        "//repositorio.cu",
+        "Biblioteca UCI, estante 3: https://repositorio.cu",
+        "httpx://repositorio.cu",
+    ],
+)
+def test_lo_demas_se_muestra_como_texto(referencia: str) -> None:
+    assert es_enlace(referencia) is False

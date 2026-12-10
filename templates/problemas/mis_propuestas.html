@@ -86,7 +86,7 @@
                 <div><dt>{% include "_icono.html" with nombre="calendar" %}Pedida el</dt><dd>{{ solicitud.creado|date:"DATE_FORMAT" }}</dd></div>
               </dl>
               <p class="propuesta__situacion">
-                {% if solicitud.estado == "aceptada" %}Te la aceptaron: la parte es tuya.{% elif solicitud.estado == "rechazada" %}No se aceptó esta solicitud.{% else %}Quien revisa el problema todavía no la decide.{% endif %}
+                {% if solicitud.estado == "aceptada" %}{% if solicitud.parte.estado == "resuelta" %}La parte consta como resuelta con tu tesis.{% else %}Te la aceptaron: la parte es tuya.{% endif %}{% elif solicitud.estado == "rechazada" %}No se aceptó esta solicitud.{% elif solicitud.estado == "liberada" %}Se liberó la parte y esta tesis ya no cuenta.{% if solicitud.parte.estado == "libre" %} Puedes volver a solicitarla.{% endif %}{% else %}Quien revisa el problema todavía no la decide.{% endif %}
                 Es del problema <a href="{% url 'detalle' solicitud.parte.problema_id %}">{{ solicitud.parte.problema.titulo }}</a>.
               </p>
             </li>

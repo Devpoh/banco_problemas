@@ -33,7 +33,7 @@
           <p class="propuesta__situacion">Se unió a <a href="{% url 'revisar' problema.fusionado_en.pk %}">{{ problema.fusionado_en.titulo }}</a>.</p>
         {% endif %}
         {% if problema.estado == "disponible" or problema.estado == "en_desarrollo" or problema.estado == "resuelto" %}
-          <p class="propuesta__accion"><a class="boton boton--suave" href="{% url 'solicitudes_problema' problema.pk %}">{% include "_icono.html" with nombre="graduation-cap" %}Solicitudes de tesis</a></p>
+          <p class="propuesta__accion"><a class="boton boton--suave" href="{% url 'solicitudes_problema' problema.pk %}">{% include "_icono.html" with nombre="graduation-cap" %}Partes y tesis</a></p>
         {% endif %}
       </header>
 
@@ -220,7 +220,7 @@
               {% for paso in historial %}
                 <li>
                   <time datetime="{{ paso.evento.momento|date:'c' }}">{{ paso.evento.momento|date:"d/m/Y H:i" }}</time>
-                  <span><strong>{{ paso.evento.get_tipo_display }}</strong>{% if paso.evento.destinatario %} a {{ paso.evento.destinatario.get_full_name|default:paso.evento.destinatario.email }}{% endif %}{% if paso.evento.detalle %}: {{ paso.evento.detalle }}{% endif %}{% if not paso.oculto %} · por {{ paso.evento.actor.get_full_name|default:paso.evento.actor.email }}{% endif %}</span>
+                  <span><strong>{{ paso.evento.get_tipo_display }}</strong>{% if paso.evento.destinatario %}{% if paso.evento.tipo == "parte_liberada" or paso.evento.tipo == "parte_resuelta" %}, tesis de{% else %} a{% endif %} {{ paso.evento.destinatario.get_full_name|default:paso.evento.destinatario.email }}{% endif %}{% if paso.evento.detalle %}: {{ paso.evento.detalle }}{% endif %}{% if not paso.oculto %} · por {{ paso.evento.actor.get_full_name|default:paso.evento.actor.email }}{% endif %}</span>
                 </li>
               {% endfor %}
             </ol>

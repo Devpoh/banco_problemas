@@ -266,3 +266,42 @@ def test_una_parte_que_no_existe_es_404(accion: str) -> None:
             liberar(0, crear_admin(), URL)
         else:
             resolver(0, crear_admin(), 2025, REFERENCIA, URL)
+
+
+# --- completar la constancia de una parte heredada ya resuelta ---
+
+
+def heredada_resuelta() -> tuple[Problema, Parte]:
+    """Como la dejó la migración del nivel: resuelta, sin solicitud ni constancia."""
+    problema = asignado_en_estado(crear_autor(), "resuelto")
+    Parte.objects.filter(problema=problema).update(estado="resuelta")
+    return problema, problema.partes.get()
+
+
+def test_resolver_completa_la_constancia_de_una_heredada_ya_resuelta() -> None:
+    problema, parte = heredada_resuelta()
+    revisor = revisor_de(problema)
+    resolver(parte.pk, revisor, 2019, REFERENCIA, URL)
+    parte.refresh_from_db()
+    problema.refresh_from_db()
+    assert (parte.estado, parte.anio_resuelta, parte.referencia) == ("resuelta", 2019, REFERENCIA)
+    assert problema.estado == "resuelto"
+    # El estado no cambia: queda la constancia, sin un seguimiento nuevo.
+    assert pasos(problema) == [("parte_resuelta", revisor.pk, None, parte.titulo)]
+
+
+def test_una_constancia_ya_completada_no_se_sobrescribe() -> None:
+    problema, parte = heredada_resuelta()
+    resolver(parte.pk, revisor_de(problema), 2019, REFERENCIA, URL)
+    with pytest.raises(TransicionInvalida):
+        resolver(parte.pk, revisor_de(problema), 2020, "Otra referencia", URL)
+    parte.refresh_from_db()
+    assert (parte.anio_resuelta, parte.referencia) == (2019, REFERENCIA)
+
+
+def test_una_heredada_resuelta_no_se_libera() -> None:
+    problema, parte = heredada_resuelta()
+    with pytest.raises(TransicionInvalida):
+        liberar(parte.pk, revisor_de(problema), URL)
+    parte.refresh_from_db()
+    assert parte.estado == "resuelta"

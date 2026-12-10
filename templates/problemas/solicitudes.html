@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block head_title %}Solicitudes de tesis: {{ problema.titulo }}{% endblock %}
+{% block head_title %}Partes y tesis: {{ problema.titulo }}{% endblock %}
 {% block estilos %}
   <link rel="stylesheet" href="{% static 'css/problemas.css' %}">
   <link rel="stylesheet" href="{% static 'css/revision.css' %}">
@@ -12,8 +12,8 @@
     <a class="volver" href="{% url 'revisar' problema.pk %}">{% include "_icono.html" with nombre="arrow-left" %}Volver a la revisión</a>
 
     <header class="trabajo__cabeza">
-      <h1>Solicitudes de tesis</h1>
-      <p>{{ problema.titulo }}. Al aceptar una solicitud, la parte queda en desarrollo y se rechazan las demás pedidas para esa parte.</p>
+      <h1>Partes y tesis</h1>
+      <p>{{ problema.titulo }}. Al aceptar una solicitud, la parte queda en desarrollo y se rechazan las demás pedidas para esa parte. Cuando la tesis termine, resuelve la parte; si se abandona, libérala.</p>
     </header>
 
     {% if partes %}
@@ -26,6 +26,12 @@
             </div>
             {% if parte.nivel %}
               <dl class="propuesta__datos"><div><dt>{% include "_icono.html" with nombre="graduation-cap" %}Nivel</dt><dd>{{ parte.get_nivel_display }}</dd></div></dl>
+            {% endif %}
+            {% if parte.anio_resuelta %}
+              <p class="tesis">
+                <span class="tesis__titulo">Resuelta con una tesis de {{ parte.anio_resuelta }}</span>
+                <span class="tesis__autores">{% if parte.enlace %}<a href="{{ parte.enlace }}" rel="noopener noreferrer">{{ parte.referencia }}</a>{% else %}{{ parte.referencia }}{% endif %}</span>
+              </p>
             {% endif %}
             {% with solicitudes=parte.solicitudes.all %}
               {% if solicitudes %}
@@ -56,10 +62,41 @@
                     </li>
                   {% endfor %}
                 </ul>
-              {% else %}
+              {% elif parte.estado == "libre" %}
                 <p class="propuesta__situacion">Nadie ha solicitado esta parte todavía.</p>
+              {% else %}
+                <p class="propuesta__situacion">Tesis sin registrar.</p>
               {% endif %}
             {% endwith %}
+            {% if parte.estado == "en_desarrollo" or parte.estado == "resuelta" and not parte.anio_resuelta %}
+              <div class="cierre">
+                <details>
+                  <summary>{% include "_icono.html" with nombre="circle-check" %}{% if parte.estado == "resuelta" %}Completar constancia{% else %}Resolver parte{% endif %}</summary>
+                  <form method="post" action="{% url 'resolver_parte' parte.pk %}">
+                    {% csrf_token %}
+                    <div class="campo">{{ parte.formulario_resolver.anio.as_field_group }}</div>
+                    <div class="campo">{{ parte.formulario_resolver.referencia.as_field_group }}</div>
+                    <button type="submit">{% if parte.estado == "resuelta" %}Guardar constancia{% else %}Resolver parte{% endif %}</button>
+                  </form>
+                </details>
+                {% if parte.estado == "en_desarrollo" %}
+                  <details>
+                    <summary>{% include "_icono.html" with nombre="undo-2" %}Liberar parte</summary>
+                    <form method="post" action="{% url 'liberar_parte' parte.pk %}">
+                      {% csrf_token %}
+                      <p>La parte vuelve a admitir solicitudes y la tesis actual deja de mostrarse. No se puede deshacer.</p>
+                      {% with confirmar=parte.formulario_liberar.confirmar %}
+                        <div class="campo campo--casilla">
+                          {{ confirmar }}
+                          <label for="{{ confirmar.id_for_label }}">{{ confirmar.label }}</label>
+                        </div>
+                      {% endwith %}
+                      <button class="boton--peligro" type="submit">Liberar parte</button>
+                    </form>
+                  </details>
+                {% endif %}
+              </div>
+            {% endif %}
           </li>
         {% endfor %}
       </ul>

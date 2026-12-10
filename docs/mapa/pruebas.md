@@ -31,6 +31,7 @@
 - `pruebas/problemas/test_correos.py` — texto y destinatarios de cada aviso, privacidad entre autores fusionados y fallos de envío [email]
 - `pruebas/problemas/test_servicios_solicitudes.py` — solicitar, aceptar y rechazar una tesis: permisos, historial, avisos y una por parte [solicitudes]
 - `pruebas/problemas/test_servicios_resolucion.py` — liberar y resolver una parte: permisos, historial en orden, estado del problema, heredadas y la regla de la base [resolución]
+- `pruebas/problemas/test_vistas_resolucion.py` — matriz rol × URL de liberar y resolver, errores en pantalla, enlace de la referencia, Mis propuestas e historial [resolución, permisos]
 - `pruebas/problemas/test_vistas_solicitudes.py` — matriz rol × URL de solicitar, ver y decidir; privacidad en el detalle y Mis propuestas, bandeja y campana [solicitudes, permisos]
 - `pruebas/problemas/test_consultas_solicitudes.py` — por decidir, solicitudes de cada persona, tesis públicas, cola y campana de solicitudes [solicitudes]
 - `pruebas/problemas/test_formularios_solicitudes.py` — título de tesis y tutor obligatorios, segundo nombre opcional y largos máximos [solicitudes, forms]

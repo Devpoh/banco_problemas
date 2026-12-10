@@ -39,6 +39,7 @@ ERROR_TUTOR = "Indica quién será tu tutor."
 # Antes de este año no hay tesis registrables en el portal; evita errores de tecleo.
 MIN_ANIO_TESIS = 1990
 MAX_REFERENCIA = 300
+PREFIJOS_ENLACE = ("http://", "https://")
 ERROR_ANIO = f"Indica el año de la tesis, entre {MIN_ANIO_TESIS} y {{maximo}}."
 ERROR_REFERENCIA = "Indica el enlace o la referencia de la tesis."
 ERROR_REFERENCIA_LARGA = f"La referencia admite como máximo {MAX_REFERENCIA} caracteres."
@@ -79,6 +80,11 @@ def validar_datos_resolucion(anio: int | None, referencia: str, anio_actual: int
         raise DatoInvalido(ERROR_REFERENCIA)
     if len(referencia) > MAX_REFERENCIA:
         raise DatoInvalido(ERROR_REFERENCIA_LARGA)
+
+
+def es_enlace(referencia: str) -> bool:
+    """Solo una dirección web se muestra como enlace: otro esquema podría ejecutar código."""
+    return referencia.lower().startswith(PREFIJOS_ENLACE)
 
 
 def validar_cambio_institucion(actual_id: int, nueva_id: int, *, tiene_unidas: bool) -> None:

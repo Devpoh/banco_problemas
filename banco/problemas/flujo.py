@@ -212,6 +212,16 @@ def validar_parte_en_desarrollo(estado_problema: str, titulo_parte: str, estado_
         )
 
 
+def validar_resolucion(
+    estado_problema: str, titulo_parte: str, estado_parte: str, *, tiene_constancia: bool
+) -> None:
+    """Se resuelve lo que está en desarrollo; una heredada ya resuelta sin registro se completa."""
+    heredada = estado_parte == EstadoParte.RESUELTA and not tiene_constancia
+    if heredada and estado_problema in ESTADOS_PUBLICOS:
+        return
+    validar_parte_en_desarrollo(estado_problema, titulo_parte, estado_parte)
+
+
 def validar_fusion(
     problema_id: int, principal_id: int, estado_principal: str, *, misma_institucion: bool
 ) -> None:

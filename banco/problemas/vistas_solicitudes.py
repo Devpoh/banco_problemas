@@ -1,7 +1,7 @@
-"""Vistas de las solicitudes de tesis: pedir una parte y, quien revisa, aceptarlas o rechazarlas."""
+"""Vistas de la tesis: pedir una parte y, quien revisa, decidir, liberar y resolver."""
 
 from collections.abc import Callable
-from typing import cast
+from typing import Any, cast
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -12,9 +12,14 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from banco.cuentas.models import Usuario
-from banco.problemas import consultas_solicitudes, servicios, servicios_solicitudes
+from banco.problemas import (
+    consultas_solicitudes,
+    servicios,
+    servicios_resolucion,
+    servicios_solicitudes,
+)
 from banco.problemas.flujo import ESTADOS_PUBLICOS, TransicionInvalida, validar_solicitud
-from banco.problemas.formularios_solicitudes import SolicitudForm
+from banco.problemas.formularios_solicitudes import LiberarForm, ResolverForm, SolicitudForm
 from banco.problemas.models import Parte, Problema, Solicitud
 from banco.problemas.permisos import puede_revisar, puede_solicitar
 from banco.problemas.validadores import DatoInvalido
@@ -23,6 +28,8 @@ MENSAJE_VERIFICAR = "Confirma tu correo para poder solicitar una parte."
 MENSAJE_SOLICITADA = "Solicitud enviada. Quien revisa el problema la decidirá."
 MENSAJE_ACEPTADA = "Solicitud aceptada: la parte quedó en desarrollo."
 MENSAJE_RECHAZADA = "Solicitud rechazada."
+MENSAJE_LIBERADA = "Parte liberada: vuelve a admitir solicitudes."
+MENSAJE_RESUELTA = "Constancia guardada: la parte consta como resuelta."
 
 
 def _usuario(request: HttpRequest) -> Usuario:
@@ -83,11 +90,12 @@ def _del_problema(request: HttpRequest, problema: Problema) -> Problema:
 @login_required
 def solicitudes_del_problema(request: HttpRequest, pk: int) -> HttpResponse:
     problema = _del_problema(request, get_object_or_404(Problema, pk=pk))
-    return render(
-        request,
-        "problemas/solicitudes.html",
-        {"problema": problema, "partes": consultas_solicitudes.partes_con_solicitudes(problema)},
-    )
+    partes: list[Any] = list(consultas_solicitudes.partes_con_solicitudes(problema))
+    for parte in partes:
+        # Un formulario por parte, con identificadores propios para sus etiquetas.
+        parte.formulario_liberar = LiberarForm(auto_id=f"parte-{parte.pk}-%s")
+        parte.formulario_resolver = ResolverForm(auto_id=f"parte-{parte.pk}-%s")
+    return render(request, "problemas/solicitudes.html", {"problema": problema, "partes": partes})
 
 
 def _decidir(
@@ -117,3 +125,46 @@ def aceptar_solicitud(request: HttpRequest, pk: int) -> HttpResponse:
 @require_POST
 def rechazar_solicitud(request: HttpRequest, pk: int) -> HttpResponse:
     return _decidir(request, pk, servicios_solicitudes.rechazar, MENSAJE_RECHAZADA)
+
+
+def _sobre_parte(
+    request: HttpRequest,
+    pk: int,
+    formulario: LiberarForm | ResolverForm,
+    accion: Callable[[Usuario, str], object],
+    mensaje: str,
+) -> HttpResponse:
+    parte = get_object_or_404(Parte.objects.select_related("problema"), pk=pk)
+    problema = _del_problema(request, parte.problema)
+    if not formulario.is_valid():
+        for campo, errores in formulario.errors.items():
+            messages.error(request, f"{formulario.fields[campo].label}: {errores[0]}")
+    else:
+        try:
+            accion(_usuario(request), _url_mis_propuestas(request))
+        except (TransicionInvalida, DatoInvalido) as error:
+            messages.error(request, str(error))
+        else:
+            messages.success(request, mensaje)
+    return redirect("solicitudes_problema", problema.pk)
+
+
+@login_required
+@require_POST
+def liberar_parte(request: HttpRequest, pk: int) -> HttpResponse:
+    def liberar(revisor: Usuario, url: str) -> object:
+        return servicios_resolucion.liberar(pk, revisor, url)
+
+    return _sobre_parte(request, pk, LiberarForm(request.POST), liberar, MENSAJE_LIBERADA)
+
+
+@login_required
+@require_POST
+def resolver_parte(request: HttpRequest, pk: int) -> HttpResponse:
+    formulario = ResolverForm(request.POST)
+
+    def resolver(revisor: Usuario, url: str) -> object:
+        datos = formulario.cleaned_data
+        return servicios_resolucion.resolver(pk, revisor, datos["anio"], datos["referencia"], url)
+
+    return _sobre_parte(request, pk, formulario, resolver, MENSAJE_RESUELTA)

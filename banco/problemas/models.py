@@ -19,7 +19,7 @@ from banco.problemas.flujo import (
     EstadoParte,
     EstadoSolicitud,
 )
-from banco.problemas.validadores import MAX_REFERENCIA
+from banco.problemas.validadores import MAX_REFERENCIA, es_enlace
 
 MAX_NOMBRE = 150
 MAX_TITULO = 250
@@ -208,6 +208,11 @@ class Parte(models.Model):
 
     def __str__(self) -> str:
         return self.titulo
+
+    @property
+    def enlace(self) -> str:
+        """La referencia si es una dirección web; vacío si es una cita en texto."""
+        return self.referencia if es_enlace(self.referencia) else ""
 
 
 class Solicitud(models.Model):
