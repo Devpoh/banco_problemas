@@ -8,7 +8,7 @@ from banco.cuentas.models import Institucion, Usuario
 from banco.cuentas.roles import Rol
 from banco.problemas.flujo import ESTADOS_CON_MOTIVO, ESTADOS_PUBLICOS, Estado
 from banco.problemas.formularios_partes import MAX_PARTES, PREFIJO_PARTES
-from banco.problemas.models import Nivel, Parte, Problema, Proyecto, Tematica
+from banco.problemas.models import Nivel, Parte, Problema, Proyecto, Solicitud, Tematica
 
 CLAVE = "Clave-de-prueba-2026"
 PDF = b"%PDF-1.7\n%contenido"
@@ -76,6 +76,11 @@ def datos_de(**cambios: Any) -> dict[str, Any]:
 def crear_parte(problema: Problema, **campos: Any) -> Parte:
     datos: dict[str, Any] = {"titulo": "Una parte", "nivel": Nivel.MAESTRIA}
     return Parte.objects.create(problema=problema, **{**datos, **campos})
+
+
+def crear_solicitud(parte: Parte, solicitante: Usuario, **campos: Any) -> Solicitud:
+    datos: dict[str, Any] = {"titulo_tesis": "Mi tesis", "tutor": "Dra. Pérez"}
+    return Solicitud.objects.create(parte=parte, solicitante=solicitante, **{**datos, **campos})
 
 
 def crear_problema(autor: Usuario, **campos: Any) -> Problema:

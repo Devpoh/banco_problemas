@@ -38,6 +38,19 @@ ETIQUETAS_ESTADO_PARTE: dict[str, str] = {
     EstadoParte.RESUELTA.value: "Resuelta",
 }
 
+
+class EstadoSolicitud(StrEnum):
+    PENDIENTE = "pendiente"
+    ACEPTADA = "aceptada"
+    RECHAZADA = "rechazada"
+
+
+ETIQUETAS_ESTADO_SOLICITUD: dict[str, str] = {
+    EstadoSolicitud.PENDIENTE.value: "Pendiente",
+    EstadoSolicitud.ACEPTADA.value: "Aceptada",
+    EstadoSolicitud.RECHAZADA.value: "Rechazada",
+}
+
 SITUACION_PARA_EL_AUTOR: dict[str, str] = {
     Estado.PENDIENTE.value: "En espera de que un investigador la revise.",
     Estado.DISPONIBLE.value: "Publicada. Ya se puede elegir como tema de tesis.",
@@ -83,6 +96,10 @@ ERROR_FUSION_INSTITUCION = "Solo se fusionan propuestas de la misma institución
 ERROR_FUSION_PRINCIPAL = "La propuesta principal debe estar pendiente o publicada."
 ERROR_NO_ASIGNABLE = "Un problema «{estado}» ya no se asigna a nadie."
 ERROR_BORRAR_PARTE = "Solo se borra una parte libre: «{titulo}» está {estado}."
+ERROR_BORRAR_CON_SOLICITUDES = "La parte «{titulo}» tiene solicitudes de tesis y no se borra."
+ERROR_SOLICITAR_NO_PUBLICO = "Solo se solicitan partes de un problema publicado."
+ERROR_PARTE_OCUPADA = "La parte «{titulo}» ya no está libre: está {estado}."
+ERROR_SOLICITUD_DECIDIDA = "Esta solicitud ya está {estado}."
 
 
 class TransicionInvalida(Exception):
@@ -142,12 +159,37 @@ def validar_edicion(estado: str, niveles: Sequence[str], num_tematicas: int) -> 
         validar_clasificacion(niveles, num_tematicas)
 
 
-def validar_borrado_parte(titulo: str, estado: str) -> None:
-    """Una parte con tesis en curso o resuelta guarda historia: no se borra."""
+def validar_borrado_parte(titulo: str, estado: str, num_solicitudes: int = 0) -> None:
+    """Una parte con tesis, en curso o resuelta, o con solicitudes guarda historia: no se borra."""
     if estado != EstadoParte.LIBRE:
         raise TransicionInvalida(
             ERROR_BORRAR_PARTE.format(
                 titulo=titulo, estado=ETIQUETAS_ESTADO_PARTE.get(estado, estado).lower()
+            )
+        )
+    if num_solicitudes:
+        raise TransicionInvalida(ERROR_BORRAR_CON_SOLICITUDES.format(titulo=titulo))
+
+
+def validar_solicitud(estado_problema: str, titulo_parte: str, estado_parte: str) -> None:
+    """Se solicita una parte libre de un problema publicado."""
+    if estado_problema not in ESTADOS_PUBLICOS:
+        raise TransicionInvalida(ERROR_SOLICITAR_NO_PUBLICO)
+    if estado_parte != EstadoParte.LIBRE:
+        raise TransicionInvalida(
+            ERROR_PARTE_OCUPADA.format(
+                titulo=titulo_parte,
+                estado=ETIQUETAS_ESTADO_PARTE.get(estado_parte, estado_parte).lower(),
+            )
+        )
+
+
+def validar_decision_solicitud(estado: str) -> None:
+    """Solo se decide una solicitud pendiente."""
+    if estado != EstadoSolicitud.PENDIENTE:
+        raise TransicionInvalida(
+            ERROR_SOLICITUD_DECIDIDA.format(
+                estado=ETIQUETAS_ESTADO_SOLICITUD.get(estado, estado).lower()
             )
         )
 

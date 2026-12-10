@@ -8,21 +8,27 @@ import pytest
 
 from banco.problemas.flujo import (
     ERROR_APROBAR,
+    ERROR_BORRAR_CON_SOLICITUDES,
     ERROR_BORRAR_PARTE,
     ERROR_FUSION_INSTITUCION,
     ERROR_FUSION_MISMA,
     ERROR_FUSION_PRINCIPAL,
     ERROR_MOTIVO,
     ERROR_NIVEL,
+    ERROR_PARTE_OCUPADA,
     ERROR_PARTES,
+    ERROR_SOLICITAR_NO_PUBLICO,
+    ERROR_SOLICITUD_DECIDIDA,
     ERROR_TEMATICA,
     ESTADOS_ABIERTOS,
     ESTADOS_PUBLICOS,
     ETIQUETAS_ESTADO_PARTE,
+    ETIQUETAS_ESTADO_SOLICITUD,
     PLAZO_REVISION_DIAS,
     SITUACION_PARA_EL_AUTOR,
     Estado,
     EstadoParte,
+    EstadoSolicitud,
     TransicionInvalida,
     destinos_de_seguimiento,
     esta_atrasada,
@@ -31,8 +37,10 @@ from banco.problemas.flujo import (
     validar_asignacion,
     validar_borrado_parte,
     validar_clasificacion,
+    validar_decision_solicitud,
     validar_edicion,
     validar_fusion,
+    validar_solicitud,
     validar_transicion,
 )
 
@@ -380,3 +388,52 @@ def test_una_parte_con_tesis_no_se_borra(estado: str, etiqueta: str) -> None:
     with pytest.raises(TransicionInvalida) as error:
         validar_borrado_parte("Primera", estado)
     assert str(error.value) == ERROR_BORRAR_PARTE.format(titulo="Primera", estado=etiqueta)
+
+
+def test_una_parte_libre_con_solicitudes_no_se_borra() -> None:
+    with pytest.raises(TransicionInvalida) as error:
+        validar_borrado_parte("Primera", "libre", 1)
+    assert str(error.value) == ERROR_BORRAR_CON_SOLICITUDES.format(titulo="Primera")
+
+
+def test_una_parte_con_tesis_y_solicitudes_da_el_error_de_su_estado() -> None:
+    with pytest.raises(TransicionInvalida) as error:
+        validar_borrado_parte("Primera", "en_desarrollo", 2)
+    assert str(error.value) == ERROR_BORRAR_PARTE.format(titulo="Primera", estado="en desarrollo")
+
+
+def test_cada_estado_de_una_solicitud_tiene_su_etiqueta() -> None:
+    assert set(ETIQUETAS_ESTADO_SOLICITUD) == {"pendiente", "aceptada", "rechazada"}
+    assert {estado.value for estado in EstadoSolicitud} == set(ETIQUETAS_ESTADO_SOLICITUD)
+
+
+@pytest.mark.parametrize("estado", sorted(ESTADOS_PUBLICOS))
+def test_se_solicita_una_parte_libre_de_un_problema_publicado(estado: str) -> None:
+    validar_solicitud(estado, "Primera", "libre")
+
+
+@pytest.mark.parametrize("estado", sorted(set(TODOS) - ESTADOS_PUBLICOS))
+def test_no_se_solicita_una_parte_de_un_problema_sin_publicar(estado: str) -> None:
+    with pytest.raises(TransicionInvalida) as error:
+        validar_solicitud(estado, "Primera", "libre")
+    assert str(error.value) == ERROR_SOLICITAR_NO_PUBLICO
+
+
+@pytest.mark.parametrize(
+    ("estado", "etiqueta"), [("en_desarrollo", "en desarrollo"), ("resuelta", "resuelta")]
+)
+def test_no_se_solicita_una_parte_que_ya_no_esta_libre(estado: str, etiqueta: str) -> None:
+    with pytest.raises(TransicionInvalida) as error:
+        validar_solicitud("disponible", "Primera", estado)
+    assert str(error.value) == ERROR_PARTE_OCUPADA.format(titulo="Primera", estado=etiqueta)
+
+
+def test_se_decide_una_solicitud_pendiente() -> None:
+    validar_decision_solicitud("pendiente")
+
+
+@pytest.mark.parametrize("estado", ["aceptada", "rechazada"])
+def test_no_se_decide_dos_veces_una_solicitud(estado: str) -> None:
+    with pytest.raises(TransicionInvalida) as error:
+        validar_decision_solicitud(estado)
+    assert str(error.value) == ERROR_SOLICITUD_DECIDIDA.format(estado=estado)

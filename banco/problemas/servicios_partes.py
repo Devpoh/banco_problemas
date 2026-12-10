@@ -39,7 +39,8 @@ def aplicar(problema: Problema, filas: Sequence[FilaParte]) -> None:
         if parte is None:
             raise DatoInvalido(ERROR_PARTE_AJENA)
         if fila.borrar:
-            validar_borrado_parte(parte.titulo, parte.estado)
+            # PROTECT en las solicitudes: sin esta regla sería un 500, no un error con nombre.
+            validar_borrado_parte(parte.titulo, parte.estado, parte.solicitudes.count())
             parte.delete()
             continue
         parte.titulo = fila.titulo

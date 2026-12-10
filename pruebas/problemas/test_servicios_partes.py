@@ -2,11 +2,15 @@
 
 import pytest
 
-from banco.problemas.flujo import ERROR_BORRAR_PARTE, TransicionInvalida
+from banco.problemas.flujo import (
+    ERROR_BORRAR_CON_SOLICITUDES,
+    ERROR_BORRAR_PARTE,
+    TransicionInvalida,
+)
 from banco.problemas.models import Parte
 from banco.problemas.servicios_partes import ERROR_PARTE_AJENA, FilaParte, aplicar, niveles_de
 from banco.problemas.validadores import DatoInvalido
-from pruebas.problemas.ayudas import crear_autor, crear_parte, crear_problema
+from pruebas.problemas.ayudas import crear_autor, crear_parte, crear_problema, crear_solicitud
 
 pytestmark = pytest.mark.django_db
 
@@ -54,6 +58,17 @@ def test_una_parte_con_tesis_no_se_borra(estado: str) -> None:
         aplicar(problema, [FilaParte(id=parte.pk, borrar=True)])
     etiqueta = estado.replace("_", " ")
     assert str(error.value) == ERROR_BORRAR_PARTE.format(titulo="Con tesis", estado=etiqueta)
+    assert Parte.objects.filter(pk=parte.pk).exists()
+
+
+@pytest.mark.parametrize("estado", ["pendiente", "rechazada"])
+def test_una_parte_libre_con_solicitudes_no_se_borra(estado: str) -> None:
+    problema = crear_problema(crear_autor())
+    parte = crear_parte(problema, titulo="Pedida")
+    crear_solicitud(parte, crear_autor("tesista@ejemplo.cu"), estado=estado)
+    with pytest.raises(TransicionInvalida) as error:
+        aplicar(problema, [FilaParte(id=parte.pk, borrar=True)])
+    assert str(error.value) == ERROR_BORRAR_CON_SOLICITUDES.format(titulo="Pedida")
     assert Parte.objects.filter(pk=parte.pk).exists()
 
 

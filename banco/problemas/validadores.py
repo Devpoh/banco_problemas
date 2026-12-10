@@ -34,6 +34,8 @@ ERROR_PROYECTO = "El proyecto elegido no pertenece a la institución del problem
 ERROR_INSTITUCION_CON_UNIDAS = (
     "Esta propuesta tiene otras unidas a ella: no puede cambiar de institución."
 )
+ERROR_TITULO_TESIS = "Indica el título de tu tesis."
+ERROR_TUTOR = "Indica quién será tu tutor."
 
 
 class DatoInvalido(Exception):
@@ -52,6 +54,14 @@ def validar_proyecto(institucion_problema_id: int, institucion_proyecto_id: int 
     """Sin proyecto no hay nada que comprobar; con proyecto, debe ser de la misma institución."""
     if institucion_proyecto_id is not None and institucion_proyecto_id != institucion_problema_id:
         raise DatoInvalido(ERROR_PROYECTO)
+
+
+def validar_datos_tesis(titulo_tesis: str, tutor: str) -> None:
+    """El título y el tutor son obligatorios; el segundo nombre, no."""
+    if not titulo_tesis.strip():
+        raise DatoInvalido(ERROR_TITULO_TESIS)
+    if not tutor.strip():
+        raise DatoInvalido(ERROR_TUTOR)
 
 
 def validar_cambio_institucion(actual_id: int, nueva_id: int, *, tiene_unidas: bool) -> None:

@@ -4,7 +4,8 @@ Problemas, su clasificación, sus estados y quién puede actuar sobre ellos. Pue
 
 - `banco/problemas/__init__.py` — marca el paquete
 - `banco/problemas/apps.py` — registro de la app
-- `banco/problemas/models.py` — `Problema` (sus niveles son los de sus partes), `Parte`, `Tematica`, `Proyecto`, `Adjunto`, `Evento` (historial) y reglas de la base [modelo, constraints]
+- `banco/problemas/models.py` — `Problema` (sus niveles son los de sus partes), `Parte`, `Solicitud` (tesis pedida), `Tematica`, `Proyecto`, `Adjunto`, `Evento` (historial) y reglas de la base [modelo, constraints]
+- `banco/problemas/migrations/0008_solicitudes_de_tesis.py` — crea las solicitudes de tesis y los tipos de evento de tesis [solicitudes]
 - `banco/problemas/migrations/0006_partes.py` — crea las partes y convierte cada problema con nivel en uno de una parte [migración del nivel]
 - `banco/problemas/migrations/0007_quitar_nivel_del_problema.py` — quita `Problema.nivel`; al deshacer lo restaura desde la primera parte [migración del nivel]
 - `banco/problemas/servicios_partes.py` — crear, corregir y borrar partes de un problema ya bloqueado; solo se borra una libre [partes]

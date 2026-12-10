@@ -19,9 +19,11 @@ from banco.problemas.models import (
     Problema,
     ProblemaTematica,
     Proyecto,
+    Solicitud,
     Tematica,
     ruta_adjunto,
 )
+from pruebas.problemas.ayudas import crear_solicitud
 
 pytestmark = pytest.mark.django_db
 RUTA_SEGURA = re.compile(r"^adjuntos/[0-9a-f]{32}\.pdf$")
@@ -279,3 +281,71 @@ def test_los_niveles_del_problema_son_los_de_sus_partes_sin_repetir_y_en_orden()
 
 def test_un_problema_sin_partes_no_tiene_niveles() -> None:
     assert crear_problema().niveles == []
+
+
+def _parte_con_solicitante() -> tuple[Parte, Usuario]:
+    return Parte.objects.create(problema=crear_problema(), titulo="Parte"), crear_usuario()
+
+
+def test_una_solicitud_nueva_queda_pendiente() -> None:
+    parte, solicitante = _parte_con_solicitante()
+    solicitud = crear_solicitud(parte, solicitante)
+    assert solicitud.estado == "pendiente"
+    assert solicitud.segundo_nombre == ""
+    assert str(solicitud) == "Mi tesis"
+
+
+def test_la_base_rechaza_un_estado_de_solicitud_inventado() -> None:
+    parte, solicitante = _parte_con_solicitante()
+    with pytest.raises(IntegrityError, match="solicitud_estado_valido"), transaction.atomic():
+        crear_solicitud(parte, solicitante, estado="inventado")
+
+
+def test_la_base_rechaza_dos_tesis_aceptadas_en_una_parte() -> None:
+    parte, solicitante = _parte_con_solicitante()
+    crear_solicitud(parte, solicitante, estado="aceptada")
+    otro = crear_usuario("otro@ejemplo.cu")
+    with (
+        pytest.raises(IntegrityError, match="solicitud_una_aceptada_por_parte"),
+        transaction.atomic(),
+    ):
+        crear_solicitud(parte, otro, estado="aceptada")
+
+
+def test_la_base_admite_una_aceptada_junto_a_otras_decididas_o_pendientes() -> None:
+    parte, solicitante = _parte_con_solicitante()
+    crear_solicitud(parte, solicitante, estado="aceptada")
+    crear_solicitud(parte, crear_usuario("a@ejemplo.cu"), estado="rechazada")
+    crear_solicitud(parte, crear_usuario("b@ejemplo.cu"), estado="pendiente")
+    assert Solicitud.objects.filter(parte=parte).count() == 3
+
+
+def test_la_base_rechaza_dos_pendientes_de_la_misma_persona_en_una_parte() -> None:
+    parte, solicitante = _parte_con_solicitante()
+    crear_solicitud(parte, solicitante)
+    with (
+        pytest.raises(IntegrityError, match="solicitud_una_pendiente_por_persona"),
+        transaction.atomic(),
+    ):
+        crear_solicitud(parte, solicitante)
+
+
+def test_quien_fue_rechazado_puede_volver_a_solicitar_la_parte() -> None:
+    parte, solicitante = _parte_con_solicitante()
+    crear_solicitud(parte, solicitante, estado="rechazada")
+    crear_solicitud(parte, solicitante)
+    assert Solicitud.objects.filter(parte=parte).count() == 2
+
+
+def test_una_parte_con_solicitudes_no_se_borra_de_la_base() -> None:
+    parte, solicitante = _parte_con_solicitante()
+    crear_solicitud(parte, solicitante)
+    with pytest.raises(ProtectedError):
+        parte.delete()
+
+
+def test_una_cuenta_con_solicitudes_no_se_borra() -> None:
+    parte, solicitante = _parte_con_solicitante()
+    crear_solicitud(parte, solicitante)
+    with pytest.raises(ProtectedError):
+        solicitante.delete()

@@ -14,8 +14,10 @@ from banco.problemas.flujo import (
     ESTADOS_CON_MOTIVO,
     ETIQUETAS_ESTADO,
     ETIQUETAS_ESTADO_PARTE,
+    ETIQUETAS_ESTADO_SOLICITUD,
     Estado,
     EstadoParte,
+    EstadoSolicitud,
 )
 
 MAX_NOMBRE = 150
@@ -197,6 +199,57 @@ class Parte(models.Model):
         return self.titulo
 
 
+class Solicitud(models.Model):
+    """Quien pide una parte libre como tema de tesis. Se acepta una sola por parte."""
+
+    # PROTECT: una parte con solicitudes guarda historia y no se borra.
+    parte = models.ForeignKey(Parte, on_delete=models.PROTECT, related_name="solicitudes")
+    solicitante = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="solicitudes_de_tesis",
+        editable=False,
+    )
+    titulo_tesis = models.CharField("título de la tesis", max_length=MAX_TITULO)
+    tutor = models.CharField(max_length=MAX_NOMBRE)
+    segundo_nombre = models.CharField(
+        "segundo nombre (tesis en dúo)", max_length=MAX_NOMBRE, blank=True
+    )
+    estado = models.CharField(
+        max_length=MAX_ESTADO,
+        choices=ETIQUETAS_ESTADO_SOLICITUD,
+        default=EstadoSolicitud.PENDIENTE.value,
+        editable=False,
+    )
+    creado = models.DateTimeField(default=timezone.now, editable=False)
+
+    class Meta:
+        ordering: ClassVar[list[str]] = ["creado", "id"]
+        verbose_name = "solicitud de tesis"
+        verbose_name_plural = "solicitudes de tesis"
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.CheckConstraint(
+                condition=Q(estado__in=list(ETIQUETAS_ESTADO_SOLICITUD)),
+                name="solicitud_estado_valido",
+            ),
+            # Solo una tesis por parte, aunque dos revisores acepten a la vez.
+            models.UniqueConstraint(
+                fields=["parte"],
+                condition=Q(estado=EstadoSolicitud.ACEPTADA.value),
+                name="solicitud_una_aceptada_por_parte",
+            ),
+            # Un doble envío del formulario no duplica la solicitud.
+            models.UniqueConstraint(
+                fields=["parte", "solicitante"],
+                condition=Q(estado=EstadoSolicitud.PENDIENTE.value),
+                name="solicitud_una_pendiente_por_persona",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.titulo_tesis
+
+
 class ProblemaTematica(models.Model):
     """Tabla explícita para proteger la temática: un problema público debe conservar alguna."""
 
@@ -231,6 +284,9 @@ class Evento(models.Model):
         RECHAZADA = "rechazada", "Rechazada"
         FUSIONADA = "fusionada", "Fusionada"
         SEGUIMIENTO = "seguimiento", "Seguimiento"
+        TESIS_SOLICITADA = "tesis_solicitada", "Tesis solicitada"
+        TESIS_ACEPTADA = "tesis_aceptada", "Tesis aceptada"
+        TESIS_RECHAZADA = "tesis_rechazada", "Tesis rechazada"
 
     problema = models.ForeignKey(Problema, on_delete=models.CASCADE, related_name="eventos")
     tipo = models.CharField(max_length=MAX_ESTADO, choices=Tipo.choices)

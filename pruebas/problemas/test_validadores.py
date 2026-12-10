@@ -12,6 +12,8 @@ from banco.problemas.validadores import (
     ERROR_PROYECTO,
     ERROR_TAMANO,
     ERROR_TIPO,
+    ERROR_TITULO_TESIS,
+    ERROR_TUTOR,
     ERROR_VACIO,
     AdjuntoInvalido,
     DatoInvalido,
@@ -19,6 +21,7 @@ from banco.problemas.validadores import (
     validar_cambio_institucion,
     validar_cantidad,
     validar_contenido,
+    validar_datos_tesis,
     validar_proyecto,
     validar_tamano,
 )
@@ -198,3 +201,21 @@ def test_proyecto_de_otra_institucion_falla(institucion_proyecto: int) -> None:
 
 def test_adjunto_invalido_es_un_dato_invalido() -> None:
     assert issubclass(AdjuntoInvalido, DatoInvalido)
+
+
+def test_una_tesis_con_titulo_y_tutor_es_valida() -> None:
+    validar_datos_tesis("Detección de años atípicos", "Dra. Núñez")
+
+
+@pytest.mark.parametrize("titulo", ["", "   ", "\n\t"])
+def test_una_tesis_sin_titulo_no_es_valida(titulo: str) -> None:
+    with pytest.raises(DatoInvalido) as error:
+        validar_datos_tesis(titulo, "Dra. Núñez")
+    assert str(error.value) == ERROR_TITULO_TESIS
+
+
+@pytest.mark.parametrize("tutor", ["", "   ", "\n\t"])
+def test_una_tesis_sin_tutor_no_es_valida(tutor: str) -> None:
+    with pytest.raises(DatoInvalido) as error:
+        validar_datos_tesis("Una tesis", tutor)
+    assert str(error.value) == ERROR_TUTOR
