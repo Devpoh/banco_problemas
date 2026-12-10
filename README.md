@@ -6,12 +6,16 @@ Empieza en la Universidad de las Ciencias Informáticas (UCI) y admite otras ins
 
 ## Qué hace
 
-- **Proponer** problemas con adjuntos, seguir su estado y corregir lo devuelto.
-- **Repartir** (en la rama `fase-05c-reparto-partes`, pendiente de prueba): el administrador asigna
-  quién revisa cada propuesta y ve el historial con fecha, hora y persona, los tiempos de revisión y
-  las propuestas atrasadas (más de 15 días).
-- **Revisar:** editar, clasificar, aprobar, devolver, rechazar y fusionar propuestas.
-- **Consultar** el catálogo público con búsqueda en español y filtros.
+- **Proponer** problemas con adjuntos y partes sugeridas, seguir su estado y corregir lo devuelto.
+- **Repartir:** el administrador asigna quién revisa cada propuesta y ve el historial con fecha, hora y
+  persona, los tiempos de revisión y las propuestas atrasadas (más de 15 días).
+- **Revisar:** editar, clasificar, dividir en partes con su nivel, adjuntar documentos de apoyo,
+  aprobar, devolver, rechazar y fusionar propuestas.
+- **Solicitar** una parte libre como tema de tesis, con su tutor. Quien revisa acepta o rechaza, libera
+  la parte o la marca resuelta con el año y la referencia de la tesis. El estado del problema
+  (disponible, en desarrollo o resuelto) se calcula desde sus partes.
+- **Consultar** el catálogo público con búsqueda en español y filtros; cada ficha muestra sus partes,
+  las tesis aceptadas y los documentos de apoyo, nunca correos.
 - **Avisar** por correo y en una campana de notificaciones.
 
 ## Roles
@@ -19,8 +23,8 @@ Empieza en la Universidad de las Ciencias Informáticas (UCI) y admite otras ins
 | Rol | Qué puede hacer |
 | --- | --- |
 | Visitante | Ver el catálogo y las fichas publicadas |
-| Miembro | Proponer problemas y seguir los suyos |
-| Investigador | Revisar las propuestas que le asignan en su institución |
+| Miembro | Proponer problemas, seguir los suyos y solicitar una parte como tema de tesis |
+| Investigador | Revisar las propuestas que le asignan en su institución y decidir sus solicitudes de tesis |
 | Administrador | Repartir, revisar todo y gestionar usuarios, instituciones y temáticas |
 
 ## Tecnologías
@@ -63,7 +67,7 @@ código a propósito para comprobar que las pruebas lo detectan.
 | Carpeta | Contenido |
 | --- | --- |
 | `banco/cuentas/` | Usuarios, instituciones y roles |
-| `banco/problemas/` | Problemas: estados, permisos, reparto, revisión y catálogo |
+| `banco/problemas/` | Problemas: estados, permisos, reparto, revisión, partes, tesis y catálogo |
 | `config/` | Configuración de Django |
 | `templates/`, `static/` | Pantallas y estilos |
 | `pruebas/` | Pruebas automáticas |
