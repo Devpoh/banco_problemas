@@ -43,12 +43,15 @@ class EstadoSolicitud(StrEnum):
     PENDIENTE = "pendiente"
     ACEPTADA = "aceptada"
     RECHAZADA = "rechazada"
+    # Aceptada y luego abandonada: la parte volvió a quedar libre y la tesis ya no cuenta.
+    LIBERADA = "liberada"
 
 
 ETIQUETAS_ESTADO_SOLICITUD: dict[str, str] = {
     EstadoSolicitud.PENDIENTE.value: "Pendiente",
     EstadoSolicitud.ACEPTADA.value: "Aceptada",
     EstadoSolicitud.RECHAZADA.value: "Rechazada",
+    EstadoSolicitud.LIBERADA.value: "Liberada",
 }
 
 SITUACION_PARA_EL_AUTOR: dict[str, str] = {
@@ -100,6 +103,8 @@ ERROR_BORRAR_CON_SOLICITUDES = "La parte «{titulo}» tiene solicitudes de tesis
 ERROR_SOLICITAR_NO_PUBLICO = "Solo se solicitan partes de un problema publicado."
 ERROR_PARTE_OCUPADA = "La parte «{titulo}» ya no está libre: está {estado}."
 ERROR_SOLICITUD_DECIDIDA = "Esta solicitud ya está {estado}."
+ERROR_NO_EN_DESARROLLO = "La parte «{titulo}» no está en desarrollo: está {estado}."
+ERROR_RESOLVER_NO_PUBLICO = "Solo se liberan o resuelven partes de un problema publicado."
 
 
 class TransicionInvalida(Exception):
@@ -190,6 +195,19 @@ def validar_decision_solicitud(estado: str) -> None:
         raise TransicionInvalida(
             ERROR_SOLICITUD_DECIDIDA.format(
                 estado=ETIQUETAS_ESTADO_SOLICITUD.get(estado, estado).lower()
+            )
+        )
+
+
+def validar_parte_en_desarrollo(estado_problema: str, titulo_parte: str, estado_parte: str) -> None:
+    """Liberar o resolver una parte solo tiene sentido si alguien la desarrolla en lo publicado."""
+    if estado_problema not in ESTADOS_PUBLICOS:
+        raise TransicionInvalida(ERROR_RESOLVER_NO_PUBLICO)
+    if estado_parte != EstadoParte.EN_DESARROLLO:
+        raise TransicionInvalida(
+            ERROR_NO_EN_DESARROLLO.format(
+                titulo=titulo_parte,
+                estado=ETIQUETAS_ESTADO_PARTE.get(estado_parte, estado_parte).lower(),
             )
         )
 

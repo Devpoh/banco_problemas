@@ -6,26 +6,33 @@ import zipfile
 import pytest
 
 from banco.problemas.validadores import (
+    ERROR_ANIO,
     ERROR_CANTIDAD,
     ERROR_CONTENIDO,
     ERROR_INSTITUCION_CON_UNIDAS,
     ERROR_PROYECTO,
+    ERROR_REFERENCIA,
+    ERROR_REFERENCIA_LARGA,
     ERROR_TAMANO,
     ERROR_TIPO,
     ERROR_TITULO_TESIS,
     ERROR_TUTOR,
     ERROR_VACIO,
+    MAX_REFERENCIA,
+    MIN_ANIO_TESIS,
     AdjuntoInvalido,
     DatoInvalido,
     InstitucionInvalida,
     validar_cambio_institucion,
     validar_cantidad,
     validar_contenido,
+    validar_datos_resolucion,
     validar_datos_tesis,
     validar_proyecto,
     validar_tamano,
 )
 
+ANIO_ACTUAL = 2026
 DIEZ_MB = 10 * 1024 * 1024
 PDF = b"%PDF-1.7\n%contenido"
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 8
@@ -219,3 +226,35 @@ def test_una_tesis_sin_tutor_no_es_valida(tutor: str) -> None:
     with pytest.raises(DatoInvalido) as error:
         validar_datos_tesis("Una tesis", tutor)
     assert str(error.value) == ERROR_TUTOR
+
+
+# --- constancia de la solución ---
+
+
+@pytest.mark.parametrize("anio", [MIN_ANIO_TESIS, 2000, ANIO_ACTUAL])
+def test_un_anio_dentro_del_rango_es_valido(anio: int) -> None:
+    validar_datos_resolucion(anio, "https://ejemplo.cu/tesis", ANIO_ACTUAL)
+
+
+@pytest.mark.parametrize("anio", [None, MIN_ANIO_TESIS - 1, ANIO_ACTUAL + 1, 0])
+def test_un_anio_fuera_del_rango_no_es_valido(anio: int | None) -> None:
+    with pytest.raises(DatoInvalido) as error:
+        validar_datos_resolucion(anio, "https://ejemplo.cu/tesis", ANIO_ACTUAL)
+    assert str(error.value) == ERROR_ANIO.format(maximo=ANIO_ACTUAL)
+
+
+@pytest.mark.parametrize("referencia", ["", "   ", "\n"])
+def test_la_referencia_es_obligatoria(referencia: str) -> None:
+    with pytest.raises(DatoInvalido) as error:
+        validar_datos_resolucion(2025, referencia, ANIO_ACTUAL)
+    assert str(error.value) == ERROR_REFERENCIA
+
+
+def test_la_referencia_admite_el_maximo_justo_sin_contar_espacios_sobrantes() -> None:
+    validar_datos_resolucion(2025, f"  {'ñ' * MAX_REFERENCIA}  ", ANIO_ACTUAL)
+
+
+def test_una_referencia_mas_larga_que_el_maximo_no_es_valida() -> None:
+    with pytest.raises(DatoInvalido) as error:
+        validar_datos_resolucion(2025, "x" * (MAX_REFERENCIA + 1), ANIO_ACTUAL)
+    assert str(error.value) == ERROR_REFERENCIA_LARGA

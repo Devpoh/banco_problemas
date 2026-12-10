@@ -19,6 +19,7 @@ from banco.problemas.flujo import (
     EstadoParte,
     EstadoSolicitud,
 )
+from banco.problemas.validadores import MAX_REFERENCIA
 
 MAX_NOMBRE = 150
 MAX_TITULO = 250
@@ -183,12 +184,22 @@ class Parte(models.Model):
         default=EstadoParte.LIBRE.value,
         editable=False,
     )
+    # Constancia de la solución: solo una parte resuelta con registro la tiene (las heredadas, no).
+    anio_resuelta = models.PositiveSmallIntegerField("año de la tesis", null=True, editable=False)
+    referencia = models.CharField(
+        "enlace o referencia de la tesis", max_length=MAX_REFERENCIA, blank=True, editable=False
+    )
 
     class Meta:
         ordering: ClassVar[list[str]] = ["id"]
         constraints: ClassVar[list[models.BaseConstraint]] = [
             models.CheckConstraint(
                 condition=Q(estado__in=list(ETIQUETAS_ESTADO_PARTE)), name="parte_estado_valido"
+            ),
+            models.CheckConstraint(
+                condition=Q(estado=EstadoParte.RESUELTA.value)
+                | (Q(anio_resuelta__isnull=True) & Q(referencia="")),
+                name="parte_constancia_solo_resuelta",
             ),
             models.CheckConstraint(
                 condition=Q(nivel="") | Q(nivel__in=Nivel.values), name="parte_nivel_valido"
@@ -287,6 +298,8 @@ class Evento(models.Model):
         TESIS_SOLICITADA = "tesis_solicitada", "Tesis solicitada"
         TESIS_ACEPTADA = "tesis_aceptada", "Tesis aceptada"
         TESIS_RECHAZADA = "tesis_rechazada", "Tesis rechazada"
+        PARTE_LIBERADA = "parte_liberada", "Parte liberada"
+        PARTE_RESUELTA = "parte_resuelta", "Parte resuelta"
 
     problema = models.ForeignKey(Problema, on_delete=models.CASCADE, related_name="eventos")
     tipo = models.CharField(max_length=MAX_ESTADO, choices=Tipo.choices)
