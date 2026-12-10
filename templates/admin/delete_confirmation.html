@@ -1,0 +1,11 @@
+{% extends "admin/delete_confirmation.html" %}
+
+{# Django 6.1 no trae traducido el aviso de «está en uso»; el resto de la pantalla sí. #}
+{% block content %}
+  {% if protected %}
+    <p>No se puede borrar «{{ escaped_object }}» porque se está usando en:</p>
+    <ul id="deleted-objects">{{ protected|unordered_list }}</ul>
+  {% else %}
+    {{ block.super }}
+  {% endif %}
+{% endblock %}

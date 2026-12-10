@@ -8,7 +8,7 @@ from django.contrib.messages.storage.base import Message
 from django.template.loader import render_to_string
 from django.test import Client
 
-from banco.cuentas.models import Usuario
+from banco.cuentas.models import Institucion, Usuario
 from banco.cuentas.roles import Rol
 
 pytestmark = pytest.mark.django_db
@@ -116,3 +116,41 @@ def test_formulario_del_panel_tambien_explica_la_seccion() -> None:
     respuesta = cliente_con_rol(Rol.ADMIN).get("/admin/cuentas/institucion/add/")
     assert respuesta.status_code == 200
     assert "Universidades y centros" in respuesta.content.decode()
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "/admin/problemas/proyecto/add/",
+        "/admin/cuentas/usuario/add/",
+        "/admin/cuentas/usuario/{propio}/change/",
+    ],
+)
+def test_los_desplegables_del_panel_no_salen_en_ingles(url: str) -> None:
+    cliente = cliente_con_rol(Rol.ADMIN)
+
+    contenido = cliente.get(url.format(propio=Usuario.objects.get().pk)).content.decode()
+
+    assert "Select an option" not in contenido
+    assert "Elige una opción</option>" in contenido
+
+
+def test_borrar_algo_en_uso_lo_explica_en_espanol() -> None:
+    cliente = cliente_con_rol(Rol.ADMIN)
+    institucion = Usuario.objects.get().institucion
+
+    respuesta = cliente.get(f"/admin/cuentas/institucion/{institucion.pk}/delete/")
+
+    contenido = respuesta.content.decode()
+    assert f"No se puede borrar «{institucion}» porque se está usando en:" in contenido
+    assert "would require" not in contenido
+
+
+def test_borrar_algo_libre_sigue_pidiendo_confirmacion() -> None:
+    cliente = cliente_con_rol(Rol.ADMIN)
+    libre = Institucion.objects.create(nombre="Sin uso", siglas="SU")
+
+    contenido = cliente.get(f"/admin/cuentas/institucion/{libre.pk}/delete/").content.decode()
+
+    assert "porque se está usando" not in contenido
+    assert 'name="post"' in contenido

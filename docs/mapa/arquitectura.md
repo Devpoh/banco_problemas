@@ -27,6 +27,7 @@ Una sola aplicación Django, renderizada en servidor, con PostgreSQL. Cada app d
 - `templates/admin/panel_ayuda.html` — explicación corta de cada sección del panel
 - `templates/admin/change_list.html` — título claro y ayuda en las listas del panel
 - `templates/admin/change_form.html` — ayuda en los formularios del panel
+- `templates/admin/delete_confirmation.html` — explica en español por qué algo en uso no se puede borrar [borrar, eliminar]
 - `templates/problemas/formulario.html` — proponer y corregir una propuesta [formulario]
 - `templates/problemas/mis_propuestas.html` — lista del autor con estado, motivo y corregir [seguimiento]
 - `templates/problemas/cola.html` — bandejas y lista de propuestas para revisar [cola, revisión]
