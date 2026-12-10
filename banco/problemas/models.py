@@ -10,7 +10,14 @@ from django.db.models import F, Q
 from django.utils import timezone
 
 from banco.cuentas.models import Institucion
-from banco.problemas.flujo import ESTADOS_CON_MOTIVO, ESTADOS_PUBLICOS, ETIQUETAS_ESTADO, Estado
+from banco.problemas.flujo import (
+    ESTADOS_CON_MOTIVO,
+    ESTADOS_PUBLICOS,
+    ETIQUETAS_ESTADO,
+    ETIQUETAS_ESTADO_PARTE,
+    Estado,
+    EstadoParte,
+)
 
 MAX_NOMBRE = 150
 MAX_TITULO = 250
@@ -158,6 +165,36 @@ class Problema(models.Model):
             ),
             models.CheckConstraint(
                 condition=~Q(fusionado_en=F("id")), name="problema_no_fusionado_consigo"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.titulo
+
+
+class Parte(models.Model):
+    """Un trozo del problema que se resuelve con una tesis. Aquí vive el nivel."""
+
+    problema = models.ForeignKey(Problema, on_delete=models.CASCADE, related_name="partes")
+    titulo = models.CharField("título", max_length=MAX_TITULO)
+    descripcion = models.TextField("descripción", blank=True)
+    # Vacío mientras es una sugerencia del autor: quien revisa lo exige al publicar.
+    nivel = models.CharField(max_length=MAX_NIVEL, choices=Nivel.choices, blank=True)
+    estado = models.CharField(
+        max_length=MAX_ESTADO,
+        choices=ETIQUETAS_ESTADO_PARTE,
+        default=EstadoParte.LIBRE.value,
+        editable=False,
+    )
+
+    class Meta:
+        ordering: ClassVar[list[str]] = ["id"]
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.CheckConstraint(
+                condition=Q(estado__in=list(ETIQUETAS_ESTADO_PARTE)), name="parte_estado_valido"
+            ),
+            models.CheckConstraint(
+                condition=Q(nivel="") | Q(nivel__in=Nivel.values), name="parte_nivel_valido"
             ),
         ]
 

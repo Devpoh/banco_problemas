@@ -11,10 +11,11 @@ from django.db.models import ProtectedError
 from django.forms import modelform_factory
 
 from banco.cuentas.models import Institucion, Usuario
-from banco.problemas.flujo import Estado
+from banco.problemas.flujo import Estado, EstadoParte
 from banco.problemas.models import (
     Adjunto,
     Nivel,
+    Parte,
     Problema,
     ProblemaTematica,
     Proyecto,
@@ -103,6 +104,40 @@ def test_la_base_rechaza_un_estado_incoherente(campos: dict[str, str], regla: st
     autor = crear_usuario()
     with pytest.raises(IntegrityError, match=regla), transaction.atomic():
         crear_problema(institucion=institucion, autor=autor, **campos)
+
+
+def test_una_parte_nueva_queda_libre_y_su_nivel_puede_esperar() -> None:
+    parte = Parte.objects.create(problema=crear_problema(), titulo="Primera parte")
+    assert parte.estado == EstadoParte.LIBRE
+    assert parte.nivel == ""
+    assert str(parte) == "Primera parte"
+
+
+@pytest.mark.parametrize(
+    ("campos", "regla"),
+    [
+        ({"estado": "inventado"}, "parte_estado_valido"),
+        ({"nivel": "infantil"}, "parte_nivel_valido"),
+    ],
+)
+def test_la_base_rechaza_una_parte_incoherente(campos: dict[str, str], regla: str) -> None:
+    problema = crear_problema()
+    with pytest.raises(IntegrityError, match=regla), transaction.atomic():
+        Parte.objects.create(problema=problema, titulo="Parte", **campos)
+
+
+def test_las_partes_se_listan_en_el_orden_en_que_se_crearon() -> None:
+    problema = crear_problema()
+    for titulo in ("Segunda", "Primera"):
+        Parte.objects.create(problema=problema, titulo=titulo)
+    assert [parte.titulo for parte in problema.partes.all()] == ["Segunda", "Primera"]
+
+
+def test_borrar_un_problema_borra_sus_partes() -> None:
+    problema = crear_problema()
+    Parte.objects.create(problema=problema, titulo="Parte")
+    problema.delete()
+    assert not Parte.objects.exists()
 
 
 def test_no_fusionada_con_principal_falla() -> None:

@@ -61,6 +61,8 @@ Una sola aplicación Django, renderizada en servidor, con PostgreSQL. Cada app d
 - **Problema:** título, descripción, justificación e impacto, palabras clave, entidad beneficiaria,
   nivel, institución, temáticas, proyecto, autor, anonimato, estado, motivo, `fusionado_en`,
   responsable (quien aprobó), asignado (quien debe revisar) y fechas.
+- **Parte:** trozo de un problema que se resuelve con una tesis: título, descripción, nivel y estado
+  (libre, en desarrollo, resuelta). El nivel pasa del problema a la parte.
 - **Evento:** historial de un problema: tipo, quién, a quién y cuándo. Solo se añade.
 - **ProblemaTematica:** une problema y temática, e impide borrar una temática en uso.
 - **Adjunto:** problema, archivo y nombre original.

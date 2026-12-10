@@ -16,9 +16,11 @@ from banco.problemas.flujo import (
     ERROR_TEMATICA,
     ESTADOS_ABIERTOS,
     ESTADOS_PUBLICOS,
+    ETIQUETAS_ESTADO_PARTE,
     PLAZO_REVISION_DIAS,
     SITUACION_PARA_EL_AUTOR,
     Estado,
+    EstadoParte,
     TransicionInvalida,
     destinos_de_seguimiento,
     esta_atrasada,
@@ -309,3 +311,8 @@ def test_un_segundo_despues_del_plazo_esta_atrasada() -> None:
 @pytest.mark.parametrize("estado", ["devuelta", "disponible", "rechazada", "fusionada"])
 def test_solo_una_pendiente_se_atrasa(estado: str) -> None:
     assert esta_atrasada(estado, ENTRADA, ENTRADA + PLAZO * 2) is False
+
+
+def test_cada_estado_de_una_parte_tiene_su_etiqueta() -> None:
+    assert set(ETIQUETAS_ESTADO_PARTE) == {"libre", "en_desarrollo", "resuelta"}
+    assert {estado.value for estado in EstadoParte} == set(ETIQUETAS_ESTADO_PARTE)

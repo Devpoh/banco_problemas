@@ -24,6 +24,19 @@ ETIQUETAS_ESTADO: dict[str, str] = {
     Estado.RESUELTO.value: "Resuelto",
 }
 
+
+class EstadoParte(StrEnum):
+    LIBRE = "libre"
+    EN_DESARROLLO = "en_desarrollo"
+    RESUELTA = "resuelta"
+
+
+ETIQUETAS_ESTADO_PARTE: dict[str, str] = {
+    EstadoParte.LIBRE.value: "Libre",
+    EstadoParte.EN_DESARROLLO.value: "En desarrollo",
+    EstadoParte.RESUELTA.value: "Resuelta",
+}
+
 SITUACION_PARA_EL_AUTOR: dict[str, str] = {
     Estado.PENDIENTE.value: "En espera de que un investigador la revise.",
     Estado.DISPONIBLE.value: "Publicada. Ya se puede elegir como tema de tesis.",

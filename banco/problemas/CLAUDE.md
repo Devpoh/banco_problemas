@@ -4,7 +4,8 @@ Problemas, su clasificación, sus estados y quién puede actuar sobre ellos. Pue
 
 - `banco/problemas/__init__.py` — marca el paquete
 - `banco/problemas/apps.py` — registro de la app
-- `banco/problemas/models.py` — `Problema`, `Tematica`, `Proyecto`, `Adjunto`, `Evento` (historial) y reglas de la base [modelo, constraints]
+- `banco/problemas/models.py` — `Problema`, `Parte`, `Tematica`, `Proyecto`, `Adjunto`, `Evento` (historial) y reglas de la base [modelo, constraints]
+- `banco/problemas/migrations/0006_partes.py` — crea las partes y convierte cada problema con nivel en uno de una parte [migración del nivel]
 - `banco/problemas/migrations/0004_asignado_y_eventos.py` — a quién está asignado cada problema y su historial
 - `banco/problemas/migrations/0005_asignar_publicados.py` — deja lo ya publicado a cargo de quien lo aprobó
 - `banco/problemas/servicios_reparto.py` — el admin asigna quién revisa [reparto, web master]
