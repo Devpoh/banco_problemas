@@ -152,6 +152,13 @@ def test_la_cola_de_solicitudes_solo_trae_los_problemas_con_algo_por_decidir() -
     assert [(p.pk, p.por_decidir) for p in cola] == [(con.pk, 1)]
 
 
+def test_la_cola_de_solicitudes_no_trae_lo_que_no_esta_publicado() -> None:
+    # Los servicios no lo permiten; si un dato así llega a la base, la bandeja enlazaría a un 404.
+    pendiente = asignado_en_estado(crear_autor(), "pendiente")
+    crear_solicitud(crear_parte(pendiente), crear_tesista("a@ejemplo.cu"))
+    assert list(cola_de(crear_admin(), BANDEJA_SOLICITUDES)) == []
+
+
 def test_la_cola_de_solicitudes_del_investigador_es_solo_lo_que_le_asignaron() -> None:
     mio = publicado("uno@ejemplo.cu")
     ajeno = asignado_en_estado(

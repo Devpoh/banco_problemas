@@ -181,6 +181,11 @@ def test_revision_se_guarda_sin_tocar_los_documentos() -> None:
     assert list(formulario.cleaned_data["quitar"]) == []
 
 
+def test_el_navegador_no_exige_documentos_al_revisar() -> None:
+    formulario = RevisionForm(instance=crear_problema(crear_autor()))
+    assert "required" not in str(formulario["adjuntos"])
+
+
 def test_asignar_distingue_a_cada_persona_y_no_exige_confirmar() -> None:
     problema = crear_problema(crear_autor())
     admin = crear_admin()

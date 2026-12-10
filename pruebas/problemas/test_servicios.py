@@ -16,7 +16,7 @@ from banco.cuentas.roles import Rol
 from banco.problemas import correos
 from banco.problemas.flujo import Estado, TransicionInvalida
 from banco.problemas.models import Adjunto, Parte, Problema
-from banco.problemas.servicios import corregir, correo_verificado, proponer
+from banco.problemas.servicios import corregir, correo_verificado, proponer, validar_archivos
 from banco.problemas.servicios_partes import FilaParte
 from banco.problemas.validadores import (
     ERROR_CANTIDAD,
@@ -30,6 +30,7 @@ from pruebas.problemas.ayudas import (
     PNG,
     crear_autor,
     crear_institucion,
+    crear_investigador,
     crear_proyecto,
     datos_de,
     pdf,
@@ -87,6 +88,30 @@ def test_corregir_sin_unidas_puede_cambiar_de_institucion() -> None:
     assert problema.institucion == otra
 
 
+# --- a quién vuelve lo corregido ---
+
+
+def test_una_corregida_vuelve_a_quien_la_tenia() -> None:
+    autor = crear_autor()
+    problema = devuelta_de(autor)
+    revisor = crear_investigador(problema.institucion)
+    Problema.objects.filter(pk=problema.pk).update(asignado=revisor)
+    corregir(problema.pk, autor, datos_de(titulo="Corregido"), [], [], URL)
+    problema.refresh_from_db()
+    assert problema.asignado == revisor
+
+
+def test_al_cambiar_de_institucion_la_corregida_queda_sin_asignar() -> None:
+    autor = crear_autor()
+    problema = devuelta_de(autor)
+    revisor = crear_investigador(problema.institucion)
+    Problema.objects.filter(pk=problema.pk).update(asignado=revisor)
+    otra = crear_institucion("Otra universidad")
+    corregir(problema.pk, autor, datos_de(institucion=otra), [], [], URL)
+    problema.refresh_from_db()
+    assert problema.asignado is None
+
+
 # --- proponer ---
 
 
@@ -139,6 +164,12 @@ def test_proponer_con_cuatro_adjuntos_falla_y_no_guarda_nada(media_temporal: Pat
 def test_proponer_con_tres_adjuntos_pasa() -> None:
     problema = proponer(crear_autor(), datos_de(), [pdf() for _ in range(3)], URL)
     assert problema.adjuntos.count() == 3
+
+
+def test_validar_un_adjunto_lo_deja_rebobinado() -> None:
+    archivo = pdf()
+    validar_archivos([archivo], existentes=0)
+    assert archivo.read() == pdf().read()
 
 
 def test_proponer_con_un_adjunto_malo_no_guarda_ni_los_buenos(media_temporal: Path) -> None:

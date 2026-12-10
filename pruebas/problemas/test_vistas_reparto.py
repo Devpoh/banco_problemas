@@ -8,7 +8,8 @@ from django.urls import reverse
 from django.utils import timezone
 
 from banco.cuentas.models import Usuario
-from banco.problemas.flujo import PLAZO_REVISION_DIAS
+from banco.cuentas.roles import Rol
+from banco.problemas.flujo import PLAZO_REVISION_DIAS, Estado
 from banco.problemas.models import Evento, Problema
 from banco.problemas.servicios_reparto import ERROR_PROPIA
 from banco.problemas.vistas_revision import MENSAJE_ASIGNADA
@@ -65,6 +66,28 @@ def test_quien_no_es_admin_no_asigna(quien, codigo: int) -> None:  # type: ignor
     assert respuesta.status_code == codigo
     problema.refresh_from_db()
     assert problema.asignado is None
+
+
+def colega_de(problema: Problema) -> Usuario:
+    """Investigador de la misma institución a quien no le asignaron el problema."""
+    return crear_autor("colega@ejemplo.cu", rol=Rol.INVESTIGADOR, institucion=problema.institucion)
+
+
+@pytest.mark.parametrize("nombre", ["revisar", "devolver", "rechazar", "fusionar"])
+def test_el_colega_sin_asignacion_no_decide_la_propuesta(nombre: str) -> None:
+    problema = crear_asignado(crear_autor())
+    respuesta = entrar(colega_de(problema)).post(reverse(nombre, args=[problema.pk]), {})
+    assert respuesta.status_code == 404
+    problema.refresh_from_db()
+    assert problema.estado == Estado.PENDIENTE
+
+
+def test_el_colega_sin_asignacion_no_ve_la_propuesta() -> None:
+    problema = crear_asignado(crear_autor())
+    colega = colega_de(problema)
+    assert entrar(colega).get(ficha(problema)).status_code == 404
+    assert problema.titulo in pagina(problema.asignado, URL_COLA)
+    assert problema.titulo not in pagina(colega, URL_COLA)
 
 
 def test_el_investigador_asignado_tampoco_reparte() -> None:

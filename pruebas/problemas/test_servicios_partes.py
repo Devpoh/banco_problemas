@@ -1,5 +1,7 @@
 """Crear, corregir y borrar partes: el borrado protege las que ya tienen tesis."""
 
+from dataclasses import FrozenInstanceError
+
 import pytest
 
 from banco.problemas.flujo import (
@@ -25,6 +27,12 @@ def test_una_fila_sin_id_crea_una_parte_libre_del_problema() -> None:
         "pregrado",
         "libre",
     )
+
+
+def test_una_fila_leida_del_formulario_no_se_puede_cambiar() -> None:
+    fila = FilaParte(id=None, titulo="Escrita")
+    with pytest.raises(FrozenInstanceError):
+        fila.titulo = "Otra"  # type: ignore[misc]
 
 
 def test_una_fila_con_id_corrige_la_parte() -> None:
