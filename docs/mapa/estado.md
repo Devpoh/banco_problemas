@@ -3,9 +3,9 @@
 > Las cuatro primeras claves las lee el hook de inicio. Se actualiza al cerrar cada paso y cada fase.
 
 modo: paso a paso
-fase: 5c — primera entrega (reparto, historial, contadores y plazo) hecha, pendiente de que el dueño la pruebe; la segunda (partes y tesis) sin empezar. La 5b (rediseño) está aprobada por el dueño (2026-12-09); entorno de desarrollo montado en este PC y `verificar` completo en verde (2026-12-09); no se corrieron sabotaje ni respaldo de la 5b
+fase: 5c — primera entrega (reparto, historial, contadores y plazo) hecha, probada en navegador (2026-12-09) e integrada en `main` por el PR #11 (f0c28f6) con `verificar` en verde; la segunda (partes y tesis) sin empezar. Hallazgo abierto: el catálogo se desborda 135 px en horizontal a 390 px (`.resultados` y `.tarjetas` en `static/css/catalogo.css` necesitan `grid-template-columns: minmax(0, 1fr)`); arreglarlo con `diseno-banco` antes de la segunda entrega. La 5b (rediseño) está aprobada por el dueño (2026-12-09); entorno de desarrollo montado en este PC y `verificar` completo en verde (2026-12-09); no se corrieron sabotaje ni respaldo de la 5b
 modelo: la Fase 5c va con Sonnet 5.5 · high y advisor Opus 5.5, elegido por el dueño
-siguiente: el dueño prueba el reparto (admin y luego investigador). Con su visto bueno, segunda entrega en la rama `fase-05c-reparto-partes`: partes, tesis con tutor, constancia de la solución, primera parte rellenada y estado automático. Commits como Devpoh sin línea de Claude e hito de GitHub por módulo. Antes de producción, hacer el recorrido real de las Fases 1, 3, 4, 5 y 5b, incluido htmx. Subagentes PROHIBIDOS: la revisión se hace leyendo el diff en la sesión principal
+siguiente: el dueño autorizó (2026-12-09) que Claude integre en `main` los PR con todo en verde, y `main` ya bloquea force-push y borrado. Segunda entrega en la rama `fase-05c-reparto-partes`: partes, tesis con tutor, constancia de la solución, primera parte rellenada y estado automático. Commits como Devpoh sin línea de Claude e hito de GitHub por módulo. Antes de producción, hacer el recorrido real de las Fases 1, 3, 4, 5 y 5b, incluido htmx. Subagentes PROHIBIDOS: la revisión se hace leyendo el diff en la sesión principal
 
 ## Pendiente del dueño
 - Servidor de producción (antes de la Fase 6).
