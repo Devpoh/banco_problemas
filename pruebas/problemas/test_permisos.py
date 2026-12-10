@@ -9,6 +9,7 @@ from banco.cuentas.roles import Rol
 from banco.problemas.flujo import Estado
 from banco.problemas.permisos import (
     es_autor,
+    falta_nombre,
     puede_asignar,
     puede_corregir,
     puede_entrar_a_revision,
@@ -33,9 +34,13 @@ def persona(
     pk: int = ID_OTRO,
     institucion_id: int = UCI,
     is_active: bool = True,
+    first_name: str = "Íñigo",
+    last_name: str = "Núñez",
 ) -> SimpleNamespace:
     return SimpleNamespace(
         is_authenticated=True,
+        first_name=first_name,
+        last_name=last_name,
         is_active=is_active,
         pk=pk,
         rol=rol,
@@ -286,3 +291,18 @@ def test_sin_correo_verificado_no_solicita(rol: Rol) -> None:
 
 def test_anonimo_no_solicita_aunque_se_diga_verificado() -> None:
     assert puede_solicitar(AnonymousUser(), correo_verificado=True) is False
+
+
+SIN_NOMBRE_COMPLETO = [("", ""), ("Íñigo", ""), ("", "Núñez"), ("   ", "Núñez"), ("Ana", "  ")]
+
+
+@pytest.mark.parametrize(("nombre", "apellidos"), SIN_NOMBRE_COMPLETO)
+def test_sin_nombre_y_apellidos_no_se_propone_ni_se_solicita(nombre: str, apellidos: str) -> None:
+    cuenta = persona(first_name=nombre, last_name=apellidos)
+    assert falta_nombre(cuenta) is True
+    assert puede_proponer(cuenta, correo_verificado=True) is False
+    assert puede_solicitar(cuenta, correo_verificado=True) is False
+
+
+def test_con_nombre_y_apellidos_no_falta_nada() -> None:
+    assert falta_nombre(persona()) is False

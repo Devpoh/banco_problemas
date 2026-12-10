@@ -1,0 +1,14 @@
+{% extends "allauth/layouts/base.html" %}
+
+{% block head_title %}Mi nombre{% endblock %}
+
+{% block content %}
+  <h1>Mi nombre</h1>
+  <p>Sale junto a los problemas que propongas, salvo los anónimos, y junto a las tesis que desarrolles. Tu correo no se muestra en público.</p>
+  <form method="post" action="{% url 'mi_nombre' %}">
+    {% csrf_token %}
+    {% if volver %}<input type="hidden" name="next" value="{{ volver }}">{% endif %}
+    {{ formulario.as_p }}
+    <button type="submit">Guardar nombre</button>
+  </form>
+{% endblock %}

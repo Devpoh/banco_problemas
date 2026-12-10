@@ -193,7 +193,7 @@ def test_el_formulario_ofrece_la_institucion_del_usuario_y_no_las_inactivas() ->
 def test_proponer_guarda_la_propuesta_del_usuario_y_avisa(
     media_temporal: Path, django_capture_on_commit_callbacks: Callable[..., Any]
 ) -> None:
-    autor = crear_autor(first_name="Ana")
+    autor = crear_autor(first_name="Ana", last_name="Pérez")
     cliente = entrar(autor)
     with django_capture_on_commit_callbacks(execute=True):
         respuesta = cliente.post(

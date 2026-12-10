@@ -201,6 +201,15 @@ Cada módulo tiene su hito, su incidencia y sus commits, para que el trabajo se 
 se acepta y la ficha pública lo muestra; quien revisa adjunta documentos que se ven en la ficha; y nadie
 sin asignación puede ver ni decidir una propuesta ajena.
 
+## Fase 5d: correcciones del recorrido en navegador
+
+1. Nombre y apellidos al registrarse y en «Mi cuenta»; sin ellos no se propone ni se solicita.
+2. En proponer, corregir y revisar, un aviso arriba lista los errores y lleva a cada campo.
+3. Recorrido de lo que faltaba (móvil, rechazar, fusionar, liberar y panel) y corrección de lo que falle.
+
+**Hecha cuando:** nadie nuevo aparece como «Usuario sin nombre», un error de campo se ve al volver la
+página y lo que quedó sin probar está probado.
+
 ### Modelo y esfuerzo por fase
 
 - Fase 5c (reparto y partes): Sonnet 5.5 · high con advisor Opus 5.5 (elegido por el dueño).

@@ -12,6 +12,8 @@ from banco.problemas.formularios_partes import MAX_PARTES, PREFIJO_PARTES
 from banco.problemas.models import Nivel, Parte, Problema, Proyecto, Solicitud, Tematica
 
 CLAVE = "Clave-de-prueba-2026"
+# Quien revisa sale sin nombre en los tests: así se prueba que las listas caen en su correo.
+SIN_NOMBRE = {"first_name": "", "last_name": ""}
 PDF = b"%PDF-1.7\n%contenido"
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 8
 
@@ -25,6 +27,9 @@ def crear_institucion(nombre: str = "Universidad de Ñames", **campos: Any) -> I
 
 
 def crear_autor(correo: str = "ana@ejemplo.cu", **campos: Any) -> Usuario:
+    """Con nombre completo, salvo que el test fije uno: sin él no se propone ni se solicita."""
+    if "first_name" not in campos and "last_name" not in campos:
+        campos |= {"first_name": "Zoe", "last_name": "Quintana"}
     return Usuario.objects.create_user(correo, CLAVE, **campos)
 
 
@@ -40,12 +45,14 @@ def crear_investigador(institucion: Institucion | None = None) -> Usuario:
     institucion = institucion or crear_institucion()
     correo = f"investigador-{institucion.pk}@ejemplo.cu"
     existente = Usuario.objects.filter(email=correo).first()
-    return existente or crear_autor(correo, rol=Rol.INVESTIGADOR, institucion=institucion)
+    if existente:
+        return existente
+    return crear_autor(correo, rol=Rol.INVESTIGADOR, institucion=institucion, **SIN_NOMBRE)
 
 
 def crear_admin() -> Usuario:
     existente = Usuario.objects.filter(email="admin@ejemplo.cu").first()
-    return existente or crear_autor("admin@ejemplo.cu", rol=Rol.ADMIN)
+    return existente or crear_autor("admin@ejemplo.cu", rol=Rol.ADMIN, **SIN_NOMBRE)
 
 
 def crear_asignado(autor: Usuario, **campos: Any) -> Problema:

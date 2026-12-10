@@ -19,6 +19,7 @@ Una sola aplicación Django, renderizada en servidor, con PostgreSQL. Cada app d
 - `templates/base.html` — estructura común: cabecera con la campana de notificaciones, contenido y pie compacto (`block pie`, que una pantalla puede vaciar) [mensajes, avisos, footer]
 - `templates/inicio.html` — portada: héroe, perfiles, niveles que enlazan al catálogo y recorrido
 - `templates/allauth/layouts/base.html` — pantallas de cuenta con panel azul y formulario, sin pie, a pantalla completa [login, registro, sesión]
+- `templates/cuentas/nombre.html` — «Mi nombre», con el aspecto de las pantallas de cuenta [perfil, apellidos]
 - `templates/admin/base_site.html` — cabecera, estilos y menú del panel, siempre en tema claro
 - `templates/admin/index.html` — portada del panel con cada sección explicada [dashboard]
 - `templates/admin/panel_menu.html` — menú lateral del panel; añadir aquí cada sección nueva

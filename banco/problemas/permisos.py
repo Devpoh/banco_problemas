@@ -30,8 +30,13 @@ def _es_investigador_de(usuario: Persona, problema: DatosProblema) -> bool:
     )
 
 
+def falta_nombre(usuario: Persona) -> bool:
+    """Lo que propone o desarrolla sale con su nombre; sin él saldría «Usuario sin nombre»."""
+    return not (usuario.first_name.strip() and usuario.last_name.strip())
+
+
 def puede_proponer(usuario: Persona, correo_verificado: bool) -> bool:
-    return bool(usuario.is_authenticated and correo_verificado)
+    return bool(usuario.is_authenticated and correo_verificado and not falta_nombre(usuario))
 
 
 def puede_entrar_a_revision(usuario: Persona) -> bool:
@@ -40,7 +45,7 @@ def puede_entrar_a_revision(usuario: Persona) -> bool:
 
 def puede_solicitar(usuario: Persona, correo_verificado: bool) -> bool:
     """Quién pide una parte como tema de tesis; el estado de la parte lo valida `flujo`."""
-    return bool(usuario.is_authenticated and correo_verificado)
+    return bool(usuario.is_authenticated and correo_verificado and not falta_nombre(usuario))
 
 
 def puede_asignar(usuario: Persona) -> bool:

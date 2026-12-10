@@ -382,3 +382,11 @@ def test_rechazar_una_no_afecta_a_las_otras_pendientes() -> None:
     rechazar(primera.pk, problema.asignado, URL)
     segunda.refresh_from_db()
     assert segunda.estado == "pendiente"
+
+
+def test_sin_nombre_completo_no_se_solicita_una_parte() -> None:
+    parte = en_estado(crear_autor(), "disponible").partes.get()
+    sin_apellidos = crear_tesista("vieja@ejemplo.cu", first_name="Ana")
+    with pytest.raises(PermissionDenied):
+        solicitar(parte.pk, sin_apellidos, "Mi tesis", "Dra. Pérez", "")
+    assert not Solicitud.objects.exists()

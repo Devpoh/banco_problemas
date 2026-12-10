@@ -12,6 +12,9 @@
 - `pruebas/<pieza>/test_<modulo>.py` — tests de cada módulo de `banco/<pieza>/`
 - `pruebas/cuentas/test_models.py` — usuario, institución y sincronización del rol
 - `pruebas/cuentas/test_acceso.py` — registro verificado y matriz rol × URL [permisos]
+- `pruebas/cuentas/test_formularios_nombre.py` — nombre y apellidos obligatorios, sin correos dentro y con el largo en el borde [forms]
+- `pruebas/cuentas/test_vistas.py` — matriz rol × URL de «Mi nombre», qué guarda y a dónde devuelve [permisos]
+- `pruebas/problemas/test_vistas_nombre.py` — sin nombre no se propone, corrige ni solicita, ni por la vista ni por el servicio [permisos]
 - `pruebas/problemas/test_flujo.py` — cada par de estados contra la tabla del plan [transiciones]
 - `pruebas/problemas/test_permisos.py` — cada rol frente a cada estado e institución [matriz]
 - `pruebas/problemas/test_validadores.py` — adjuntos en el borde, archivos falsos y proyecto de otra institución [DOCX]
