@@ -11,7 +11,7 @@ from django.urls import reverse
 from banco.cuentas.models import Institucion, Usuario
 from banco.cuentas.roles import Rol
 from banco.problemas.consultas import FILAS_POR_PAGINA_COLA
-from banco.problemas.flujo import ERROR_TEMATICA, Estado
+from banco.problemas.flujo import ERROR_NIVEL, ERROR_PARTES, ERROR_TEMATICA, Estado
 from banco.problemas.models import Nivel, Problema
 from banco.problemas.vistas_revision import (
     MENSAJE_APROBADA,
@@ -27,7 +27,9 @@ from pruebas.problemas.ayudas import (
     crear_autor,
     crear_institucion,
     crear_investigador,
+    crear_parte,
     crear_tematica,
+    datos_partes,
 )
 
 pytestmark = pytest.mark.django_db
@@ -62,9 +64,9 @@ def datos_edicion(**cambios: Any) -> dict[str, Any]:
         "justificacion": "Impacto revisado",
         "palabras_clave": "revisión",
         "entidad_beneficiaria": "Ministerio",
-        "nivel": Nivel.MAESTRIA.value,
         "proyecto": "",
         "tematicas": [crear_tematica().pk],
+        **datos_partes({"titulo": "Una parte", "nivel": Nivel.MAESTRIA.value}),
     }
     return {**datos, **cambios}
 
@@ -291,7 +293,7 @@ def test_guardar_y_aprobar_publica_avisa_y_vuelve_a_la_cola(
     assert respuesta.redirect_chain[-1][0] == URL_COLA
     problema.refresh_from_db()
     assert problema.estado == Estado.DISPONIBLE
-    assert problema.nivel == Nivel.MAESTRIA
+    assert problema.niveles == ["Maestría"]
     assert [correo.to for correo in mail.outbox] == [[autor.email]]
     assert "/problemas/mis-propuestas/" in mail.outbox[0].body
 
@@ -308,6 +310,7 @@ def test_aprobar_sin_tematicas_conserva_lo_escrito_y_explica() -> None:
     problema.refresh_from_db()
     assert problema.estado == Estado.PENDIENTE
     assert problema.titulo == "Detección de años atípicos"
+    assert not problema.partes.exists()
 
 
 def test_un_envio_invalido_no_cambia_el_titulo_de_la_ficha() -> None:
@@ -511,3 +514,86 @@ def test_con_tematicas_no_se_avisa_que_faltan() -> None:
     crear_tematica()
     contenido = entrar(investigador()).get(url("revisar", problema)).content.decode()
     assert "Todavía no hay temáticas" not in contenido
+
+
+# --- partes ---
+
+
+def tras(contenido: str, campo: str) -> str:  # el valor inicial va tras el campo
+    return contenido.split(f'name="{campo}"')[1][:300]
+
+
+def test_la_ficha_sin_partes_ofrece_la_primera_con_el_titulo_del_problema() -> None:
+    problema = crear_asignado(crear_autor(), titulo="Predicción de apagones")
+    contenido = entrar(investigador()).get(url("revisar", problema)).content.decode()
+    assert 'name="partes-0-titulo"' in contenido
+    assert 'value="Predicción de apagones"' in tras(contenido, "partes-0-titulo")
+    assert (
+        'value="Predicción de apagones"' not in contenido.split('name="partes-1-titulo"')[1][:300]
+    )
+
+
+def test_la_ficha_con_partes_las_muestra_y_no_repite_el_titulo() -> None:
+    problema = crear_asignado(crear_autor(), titulo="Predicción de apagones")
+    crear_parte(problema, titulo="Datos históricos")
+    contenido = entrar(investigador()).get(url("revisar", problema)).content.decode()
+    assert 'value="Datos históricos"' in contenido
+    assert (
+        'value="Predicción de apagones"' not in contenido.split('name="partes-1-titulo"')[1][:300]
+    )
+
+
+def test_una_ficha_cerrada_lista_sus_partes_sin_formulario() -> None:
+    problema = asignado_en_estado(crear_autor(), "rechazada")
+    crear_parte(problema, titulo="Parte cerrada", nivel="doctorado")
+    contenido = entrar(investigador()).get(url("revisar", problema)).content.decode()
+    assert "Parte cerrada" in contenido
+    assert "partes-0-titulo" not in contenido
+
+
+@pytest.mark.parametrize(
+    ("filas", "error", "escrito"),
+    [
+        ([], ERROR_PARTES, "Título revisado"),
+        ([{"titulo": "Sin nivel aún", "nivel": ""}], ERROR_NIVEL, "Sin nivel aún"),
+    ],
+)
+def test_aprobar_con_partes_incompletas_explica_y_conserva_lo_escrito(
+    filas: list[dict[str, str]], error: str, escrito: str
+) -> None:
+    problema = crear_asignado(crear_autor())
+    respuesta = entrar(investigador()).post(
+        url("revisar", problema), datos_edicion(aprobar="1", **datos_partes(*filas))
+    )
+    contenido = respuesta.content.decode()
+    assert respuesta.status_code == 200
+    assert error in contenido
+    assert escrito in contenido
+    problema.refresh_from_db()
+    assert problema.estado == Estado.PENDIENTE
+    assert not problema.partes.exists()
+
+
+def test_borrar_una_parte_con_tesis_se_explica_y_no_cambia_nada() -> None:
+    problema = asignado_en_estado(crear_autor(), "disponible")
+    parte = problema.partes.get()
+    problema.partes.update(estado="en_desarrollo")
+    respuesta = entrar(investigador()).post(
+        url("revisar", problema),
+        datos_edicion(
+            **datos_partes(
+                {"id": parte.pk, "problema": problema.pk, "titulo": parte.titulo, "DELETE": "on"},
+                iniciales=1,
+            )
+        ),
+    )
+    assert respuesta.status_code == 200
+    assert "Solo se borra una parte libre" in respuesta.content.decode()
+    assert problema.partes.count() == 1
+
+
+def test_sin_los_datos_del_formulario_de_partes_no_hay_error_de_servidor() -> None:
+    problema = crear_asignado(crear_autor())
+    datos = {k: v for k, v in datos_edicion().items() if not k.startswith("partes-")}
+    assert entrar(investigador()).post(url("revisar", problema), datos).status_code == 200
+    assert Problema.objects.get(pk=problema.pk).titulo == "Detección de años atípicos"

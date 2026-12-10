@@ -21,7 +21,7 @@
           <div><dt>{% include "_icono.html" with nombre="building-2" %}Institución</dt><dd>{{ problema.institucion.nombre }}</dd></div>
           <div><dt>{% include "_icono.html" with nombre="user" %}Autor</dt><dd>{% if problema.anonimo %}Anónimo{% else %}{{ problema.autor }}{% endif %}</dd></div>
           <div><dt>{% include "_icono.html" with nombre="calendar" %}Enviada el</dt><dd>{{ problema.creado|date:"d/m/Y H:i" }}</dd></div>
-          {% if problema.nivel %}<div><dt>{% include "_icono.html" with nombre="graduation-cap" %}Nivel</dt><dd>{{ problema.get_nivel_display }}</dd></div>{% endif %}
+          {% if problema.niveles %}<div><dt>{% include "_icono.html" with nombre="graduation-cap" %}Nivel</dt><dd>{{ problema.niveles|join:", " }}</dd></div>{% endif %}
           {% if problema.proyecto %}<div><dt>{% include "_icono.html" with nombre="folder-kanban" %}Proyecto</dt><dd>{{ problema.proyecto.nombre }}</dd></div>{% endif %}
           {% if problema.tematicas.all %}<div><dt>{% include "_icono.html" with nombre="tag" %}Temáticas</dt><dd>{{ problema.tematicas.all|join:", " }}</dd></div>{% endif %}
           {% if problema.responsable %}<div><dt>{% include "_icono.html" with nombre="shield-check" %}Aprobó</dt><dd>{{ problema.responsable }}</dd></div>{% endif %}
@@ -50,7 +50,6 @@
               </fieldset>
               <fieldset>
                 <legend>{% include "_icono.html" with nombre="tag" %}Clasificación</legend>
-                <div class="campo">{{ edicion.nivel.as_field_group }}</div>
                 <div class="campo campo--opciones">
                   {{ edicion.tematicas.as_field_group }}
                   {% if not edicion.fields.tematicas.queryset.exists %}
@@ -60,6 +59,11 @@
                   {% endif %}
                 </div>
                 <div class="campo">{{ edicion.proyecto.as_field_group }}</div>
+              </fieldset>
+              <fieldset>
+                <legend>{% include "_icono.html" with nombre="layout-list" %}Partes</legend>
+                <p class="helptext">Cada parte se resuelve con una tesis. Para publicar hace falta al menos una y que todas tengan nivel.</p>
+                {% include "problemas/_partes_formset.html" %}
               </fieldset>
               <div class="hoja__acciones">
                 <button type="submit">{% include "_icono.html" with nombre="check" %}Guardar cambios</button>
@@ -76,6 +80,17 @@
               <p>{{ problema.palabras_clave }}</p>
               <h3>Entidad beneficiaria</h3>
               <p>{{ problema.entidad_beneficiaria }}</p>
+            </section>
+          {% endif %}
+
+          {% if not edicion and problema.partes.all %}
+            <section class="hoja" aria-labelledby="titulo-partes">
+              <h2 id="titulo-partes" class="revision__subtitulo">{% include "_icono.html" with nombre="layout-list" %}Partes</h2>
+              <ul class="propuesta__adjuntos">
+                {% for parte in problema.partes.all %}
+                  <li>{{ parte.titulo }}{% if parte.nivel %} · {{ parte.get_nivel_display }}{% endif %} · {{ parte.get_estado_display }}</li>
+                {% endfor %}
+              </ul>
             </section>
           {% endif %}
 
@@ -129,7 +144,7 @@
 
           {% if pendiente %}
             <button class="boton boton--oro decision__principal" type="submit" form="form-edicion" name="aprobar" value="1">{% include "_icono.html" with nombre="check" %}Guardar y aprobar</button>
-            <p class="decision__nota">Publica la propuesta con lo escrito en la ficha. Necesita nivel y al menos una temática.</p>
+            <p class="decision__nota">Publica la propuesta con lo escrito en la ficha. Necesita al menos una parte con su nivel y una temática.</p>
 
             <details{% if devolver.is_bound %} open{% endif %}>
               <summary>{% include "_icono.html" with nombre="undo-2" %}Devolver al autor</summary>

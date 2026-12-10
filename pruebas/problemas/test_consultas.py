@@ -33,6 +33,7 @@ from pruebas.problemas.ayudas import (
     crear_autor,
     crear_institucion,
     crear_investigador,
+    crear_parte,
     crear_problema,
     crear_proyecto,
     crear_tematica,
@@ -69,9 +70,11 @@ def test_recorrer_la_lista_no_consulta_por_cada_fila() -> None:
     for numero in range(5):
         crear_problema(ana, titulo=f"Problema {numero}")
     with CaptureQueriesContext(connection) as consultas:
-        filas = [(p.institucion.nombre, list(p.adjuntos.all())) for p in propuestas_de(ana)]
+        filas = [
+            (p.institucion.nombre, list(p.adjuntos.all()), p.niveles) for p in propuestas_de(ana)
+        ]
     assert len(filas) == 5
-    assert len(consultas) == 2
+    assert len(consultas) == 3
 
 
 # --- colas de revisión ---
@@ -222,10 +225,12 @@ def test_la_ficha_trae_sus_relaciones_sin_consultas_de_mas() -> None:
             list(ficha.adjuntos.all()),
             list(ficha.tematicas.all()),
             [str(unida.autor) for unida in ficha.fusionados.all()],
+            ficha.niveles,
         )
     assert len(datos[4]) == 3
     assert datos[3] == [crear_tematica()]
-    assert len(consultas) == 4
+    assert datos[5] == ["Maestría"]
+    assert len(consultas) == 5
 
 
 def test_candidatas_son_las_abiertas_de_su_institucion_sin_ella_misma() -> None:
@@ -410,9 +415,9 @@ def test_la_lista_del_catalogo_no_consulta_por_cada_fila() -> None:
     for numero in range(5):
         en_estado(autor, "disponible", titulo=f"Problema {numero}")
     with CaptureQueriesContext(connection) as consultas:
-        filas = [(p.institucion.nombre, list(p.tematicas.all())) for p in catalogo()]
+        filas = [(p.institucion.nombre, list(p.tematicas.all()), p.niveles) for p in catalogo()]
     assert len(filas) == 5
-    assert len(consultas) == 2
+    assert len(consultas) == 3
 
 
 def test_sin_acentos_quita_tildes_dieresis_y_virgulilla() -> None:
@@ -464,9 +469,15 @@ def test_ficha_publica_carga_todo_lo_que_muestra_en_pocas_consultas() -> None:
     with CaptureQueriesContext(connection) as consultas:
         ficha = ficha_publica().get(pk=principal.pk)
         autores_publicos(ficha)
-        datos = (ficha.institucion.nombre, list(ficha.adjuntos.all()), list(ficha.tematicas.all()))
+        datos = (
+            ficha.institucion.nombre,
+            list(ficha.adjuntos.all()),
+            list(ficha.tematicas.all()),
+            ficha.niveles,
+        )
     assert len(datos[2]) == 1
-    assert len(consultas) == 4
+    assert datos[3] == ["Maestría"]
+    assert len(consultas) == 5
 
 
 def test_autores_publicos_acredita_al_autor_y_a_los_de_las_fusionadas() -> None:
@@ -509,3 +520,23 @@ def test_autores_publicos_nunca_usa_el_correo() -> None:
     nombres = autores_publicos(ficha_publica().get(pk=principal.pk))
     assert nombres
     assert all("secreto" not in nombre and "@" not in nombre for nombre in nombres)
+
+
+def test_el_filtro_de_nivel_encuentra_un_problema_si_alguna_parte_lo_tiene() -> None:
+    problema = en_estado(crear_autor(), "disponible", titulo="Con dos niveles", nivel="pregrado")
+    crear_parte(problema, titulo="Otra", nivel="doctorado")
+    assert titulos(catalogo(nivel="doctorado")) == ["Con dos niveles"]
+    assert titulos(catalogo(nivel="pregrado")) == ["Con dos niveles"]
+    assert titulos(catalogo(nivel="maestria")) == []
+
+
+def test_el_filtro_de_nivel_no_repite_el_problema_con_dos_partes_del_mismo_nivel() -> None:
+    problema = en_estado(crear_autor(), "disponible", titulo="Repetido", nivel="maestria")
+    crear_parte(problema, titulo="Otra", nivel="maestria")
+    assert titulos(catalogo(nivel="maestria")) == ["Repetido"]
+
+
+def test_el_filtro_de_nivel_se_combina_con_la_busqueda_sin_repetir() -> None:
+    problema = en_estado(crear_autor(), "disponible", titulo="Seguridad de redes", nivel="maestria")
+    crear_parte(problema, titulo="Otra", nivel="maestria")
+    assert titulos(catalogo(texto="seguridad", nivel="maestria")) == ["Seguridad de redes"]

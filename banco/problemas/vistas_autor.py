@@ -14,6 +14,7 @@ from banco.cuentas.models import Usuario
 from banco.problemas import consultas, servicios
 from banco.problemas.flujo import SITUACION_PARA_EL_AUTOR
 from banco.problemas.formularios import CorregirForm, ProblemaForm
+from banco.problemas.formularios_partes import filas_de, formulario_de_partes
 from banco.problemas.models import Problema
 from banco.problemas.permisos import puede_corregir, puede_proponer, puede_ver
 from banco.problemas.validadores import AdjuntoInvalido, DatoInvalido, InstitucionInvalida
@@ -50,11 +51,18 @@ def proponer_problema(request: HttpRequest) -> HttpResponse:
         request.FILES or None,
         initial={"institucion": usuario.institucion_id},
     )
-    if request.method == "POST" and formulario.is_valid():
+    partes = formulario_de_partes(Problema(), request.POST or None)
+    # Se validan los dos: así un error en uno no oculta los del otro.
+    validos = [formulario.is_valid(), partes.is_valid()] if request.method == "POST" else []
+    if validos and all(validos):
         url = request.build_absolute_uri(reverse("mis_propuestas"))
         try:
             servicios.proponer(
-                usuario, formulario.cleaned_data, formulario.cleaned_data["adjuntos"], url
+                usuario,
+                formulario.cleaned_data,
+                formulario.cleaned_data["adjuntos"],
+                url,
+                filas_de(partes),
             )
         except DatoInvalido as error:
             _marcar_error(formulario, error)
@@ -64,7 +72,7 @@ def proponer_problema(request: HttpRequest) -> HttpResponse:
     return render(
         request,
         "problemas/formulario.html",
-        {"formulario": formulario, "corrigiendo": False},
+        {"formulario": formulario, "partes": partes, "corrigiendo": False},
     )
 
 

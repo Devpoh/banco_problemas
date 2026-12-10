@@ -4,8 +4,11 @@ Problemas, su clasificación, sus estados y quién puede actuar sobre ellos. Pue
 
 - `banco/problemas/__init__.py` — marca el paquete
 - `banco/problemas/apps.py` — registro de la app
-- `banco/problemas/models.py` — `Problema`, `Parte`, `Tematica`, `Proyecto`, `Adjunto`, `Evento` (historial) y reglas de la base [modelo, constraints]
+- `banco/problemas/models.py` — `Problema` (sus niveles son los de sus partes), `Parte`, `Tematica`, `Proyecto`, `Adjunto`, `Evento` (historial) y reglas de la base [modelo, constraints]
 - `banco/problemas/migrations/0006_partes.py` — crea las partes y convierte cada problema con nivel en uno de una parte [migración del nivel]
+- `banco/problemas/migrations/0007_quitar_nivel_del_problema.py` — quita `Problema.nivel`; al deshacer lo restaura desde la primera parte [migración del nivel]
+- `banco/problemas/servicios_partes.py` — crear, corregir y borrar partes de un problema ya bloqueado; solo se borra una libre [partes]
+- `banco/problemas/formularios_partes.py` — formset de partes (sugeridas por el autor, fijadas por quien revisa) y `filas_de` [partes, forms]
 - `banco/problemas/migrations/0004_asignado_y_eventos.py` — a quién está asignado cada problema y su historial
 - `banco/problemas/migrations/0005_asignar_publicados.py` — deja lo ya publicado a cargo de quien lo aprobó
 - `banco/problemas/servicios_reparto.py` — el admin asigna quién revisa [reparto, web master]
@@ -19,7 +22,7 @@ Problemas, su clasificación, sus estados y quién puede actuar sobre ellos. Pue
 - `banco/problemas/flujo.py` — estados, transiciones y datos que exige cada cambio; puro [estados, aprobar]
 - `banco/problemas/permisos.py` — quién propone, revisa, ve y corrige; puro [roles, acceso]
 - `banco/problemas/validadores.py` — adjuntos (cantidad, tamaño, contenido real) y proyecto de la misma institución; puro [archivos, DOCX]
-- `banco/problemas/servicios.py` — proponer y corregir con sus adjuntos y avisos [transacciones]
+- `banco/problemas/servicios.py` — proponer (con partes sugeridas) y corregir con sus adjuntos y avisos [transacciones]
 - `banco/problemas/servicios_revision.py` — editar, aprobar, devolver, rechazar, fusionar y seguimiento [revisión, decisiones]
 - `banco/problemas/correos.py` — avisos a autores de recepción, decisiones y fusiones; un fallo se registra y no revierte [email]
 - `banco/problemas/formularios.py` — proponer, corregir, clasificar, motivo, fusión y filtros del catálogo [forms]

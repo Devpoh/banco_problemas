@@ -1,5 +1,6 @@
 """Estados de un problema y transiciones permitidas. Puro: sin ORM, red, archivos ni reloj."""
 
+from collections.abc import Sequence
 from datetime import datetime, timedelta
 from enum import StrEnum
 
@@ -55,6 +56,7 @@ ORDEN_SEGUIMIENTO = (Estado.DISPONIBLE, Estado.EN_DESARROLLO, Estado.RESUELTO)
 # Lo rechazado o fusionado está cerrado: no tiene sentido ponerlo a cargo de nadie.
 ESTADOS_ASIGNABLES = frozenset({Estado.PENDIENTE, Estado.DEVUELTA, *ESTADOS_PUBLICOS})
 MIN_TEMATICAS_PARA_PUBLICAR = 1
+MIN_PARTES_PARA_PUBLICAR = 1
 PLAZO_REVISION_DIAS = 15
 
 TRANSICIONES: dict[str, frozenset[Estado]] = {
@@ -71,7 +73,8 @@ TRANSICIONES: dict[str, frozenset[Estado]] = {
 
 ERROR_TRANSICION = "Un problema «{origen}» no puede pasar a «{destino}»."
 ERROR_MOTIVO = "Indica el motivo."
-ERROR_NIVEL = "Indica el nivel antes de publicar."
+ERROR_PARTES = "Añade al menos una parte antes de publicar."
+ERROR_NIVEL = "Indica el nivel de cada parte antes de publicar."
 ERROR_TEMATICA = "Indica al menos una temática antes de publicar."
 ERROR_APROBAR = "Solo se aprueba una propuesta pendiente."
 ERROR_NO_EDITABLE = "Un problema «{estado}» ya no se puede editar."
@@ -79,6 +82,7 @@ ERROR_FUSION_MISMA = "Una propuesta no puede fusionarse consigo misma."
 ERROR_FUSION_INSTITUCION = "Solo se fusionan propuestas de la misma institución."
 ERROR_FUSION_PRINCIPAL = "La propuesta principal debe estar pendiente o publicada."
 ERROR_NO_ASIGNABLE = "Un problema «{estado}» ya no se asigna a nadie."
+ERROR_BORRAR_PARTE = "Solo se borra una parte libre: «{titulo}» está {estado}."
 
 
 class TransicionInvalida(Exception):
@@ -94,7 +98,7 @@ def validar_transicion(
     destino: str,
     *,
     motivo: str = "",
-    nivel: str = "",
+    niveles: Sequence[str] = (),
     num_tematicas: int = 0,
 ) -> None:
     """Lanza `TransicionInvalida` si el cambio no está permitido o le faltan datos."""
@@ -108,31 +112,44 @@ def validar_transicion(
     if destino in ESTADOS_CON_MOTIVO and not motivo.strip():
         raise TransicionInvalida(ERROR_MOTIVO)
     if destino in ESTADOS_PUBLICOS:
-        validar_clasificacion(nivel, num_tematicas)
+        validar_clasificacion(niveles, num_tematicas)
 
 
-def validar_clasificacion(nivel: str, num_tematicas: int) -> None:
-    if not nivel:
+def validar_clasificacion(niveles: Sequence[str], num_tematicas: int) -> None:
+    """`niveles` trae el de cada parte: se publica con partes y todas clasificadas."""
+    if len(niveles) < MIN_PARTES_PARA_PUBLICAR:
+        raise TransicionInvalida(ERROR_PARTES)
+    if not all(niveles):
         raise TransicionInvalida(ERROR_NIVEL)
     if num_tematicas < MIN_TEMATICAS_PARA_PUBLICAR:
         raise TransicionInvalida(ERROR_TEMATICA)
 
 
-def validar_aprobacion(estado: str, nivel: str, num_tematicas: int) -> None:
+def validar_aprobacion(estado: str, niveles: Sequence[str], num_tematicas: int) -> None:
     """«En desarrollo» también llega a «disponible», pero eso es seguimiento, no aprobar."""
     if estado != Estado.PENDIENTE:
         raise TransicionInvalida(ERROR_APROBAR)
-    validar_transicion(estado, Estado.DISPONIBLE, nivel=nivel, num_tematicas=num_tematicas)
+    validar_transicion(estado, Estado.DISPONIBLE, niveles=niveles, num_tematicas=num_tematicas)
 
 
-def validar_edicion(estado: str, nivel: str, num_tematicas: int) -> None:
+def validar_edicion(estado: str, niveles: Sequence[str], num_tematicas: int) -> None:
     """Un revisor edita lo abierto; lo ya publicado no puede quedarse sin clasificación."""
     if estado not in ESTADOS_ABIERTOS:
         raise TransicionInvalida(
             ERROR_NO_EDITABLE.format(estado=ETIQUETAS_ESTADO.get(estado, estado))
         )
     if estado in ESTADOS_PUBLICOS:
-        validar_clasificacion(nivel, num_tematicas)
+        validar_clasificacion(niveles, num_tematicas)
+
+
+def validar_borrado_parte(titulo: str, estado: str) -> None:
+    """Una parte con tesis en curso o resuelta guarda historia: no se borra."""
+    if estado != EstadoParte.LIBRE:
+        raise TransicionInvalida(
+            ERROR_BORRAR_PARTE.format(
+                titulo=titulo, estado=ETIQUETAS_ESTADO_PARTE.get(estado, estado).lower()
+            )
+        )
 
 
 def validar_fusion(

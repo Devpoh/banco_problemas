@@ -7,13 +7,13 @@ from typing import NamedTuple
 
 from django.contrib.postgres.lookups import Unaccent
 from django.contrib.postgres.search import SearchQuery, SearchRank, SearchVector
-from django.db.models import Prefetch, Q, QuerySet
+from django.db.models import Exists, OuterRef, Prefetch, Q, QuerySet
 
 from banco.cuentas.models import Institucion, Usuario
 from banco.cuentas.roles import Rol
 from banco.problemas.consultas_reparto import con_tiempos, sin_asignar
 from banco.problemas.flujo import ESTADOS_ABIERTOS, ESTADOS_PUBLICOS, Estado
-from banco.problemas.models import Problema, Proyecto, Tematica
+from banco.problemas.models import Parte, Problema, Proyecto, Tematica
 from banco.problemas.permisos import puede_asignar
 
 PROPUESTAS_POR_PAGINA = 20
@@ -83,7 +83,7 @@ def propuestas_de(usuario: Usuario) -> QuerySet[Problema]:
     return (
         Problema.objects.filter(autor=usuario)
         .select_related("institucion", "fusionado_en")
-        .prefetch_related("adjuntos")
+        .prefetch_related("adjuntos", "partes")
     )
 
 
@@ -130,6 +130,7 @@ def ficha_de_revision() -> QuerySet[Problema]:
     ).prefetch_related(
         "adjuntos",
         "tematicas",
+        "partes",
         Prefetch("fusionados", queryset=Problema.objects.select_related("autor")),
     )
 
@@ -181,10 +182,12 @@ def catalogo(
     resultado = (
         Problema.objects.filter(estado__in=estados)
         .select_related("institucion")
-        .prefetch_related("tematicas")
+        .prefetch_related("tematicas", "partes")
     )
     if nivel:
-        resultado = resultado.filter(nivel=nivel)
+        # Exists y no `partes__nivel`: un join repetiría el problema y chocaría con la relevancia.
+        con_ese_nivel = Parte.objects.filter(problema=OuterRef("pk"), nivel=nivel)
+        resultado = resultado.filter(Exists(con_ese_nivel))
     if institucion:
         resultado = resultado.filter(institucion=institucion)
     if tematica:
@@ -229,6 +232,7 @@ def ficha_publica() -> QuerySet[Problema]:
         .prefetch_related(
             "adjuntos",
             "tematicas",
+            "partes",
             Prefetch("fusionados", queryset=Problema.objects.select_related("autor")),
         )
     )

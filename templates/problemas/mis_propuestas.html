@@ -26,7 +26,7 @@
               <dl class="propuesta__datos">
                 <div><dt>{% include "_icono.html" with nombre="building-2" %}Institución</dt><dd>{{ problema.institucion.nombre }}</dd></div>
                 <div><dt>{% include "_icono.html" with nombre="calendar" %}Enviada el</dt><dd>{{ problema.creado|date:"DATE_FORMAT" }}</dd></div>
-                {% if problema.nivel %}<div><dt>{% include "_icono.html" with nombre="graduation-cap" %}Nivel</dt><dd>{{ problema.get_nivel_display }}</dd></div>{% endif %}
+                {% if problema.niveles %}<div><dt>{% include "_icono.html" with nombre="graduation-cap" %}Nivel</dt><dd>{{ problema.niveles|join:", " }}</dd></div>{% endif %}
               </dl>
               <p class="propuesta__situacion">{{ fila.situacion }}</p>
               {% if fila.estado_principal %}

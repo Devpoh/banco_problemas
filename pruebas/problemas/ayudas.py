@@ -7,7 +7,8 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from banco.cuentas.models import Institucion, Usuario
 from banco.cuentas.roles import Rol
 from banco.problemas.flujo import ESTADOS_CON_MOTIVO, ESTADOS_PUBLICOS, Estado
-from banco.problemas.models import Nivel, Problema, Proyecto, Tematica
+from banco.problemas.formularios_partes import MAX_PARTES, PREFIJO_PARTES
+from banco.problemas.models import Nivel, Parte, Problema, Proyecto, Tematica
 
 CLAVE = "Clave-de-prueba-2026"
 PDF = b"%PDF-1.7\n%contenido"
@@ -72,7 +73,14 @@ def datos_de(**cambios: Any) -> dict[str, Any]:
     return {**datos, **cambios}
 
 
+def crear_parte(problema: Problema, **campos: Any) -> Parte:
+    datos: dict[str, Any] = {"titulo": "Una parte", "nivel": Nivel.MAESTRIA}
+    return Parte.objects.create(problema=problema, **{**datos, **campos})
+
+
 def crear_problema(autor: Usuario, **campos: Any) -> Problema:
+    """`nivel`, si viene, crea una parte con ese nivel: el problema ya no lo guarda."""
+    nivel = campos.pop("nivel", "")
     datos: dict[str, Any] = {
         "titulo": "Detección de años atípicos",
         "descripcion": "Descripción",
@@ -82,7 +90,10 @@ def crear_problema(autor: Usuario, **campos: Any) -> Problema:
         "institucion": crear_institucion(),
         **campos,
     }
-    return Problema.objects.create(autor=autor, **datos)
+    problema = Problema.objects.create(autor=autor, **datos)
+    if nivel:
+        crear_parte(problema, titulo=problema.titulo, nivel=nivel)
+    return problema
 
 
 def crear_tematica(nombre: str = "Señales", slug: str = "senales") -> Tematica:
@@ -103,3 +114,18 @@ def en_estado(autor: Usuario, estado: str, **campos: Any) -> Problema:
     if estado in ESTADOS_PUBLICOS:
         problema.tematicas.add(crear_tematica())
     return problema
+
+
+def datos_partes(*filas: dict[str, Any], iniciales: int = 0, **extra: Any) -> dict[str, Any]:
+    """El POST de un formset de partes: primero las filas ya existentes y luego las nuevas."""
+    datos: dict[str, Any] = {
+        f"{PREFIJO_PARTES}-TOTAL_FORMS": len(filas),
+        f"{PREFIJO_PARTES}-INITIAL_FORMS": iniciales,
+        f"{PREFIJO_PARTES}-MIN_NUM_FORMS": 0,
+        f"{PREFIJO_PARTES}-MAX_NUM_FORMS": MAX_PARTES,
+        **extra,
+    }
+    for numero, fila in enumerate(filas):
+        for nombre, valor in fila.items():
+            datos[f"{PREFIJO_PARTES}-{numero}-{nombre}"] = valor
+    return datos

@@ -70,3 +70,72 @@ def test_cada_problema_con_nivel_queda_con_una_parte_y_su_estado(restaurar_esque
         "resuelta": ("doctorado", "resuelta", "Descripción"),
         "devuelta": ("pregrado", "libre", "Descripción"),
     }
+
+
+QUITAR_NIVEL = [("problemas", "0007_quitar_nivel_del_problema")]
+
+
+def _problema_base(apps, institucion, autor, **campos):  # type: ignore[no-untyped-def]
+    datos = {
+        "descripcion": "Descripción",
+        "justificacion": "Impacto",
+        "palabras_clave": "datos",
+        "entidad_beneficiaria": "UCI",
+        "institucion": institucion,
+        "autor": autor,
+        **campos,
+    }
+    return _crear(apps, "Problema", **datos)
+
+
+def _institucion_y_autor(apps):  # type: ignore[no-untyped-def]
+    institucion = apps.get_model("cuentas", "Institucion").objects.create(
+        nombre="Universidad de Ñames", siglas="UÑ"
+    )
+    autor = apps.get_model("cuentas", "Usuario").objects.create(
+        email="ana@ejemplo.cu", institucion=institucion
+    )
+    return institucion, autor
+
+
+def test_la_0007_quita_el_nivel_del_problema_y_conserva_las_partes(
+    restaurar_esquema: None,
+) -> None:
+    ejecutor = _migrar(DESPUES)
+    apps = ejecutor.loader.project_state(DESPUES).apps
+    institucion, autor = _institucion_y_autor(apps)
+    problema = _problema_base(
+        apps, institucion, autor, titulo="Publicado", estado="disponible", nivel="pregrado"
+    )
+    _crear(apps, "Parte", problema=problema, titulo="Su parte", nivel="pregrado")
+
+    ejecutor.migrate(QUITAR_NIVEL)
+    despues = MigrationExecutor(connection).loader.project_state(QUITAR_NIVEL).apps
+    modelo = despues.get_model("problemas", "Problema")
+
+    assert "nivel" not in {campo.name for campo in modelo._meta.get_fields()}
+    assert [(p.titulo, p.nivel) for p in despues.get_model("problemas", "Parte").objects.all()] == [
+        ("Su parte", "pregrado")
+    ]
+
+
+def test_deshacer_la_0007_devuelve_al_problema_el_nivel_de_su_primera_parte(
+    restaurar_esquema: None,
+) -> None:
+    ejecutor = _migrar(QUITAR_NIVEL)
+    apps = ejecutor.loader.project_state(QUITAR_NIVEL).apps
+    institucion, autor = _institucion_y_autor(apps)
+    # Publicado antes de que existiera `nivel` en el esquema: el reverse no puede dejarlo vacío.
+    publicado = _problema_base(apps, institucion, autor, titulo="Publicado", estado="disponible")
+    _crear(apps, "Parte", problema=publicado, titulo="Primera", nivel="doctorado")
+    _crear(apps, "Parte", problema=publicado, titulo="Segunda", nivel="pregrado")
+    sin_nivel = _problema_base(apps, institucion, autor, titulo="Sin nivel", estado="pendiente")
+    _crear(apps, "Parte", problema=sin_nivel, titulo="Sugerida", nivel="")
+    sin_partes = _problema_base(apps, institucion, autor, titulo="Sin partes", estado="pendiente")
+
+    ejecutor.migrate(DESPUES)
+    antes = MigrationExecutor(connection).loader.project_state(DESPUES).apps
+    niveles = {p.titulo: p.nivel for p in antes.get_model("problemas", "Problema").objects.all()}
+
+    assert niveles == {"Publicado": "doctorado", "Sin nivel": "", "Sin partes": ""}
+    assert sin_partes.pk

@@ -14,7 +14,7 @@
     <header class="panel ficha-publica__cabeza">
       <div class="ficha-publica__etiquetas">
         {% include "problemas/_estado.html" %}
-        <span class="chip">{% include "_icono.html" with nombre="graduation-cap" %}{{ problema.get_nivel_display }}</span>
+        {% for nivel in problema.niveles %}<span class="chip">{% include "_icono.html" with nombre="graduation-cap" %}{{ nivel }}</span>{% endfor %}
       </div>
       <h1 class="ficha-publica__titulo">{{ problema.titulo }}</h1>
       <dl class="ficha-datos">

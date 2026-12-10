@@ -4,6 +4,8 @@ La parte hereda el título, la descripción, el nivel y el estado que tenía el 
 sin nivel (propuestas aún sin clasificar) no tienen parte: la crea quien revisa.
 """
 
+from typing import Any
+
 import django.db.models.deletion
 from django.apps.registry import Apps
 from django.db import migrations, models
@@ -16,7 +18,8 @@ LOTE = 500
 
 
 def copiar_niveles(apps: Apps, schema_editor: BaseDatabaseSchemaEditor) -> None:
-    problema = apps.get_model("problemas", "Problema")
+    # `Any`: el modelo histórico aún tiene `nivel`, que el modelo actual ya no tiene.
+    problema: Any = apps.get_model("problemas", "Problema")
     parte = apps.get_model("problemas", "Parte")
     con_nivel = problema.objects.exclude(nivel="").order_by("pk")
     parte.objects.bulk_create(

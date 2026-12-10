@@ -150,7 +150,6 @@ def datos_revision(**cambios: Any) -> dict[str, Any]:
         "justificacion": "Impacto",
         "palabras_clave": "datos",
         "entidad_beneficiaria": "UCI",
-        "nivel": "maestria",
         "proyecto": "",
         "tematicas": [],
     }
@@ -178,28 +177,10 @@ def test_revision_ignora_estado_y_autor_que_lleguen_del_cliente() -> None:
 
 
 def test_revision_permite_dejar_sin_clasificar() -> None:
-    formulario = RevisionForm(datos_revision(nivel=""), instance=crear_problema(crear_autor()))
+    formulario = RevisionForm(datos_revision(), instance=crear_problema(crear_autor()))
     assert formulario.is_valid(), formulario.errors
     assert list(formulario.cleaned_data["tematicas"]) == []
     assert formulario.cleaned_data["proyecto"] is None
-
-
-def test_revision_ofrece_los_niveles_con_una_opcion_sin_clasificar() -> None:
-    formulario = RevisionForm(instance=crear_problema(crear_autor()))
-    assert list(formulario.fields["nivel"].choices) == [
-        ("", "Sin clasificar"),
-        ("pregrado", "Pregrado"),
-        ("maestria", "Maestría"),
-        ("doctorado", "Doctorado"),
-    ]
-
-
-def test_revision_rechaza_un_nivel_inventado() -> None:
-    formulario = RevisionForm(
-        datos_revision(nivel="inventado"), instance=crear_problema(crear_autor())
-    )
-    assert not formulario.is_valid()
-    assert "nivel" in formulario.errors
 
 
 def test_revision_ofrece_solo_proyectos_de_su_institucion() -> None:

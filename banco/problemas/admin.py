@@ -18,7 +18,6 @@ else:
 CAMPOS_PROBLEMA = (
     "titulo",
     "estado",
-    "nivel",
     "institucion",
     "tematicas",
     "proyecto",
@@ -63,8 +62,8 @@ class ProblemaAdmin(BaseProblemaAdmin):
 
     actions = None
     show_facets = admin.ShowFacets.NEVER
-    list_display = ("titulo", "estado", "nivel", "institucion", "creado")
-    list_filter = ("estado", "nivel", "institucion")
+    list_display = ("titulo", "estado", "institucion", "creado")
+    list_filter = ("estado", "institucion")
     list_select_related = ("institucion",)
     search_fields = ("titulo",)
     search_help_text = "Busca por título."

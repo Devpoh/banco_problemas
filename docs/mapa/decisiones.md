@@ -42,6 +42,8 @@ Una entrada por decisión: **fecha — qué — por qué**.
 - Detalle y puntos provisionales: sección «Fase 5c» del plan maestro.
 
 ## Técnicas
+- 2026-12-10 — Módulo 1 (partes): `Problema.nivel` desaparece (migración 0007; al deshacer, el nivel vuelve desde la primera parte). Publicar exige al menos una parte y todas con nivel, comprobado con lo guardado dentro del bloqueo: si falla, la edición entera se deshace.
+- 2026-12-10 — Provisional, pendiente del dueño: el autor sugiere partes solo al proponer; al corregir no las ve (desde que se revisan son de quien revisa). Máximo 20 partes y 3 filas en blanco por pantalla; una fila sin tocar no es una parte, así que la primera (con el título del problema) solo se crea si quien revisa le pone nivel o la cambia. Una parte con tesis no se borra.
 - 2026-11-22 — Quien propone elige institución y proyecto opcional; nivel y temáticas las pone el revisor al aprobar — flujo.py ya exige ambos para publicar y un autor novato no sabe clasificar.
 - 2026-11-22 — `descargar_adjunto` vive en `vistas_publicas.py` — sirve a autor, revisores y público con una sola regla (`puede_ver`); no hace falta un cuarto archivo de vistas.
 - 2026-11-22 — Un problema sin permiso responde 404 y uno visible pero no corregible, 403 — no se revela qué propuestas existen.

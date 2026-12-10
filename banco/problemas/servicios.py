@@ -15,6 +15,7 @@ from banco.problemas import correos
 from banco.problemas.flujo import Estado, validar_transicion
 from banco.problemas.models import MAX_NOMBRE_ARCHIVO, Adjunto, Evento, Problema
 from banco.problemas.permisos import puede_corregir, puede_recibir
+from banco.problemas.servicios_partes import FilaParte, aplicar
 from banco.problemas.validadores import (
     validar_cambio_institucion,
     validar_cantidad,
@@ -99,12 +100,14 @@ def proponer(
     datos: Mapping[str, Any],
     archivos: Sequence[Archivo],
     url_seguimiento: str,
+    partes: Sequence[FilaParte] = (),
 ) -> Problema:
-    """Crea una propuesta pendiente. Lanza `DatoInvalido` si el proyecto o un adjunto fallan."""
+    """Crea una propuesta pendiente con sus partes sugeridas. `DatoInvalido` si algo falla."""
     campos = _campos_validos(datos)
     _validar_archivos(archivos, existentes=0)
     problema = Problema.objects.create(autor=autor, **campos)
     _guardar_archivos(problema, archivos)
+    aplicar(problema, partes)
     _avisar(problema.pk, url_seguimiento, corregida=False)
     return problema
 

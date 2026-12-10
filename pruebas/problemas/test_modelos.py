@@ -57,7 +57,7 @@ def crear_problema(**campos: Any) -> Problema:
 def test_problema_nuevo_queda_pendiente_sin_clasificar() -> None:
     problema = crear_problema()
     assert problema.estado == Estado.PENDIENTE
-    assert problema.nivel == ""
+    assert not problema.partes.exists()
     assert problema.anonimo is False
     assert problema.fusionado_en is None
     assert str(problema) == "Detección de años atípicos"
@@ -69,9 +69,9 @@ def test_problema_nuevo_queda_pendiente_sin_clasificar() -> None:
         {"estado": "pendiente"},
         {"estado": "devuelta", "motivo": "Falta contexto"},
         {"estado": "rechazada", "motivo": "Fuera de alcance"},
-        {"estado": "disponible", "nivel": Nivel.PREGRADO},
-        {"estado": "en_desarrollo", "nivel": Nivel.MAESTRIA},
-        {"estado": "resuelto", "nivel": Nivel.DOCTORADO},
+        {"estado": "disponible"},
+        {"estado": "en_desarrollo"},
+        {"estado": "resuelto"},
     ],
 )
 def test_estado_con_sus_datos_se_guarda(campos: dict[str, str]) -> None:
@@ -90,12 +90,8 @@ def test_fusionada_con_principal_se_guarda() -> None:
     ("campos", "regla"),
     [
         ({"estado": "inventado"}, "problema_estado_valido"),
-        ({"nivel": "infantil"}, "problema_nivel_valido"),
         ({"estado": "devuelta"}, "problema_devuelto_o_rechazado_con_motivo"),
         ({"estado": "rechazada"}, "problema_devuelto_o_rechazado_con_motivo"),
-        ({"estado": "disponible"}, "problema_publico_con_nivel"),
-        ({"estado": "en_desarrollo"}, "problema_publico_con_nivel"),
-        ({"estado": "resuelto"}, "problema_publico_con_nivel"),
         ({"estado": "fusionada"}, "problema_fusion_coherente"),
     ],
 )
@@ -272,3 +268,14 @@ def test_borrar_un_problema_borra_sus_adjuntos_y_relaciones(tmp_path: Path, sett
     assert not Adjunto.objects.exists()
     assert not ProblemaTematica.objects.exists()
     assert Tematica.objects.filter(pk=tematica.pk).exists()
+
+
+def test_los_niveles_del_problema_son_los_de_sus_partes_sin_repetir_y_en_orden() -> None:
+    problema = crear_problema()
+    for nivel in (Nivel.DOCTORADO, Nivel.PREGRADO, Nivel.DOCTORADO, ""):
+        Parte.objects.create(problema=problema, titulo="Parte", nivel=nivel)
+    assert problema.niveles == ["Pregrado", "Doctorado"]
+
+
+def test_un_problema_sin_partes_no_tiene_niveles() -> None:
+    assert crear_problema().niveles == []

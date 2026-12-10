@@ -18,11 +18,13 @@ from banco.problemas.flujo import (
     ERROR_FUSION_PRINCIPAL,
     ERROR_MOTIVO,
     ERROR_NIVEL,
+    ERROR_PARTES,
     ERROR_TEMATICA,
     Estado,
     TransicionInvalida,
 )
-from banco.problemas.models import Nivel, Problema
+from banco.problemas.models import Nivel, Parte, Problema
+from banco.problemas.servicios_partes import FilaParte
 from banco.problemas.validadores import ERROR_PROYECTO, DatoInvalido
 from pruebas.problemas.ayudas import (
     asignado_en_estado,
@@ -30,6 +32,7 @@ from pruebas.problemas.ayudas import (
     crear_autor,
     crear_institucion,
     crear_investigador,
+    crear_parte,
     crear_proyecto,
     crear_tematica,
 )
@@ -53,11 +56,15 @@ def datos_revision(**cambios: Any) -> dict[str, Any]:
         "justificacion": "Impacto revisado",
         "palabras_clave": "revisión, años",
         "entidad_beneficiaria": "Ministerio",
-        "nivel": Nivel.DOCTORADO.value,
         "proyecto": None,
         "tematicas": [crear_tematica()],
     }
     return {**datos, **cambios}
+
+
+def parte_nueva(**cambios: Any) -> FilaParte:
+    datos: dict[str, Any] = {"titulo": "Una parte", "nivel": Nivel.DOCTORADO.value}
+    return FilaParte(id=None, **{**datos, **cambios})
 
 
 def acciones(problema_id: int, revisor: Usuario) -> list[Callable[[], Any]]:
@@ -121,6 +128,7 @@ def test_editar_guarda_lo_revisable_y_respeta_lo_del_autor() -> None:
         problema.pk,
         investigador(),
         datos_revision(proyecto=proyecto, tematicas=[tematica]),
+        [parte_nueva()],
     )
     problema.refresh_from_db()
     assert problema.titulo == "Título revisado con ñ"
@@ -128,7 +136,7 @@ def test_editar_guarda_lo_revisable_y_respeta_lo_del_autor() -> None:
     assert problema.justificacion == "Impacto revisado"
     assert problema.palabras_clave == "revisión, años"
     assert problema.entidad_beneficiaria == "Ministerio"
-    assert problema.nivel == Nivel.DOCTORADO
+    assert problema.niveles == ["Doctorado"]
     assert problema.proyecto == proyecto
     assert list(problema.tematicas.all()) == [tematica]
     assert problema.autor == autor
@@ -146,9 +154,9 @@ def test_editar_reemplaza_las_tematicas() -> None:
 
 def test_editar_una_pendiente_sin_clasificar_pasa() -> None:
     problema = crear_asignado(crear_autor())
-    revision.editar(problema.pk, investigador(), datos_revision(nivel="", tematicas=[]))
+    revision.editar(problema.pk, investigador(), datos_revision(tematicas=[]))
     problema.refresh_from_db()
-    assert problema.nivel == ""
+    assert not problema.partes.exists()
     assert problema.titulo == "Título revisado con ñ"
 
 
@@ -209,12 +217,12 @@ def test_aprobar_publica_anota_al_responsable_y_avisa(
     assert URL in mail.outbox[0].body
 
 
-def test_aprobar_sin_nivel_falla() -> None:
+def test_aprobar_sin_partes_falla() -> None:
     problema = crear_asignado(crear_autor())
     problema.tematicas.add(crear_tematica())
     with pytest.raises(TransicionInvalida) as error:
         revision.aprobar(problema.pk, investigador(), URL)
-    assert str(error.value) == ERROR_NIVEL
+    assert str(error.value) == ERROR_PARTES
 
 
 def test_aprobar_sin_tematicas_falla_sin_avisar(
@@ -250,10 +258,10 @@ def test_editar_y_aprobar_clasifica_y_publica(
     problema = crear_asignado(autor)
     revisor = investigador()
     with django_capture_on_commit_callbacks(execute=True):
-        revision.editar_y_aprobar(problema.pk, revisor, datos_revision(), URL)
+        revision.editar_y_aprobar(problema.pk, revisor, datos_revision(), URL, [parte_nueva()])
     problema.refresh_from_db()
     assert problema.estado == Estado.DISPONIBLE
-    assert problema.nivel == Nivel.DOCTORADO
+    assert problema.niveles == ["Doctorado"]
     assert problema.tematicas.count() == 1
     assert problema.responsable == revisor
     assert len(mail.outbox) == 1
@@ -273,12 +281,104 @@ def test_editar_y_aprobar_algo_en_desarrollo_falla_y_no_guarda_la_edicion() -> N
 def test_editar_y_aprobar_sin_tematicas_no_guarda_la_edicion() -> None:
     problema = crear_asignado(crear_autor())
     with pytest.raises(TransicionInvalida) as error:
-        revision.editar_y_aprobar(problema.pk, investigador(), datos_revision(tematicas=[]), URL)
+        revision.editar_y_aprobar(
+            problema.pk, investigador(), datos_revision(tematicas=[]), URL, [parte_nueva()]
+        )
     assert str(error.value) == ERROR_TEMATICA
     problema.refresh_from_db()
     assert problema.estado == Estado.PENDIENTE
     assert problema.titulo == "Detección de años atípicos"
-    assert problema.nivel == ""
+    assert not problema.partes.exists()
+
+
+@pytest.mark.parametrize(
+    ("partes", "error"),
+    [([], ERROR_PARTES), ([parte_nueva(nivel="")], ERROR_NIVEL)],
+)
+def test_editar_y_aprobar_con_partes_incompletas_no_guarda_nada(
+    partes: list[FilaParte], error: str
+) -> None:
+    problema = crear_asignado(crear_autor())
+    with pytest.raises(TransicionInvalida) as excepcion:
+        revision.editar_y_aprobar(problema.pk, investigador(), datos_revision(), URL, partes)
+    assert str(excepcion.value) == error
+    problema.refresh_from_db()
+    assert problema.estado == Estado.PENDIENTE
+    assert problema.titulo == "Detección de años atípicos"
+    assert not problema.partes.exists()
+
+
+def test_aprobar_cuenta_las_partes_guardadas_ahora_no_las_precargadas() -> None:
+    problema = crear_asignado(crear_autor())
+    parte = crear_parte(problema, nivel="")
+    # El revisor completa el nivel en la misma petición con la que aprueba.
+    revision.editar_y_aprobar(
+        problema.pk,
+        investigador(),
+        datos_revision(),
+        URL,
+        [FilaParte(id=parte.pk, titulo=parte.titulo, nivel=Nivel.PREGRADO)],
+    )
+    problema.refresh_from_db()
+    assert problema.estado == Estado.DISPONIBLE
+
+
+# --- partes al editar ---
+
+
+def test_editar_corrige_borra_y_anade_partes() -> None:
+    problema = crear_asignado(crear_autor())
+    vieja = crear_parte(problema, titulo="Vieja", nivel=Nivel.PREGRADO)
+    sobrante = crear_parte(problema, titulo="Sobra")
+    revision.editar(
+        problema.pk,
+        investigador(),
+        datos_revision(),
+        [
+            FilaParte(id=vieja.pk, titulo="Corregida", nivel=Nivel.MAESTRIA),
+            FilaParte(id=sobrante.pk, borrar=True),
+            parte_nueva(titulo="Añadida"),
+        ],
+    )
+    assert [(p.titulo, p.nivel) for p in problema.partes.all()] == [
+        ("Corregida", "maestria"),
+        ("Añadida", "doctorado"),
+    ]
+
+
+def test_editar_sin_filas_de_partes_no_toca_las_que_hay() -> None:
+    problema = crear_asignado(crear_autor())
+    crear_parte(problema, titulo="Intacta")
+    revision.editar(problema.pk, investigador(), datos_revision())
+    assert [p.titulo for p in problema.partes.all()] == ["Intacta"]
+
+
+def test_editar_no_borra_una_parte_con_tesis_y_no_guarda_nada() -> None:
+    problema = asignado_en_estado(crear_autor(), "en_desarrollo")
+    parte = problema.partes.get()
+    Parte.objects.filter(pk=parte.pk).update(estado="en_desarrollo")
+    with pytest.raises(TransicionInvalida):
+        revision.editar(
+            problema.pk,
+            investigador(),
+            datos_revision(),
+            [FilaParte(id=parte.pk, borrar=True)],
+        )
+    problema.refresh_from_db()
+    assert problema.titulo == "Detección de años atípicos"
+    assert problema.partes.count() == 1
+
+
+@pytest.mark.parametrize("estado", PUBLICOS)
+def test_lo_publicado_no_se_queda_sin_partes_y_conserva_las_que_tenia(estado: str) -> None:
+    problema = asignado_en_estado(crear_autor(), estado)
+    parte = problema.partes.get()
+    with pytest.raises(TransicionInvalida) as error:
+        revision.editar(
+            problema.pk, investigador(), datos_revision(), [FilaParte(id=parte.pk, borrar=True)]
+        )
+    assert str(error.value) == ERROR_PARTES
+    assert problema.partes.count() == 1
 
 
 # --- devolver y rechazar ---

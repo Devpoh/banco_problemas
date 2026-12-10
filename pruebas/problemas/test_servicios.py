@@ -15,8 +15,9 @@ from banco.cuentas.models import Usuario
 from banco.cuentas.roles import Rol
 from banco.problemas import correos
 from banco.problemas.flujo import Estado, TransicionInvalida
-from banco.problemas.models import Adjunto, Problema
+from banco.problemas.models import Adjunto, Parte, Problema
 from banco.problemas.servicios import corregir, correo_verificado, proponer
+from banco.problemas.servicios_partes import FilaParte
 from banco.problemas.validadores import (
     ERROR_CANTIDAD,
     ERROR_CONTENIDO,
@@ -95,7 +96,7 @@ def test_proponer_crea_una_propuesta_pendiente_del_autor(media_temporal: Path) -
     problema.refresh_from_db()
     assert problema.autor == autor
     assert problema.estado == Estado.PENDIENTE
-    assert problema.nivel == ""
+    assert not problema.partes.exists()
     assert problema.motivo == ""
     assert problema.anonimo is True
     assert problema.titulo == "Detección de años atípicos"
@@ -166,7 +167,7 @@ def test_proponer_ignora_campos_que_no_son_de_la_propuesta() -> None:
     )
     assert problema.estado == Estado.PENDIENTE
     assert problema.autor.email == "ana@ejemplo.cu"
-    assert problema.nivel == ""
+    assert not problema.partes.exists()
 
 
 def test_proponer_avisa_solo_al_autor_al_confirmar(
@@ -297,7 +298,7 @@ def test_un_investigador_de_la_institucion_no_corrige_por_el_autor() -> None:
 def test_solo_se_corrige_una_propuesta_devuelta(estado: Estado) -> None:
     autor = crear_autor()
     problema = devuelta_de(autor)
-    Problema.objects.filter(pk=problema.pk).update(estado=estado, nivel="pregrado", motivo="Motivo")
+    Problema.objects.filter(pk=problema.pk).update(estado=estado, motivo="Motivo")
     with pytest.raises(PermissionDenied):
         corregir(problema.pk, autor, datos_de(), [], [], URL)
 
@@ -412,3 +413,32 @@ def test_el_correo_verificado_de_otro_usuario_no_cuenta() -> None:
     autor = crear_autor()
     registrar_correo(crear_autor("otro@ejemplo.cu"), verificado=True, correo=autor.email)
     assert correo_verificado(autor) is False
+
+
+def test_proponer_guarda_las_partes_sugeridas_libres_y_sin_clasificar() -> None:
+    problema = proponer(
+        crear_autor(),
+        datos_de(),
+        [],
+        URL,
+        [
+            FilaParte(id=None, titulo="Datos", descripcion="Recolectarlos"),
+            FilaParte(id=None, titulo="Modelo", nivel="maestria"),
+        ],
+    )
+    assert [(p.titulo, p.nivel, p.estado) for p in problema.partes.all()] == [
+        ("Datos", "", "libre"),
+        ("Modelo", "maestria", "libre"),
+    ]
+
+
+def test_proponer_sin_partes_no_crea_ninguna() -> None:
+    assert not proponer(crear_autor(), datos_de(), [], URL).partes.exists()
+
+
+def test_si_un_adjunto_falla_no_quedan_partes_a_medias() -> None:
+    with pytest.raises(DatoInvalido):
+        proponer(
+            crear_autor(), datos_de(), [pdf(contenido=b"")], URL, [FilaParte(id=None, titulo="X")]
+        )
+    assert not Parte.objects.exists()

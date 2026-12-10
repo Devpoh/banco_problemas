@@ -32,6 +32,7 @@ from banco.problemas.formularios import (
     RechazoForm,
     RevisionForm,
 )
+from banco.problemas.formularios_partes import filas_de, formulario_de_partes
 from banco.problemas.models import Evento, Problema
 from banco.problemas.permisos import (
     puede_asignar,
@@ -100,12 +101,18 @@ def _reparto(problema: Problema, asignar: AsignarForm | None) -> dict[str, Any]:
     return {"reparte": True, "asignar": asignar, "historial": historial}
 
 
+def _formulario_de_partes(problema: Problema, datos: Any = None) -> Any:
+    """Sin partes todavía, la primera sale con el título del problema."""
+    return formulario_de_partes(problema, datos, sugerir_titulo=not problema.partes.all())
+
+
 def _pantalla(
     request: HttpRequest,
     problema: Problema,
     *,
     asignar: AsignarForm | None = None,
     edicion: RevisionForm | None = None,
+    partes: Any = None,
     devolver: MotivoForm | None = None,
     rechazar: RechazoForm | None = None,
     fusion: FusionForm | None = None,
@@ -115,9 +122,12 @@ def _pantalla(
     if edicion is None and problema.estado in ESTADOS_ABIERTOS:
         # Una copia: un envío inválido no debe cambiar la ficha que se muestra.
         edicion = RevisionForm(instance=copy(problema))
+    if partes is None and edicion is not None:
+        partes = _formulario_de_partes(problema)
     contexto: dict[str, Any] = {
         "problema": problema,
         "edicion": edicion,
+        "partes": partes,
         "pendiente": pendiente,
         "esperando_autor": problema.estado == Estado.DEVUELTA,
         "seguimiento": [
@@ -222,20 +232,23 @@ def revisar_propuesta(request: HttpRequest, pk: int) -> HttpResponse:
     if request.method != "POST":
         return _pantalla(request, problema)
     formulario = RevisionForm(request.POST, instance=copy(problema))
-    if not formulario.is_valid():
-        return _pantalla(request, problema, edicion=formulario)
+    partes = _formulario_de_partes(problema, request.POST)
+    # Se validan los dos: así un error en uno no oculta los del otro.
+    if not all([formulario.is_valid(), partes.is_valid()]):
+        return _pantalla(request, problema, edicion=formulario, partes=partes)
     aprobar = CAMPO_APROBAR in request.POST
+    filas = filas_de(partes)
     try:
         if aprobar:
             servicios_revision.editar_y_aprobar(
-                problema.pk, usuario, formulario.cleaned_data, _url_seguimiento(request)
+                problema.pk, usuario, formulario.cleaned_data, _url_seguimiento(request), filas
             )
         else:
-            servicios_revision.editar(problema.pk, usuario, formulario.cleaned_data)
+            servicios_revision.editar(problema.pk, usuario, formulario.cleaned_data, filas)
     except (TransicionInvalida, DatoInvalido) as error:
         # Se queda en la ficha para no perder lo escrito.
         formulario.add_error(None, str(error))
-        return _pantalla(request, problema, edicion=formulario)
+        return _pantalla(request, problema, edicion=formulario, partes=partes)
     if aprobar:
         messages.success(request, MENSAJE_APROBADA)
         return redirect("cola_revision")

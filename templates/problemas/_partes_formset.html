@@ -1,0 +1,23 @@
+{# Las filas de partes: quien propone las sugiere y quien revisa las fija. Va dentro de un <form>. #}
+{{ partes.management_form }}
+{{ partes.non_form_errors }}
+<ul class="partes">
+  {% for parte in partes.forms %}
+    <li class="parte{% if parte.instance.pk %} parte--existente{% endif %}">
+      {% for oculto in parte.hidden_fields %}{{ oculto }}{% endfor %}
+      {{ parte.non_field_errors }}
+      <div class="campo">{{ parte.titulo.as_field_group }}</div>
+      <div class="campo">{{ parte.descripcion.as_field_group }}</div>
+      <div class="campo">{{ parte.nivel.as_field_group }}</div>
+      {% if parte.instance.pk %}
+        {% if parte.instance.estado != "libre" %}
+          <p class="parte__aviso">Esta parte está {{ parte.instance.get_estado_display|lower }}: no se puede borrar.</p>
+        {% endif %}
+        <div class="campo campo--casilla">
+          {{ parte.DELETE }}
+          <label for="{{ parte.DELETE.id_for_label }}">Borrar esta parte</label>
+        </div>
+      {% endif %}
+    </li>
+  {% endfor %}
+</ul>

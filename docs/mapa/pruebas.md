@@ -29,6 +29,9 @@
 - `pruebas/problemas/test_servicios.py` — proponer y corregir: lo guardado, lo rechazado sin rastro y los avisos [correos]
 - `pruebas/problemas/test_servicios_revision.py` — editar, aprobar, devolver, rechazar, fusionar y seguimiento: permisos, rastro y avisos [revisión]
 - `pruebas/problemas/test_correos.py` — texto y destinatarios de cada aviso, privacidad entre autores fusionados y fallos de envío [email]
+- `pruebas/problemas/test_servicios_partes.py` — crear, corregir y borrar partes; una con tesis no se borra y una ajena no se toca [partes]
+- `pruebas/problemas/test_formularios_partes.py` — filas del formset de partes: vacías, sugeridas, borradas y el máximo [partes, forms]
+- `pruebas/problemas/test_migracion_partes.py` — migraciones 0006 y 0007 con datos, también al deshacer [migración]
 - `pruebas/problemas/test_modelos.py` — reglas de la base, borrados protegidos y rutas de adjuntos
 - `pruebas/problemas/test_admin.py` — matriz rol × URL del panel de problemas [permisos]
 - `pruebas/test_panel.py` — portada, menú de cuenta y guía del panel [interfaz, admin]

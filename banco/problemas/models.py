@@ -12,7 +12,6 @@ from django.utils import timezone
 from banco.cuentas.models import Institucion
 from banco.problemas.flujo import (
     ESTADOS_CON_MOTIVO,
-    ESTADOS_PUBLICOS,
     ETIQUETAS_ESTADO,
     ETIQUETAS_ESTADO_PARTE,
     Estado,
@@ -29,7 +28,6 @@ MAX_NOMBRE_ARCHIVO = 255
 CARPETA_ADJUNTOS = "adjuntos"
 
 # Ordenados: un conjunto cambia de orden entre ejecuciones y generaría migraciones falsas.
-_VALORES_PUBLICOS = sorted(estado.value for estado in ESTADOS_PUBLICOS)
 _VALORES_CON_MOTIVO = sorted(estado.value for estado in ESTADOS_CON_MOTIVO)
 
 
@@ -80,8 +78,6 @@ class Problema(models.Model):
     justificacion = models.TextField("justificación e impacto")
     palabras_clave = models.CharField(max_length=MAX_PALABRAS_CLAVE)
     entidad_beneficiaria = models.CharField(max_length=MAX_ENTIDAD)
-    # Vacío mientras se propone: se exige al publicar.
-    nivel = models.CharField(max_length=MAX_NIVEL, choices=Nivel.choices, blank=True)
     institucion = models.ForeignKey(
         Institucion, on_delete=models.PROTECT, related_name="problemas", verbose_name="institución"
     )
@@ -148,15 +144,8 @@ class Problema(models.Model):
                 condition=Q(estado__in=list(ETIQUETAS_ESTADO)), name="problema_estado_valido"
             ),
             models.CheckConstraint(
-                condition=Q(nivel="") | Q(nivel__in=Nivel.values), name="problema_nivel_valido"
-            ),
-            models.CheckConstraint(
                 condition=~Q(estado__in=_VALORES_CON_MOTIVO, motivo=""),
                 name="problema_devuelto_o_rechazado_con_motivo",
-            ),
-            models.CheckConstraint(
-                condition=~Q(estado__in=_VALORES_PUBLICOS, nivel=""),
-                name="problema_publico_con_nivel",
             ),
             models.CheckConstraint(
                 condition=Q(estado=Estado.FUSIONADA.value, fusionado_en__isnull=False)
@@ -170,6 +159,12 @@ class Problema(models.Model):
 
     def __str__(self) -> str:
         return self.titulo
+
+    @property
+    def niveles(self) -> list[str]:
+        """Los niveles de sus partes, sin repetir y en orden; usa lo ya cargado con prefetch."""
+        presentes = {parte.nivel for parte in self.partes.all()}
+        return [etiqueta for valor, etiqueta in Nivel.choices if valor in presentes]
 
 
 class Parte(models.Model):

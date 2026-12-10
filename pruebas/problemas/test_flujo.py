@@ -8,11 +8,13 @@ import pytest
 
 from banco.problemas.flujo import (
     ERROR_APROBAR,
+    ERROR_BORRAR_PARTE,
     ERROR_FUSION_INSTITUCION,
     ERROR_FUSION_MISMA,
     ERROR_FUSION_PRINCIPAL,
     ERROR_MOTIVO,
     ERROR_NIVEL,
+    ERROR_PARTES,
     ERROR_TEMATICA,
     ESTADOS_ABIERTOS,
     ESTADOS_PUBLICOS,
@@ -27,6 +29,7 @@ from banco.problemas.flujo import (
     puede_transitar,
     validar_aprobacion,
     validar_asignacion,
+    validar_borrado_parte,
     validar_clasificacion,
     validar_edicion,
     validar_fusion,
@@ -55,7 +58,7 @@ PERMITIDAS = {
 }
 DATOS_COMPLETOS: dict[str, Any] = {
     "motivo": "Falta contexto",
-    "nivel": "maestria",
+    "niveles": ["maestria"],
     "num_tematicas": 1,
 }
 
@@ -125,20 +128,40 @@ def test_corregir_una_devuelta_no_exige_datos() -> None:
     validar_transicion("devuelta", "pendiente")
 
 
-def test_aprobar_sin_nivel_falla() -> None:
+def test_aprobar_sin_partes_falla() -> None:
     with pytest.raises(TransicionInvalida) as error:
-        validar_transicion("pendiente", "disponible", nivel="", num_tematicas=1)
+        validar_transicion("pendiente", "disponible", niveles=[], num_tematicas=1)
+    assert str(error.value) == ERROR_PARTES
+
+
+def test_aprobar_con_una_parte_sin_nivel_falla() -> None:
+    with pytest.raises(TransicionInvalida) as error:
+        validar_transicion("pendiente", "disponible", niveles=[""], num_tematicas=1)
     assert str(error.value) == ERROR_NIVEL
+
+
+def test_aprobar_con_una_parte_sin_nivel_entre_varias_falla() -> None:
+    with pytest.raises(TransicionInvalida) as error:
+        validar_transicion(
+            "pendiente", "disponible", niveles=["pregrado", "", "doctorado"], num_tematicas=1
+        )
+    assert str(error.value) == ERROR_NIVEL
+
+
+def test_aprobar_con_partes_de_varios_niveles_pasa() -> None:
+    validar_transicion(
+        "pendiente", "disponible", niveles=["pregrado", "doctorado"], num_tematicas=1
+    )
 
 
 def test_aprobar_sin_tematicas_falla() -> None:
     with pytest.raises(TransicionInvalida) as error:
-        validar_transicion("pendiente", "disponible", nivel="doctorado", num_tematicas=0)
+        validar_transicion("pendiente", "disponible", niveles=["doctorado"], num_tematicas=0)
     assert str(error.value) == ERROR_TEMATICA
 
 
 def test_aprobar_con_una_tematica_justa_pasa() -> None:
-    validar_transicion("pendiente", "disponible", nivel="pregrado", num_tematicas=1)
+    validar_transicion("pendiente", "disponible", niveles=["pregrado"], num_tematicas=1)
 
 
 @pytest.mark.parametrize(
@@ -146,11 +169,11 @@ def test_aprobar_con_una_tematica_justa_pasa() -> None:
     [("disponible", "en_desarrollo"), ("en_desarrollo", "resuelto"), ("resuelto", "en_desarrollo")],
 )
 def test_todo_paso_a_publico_exige_clasificacion(origen: str, destino: str) -> None:
-    with pytest.raises(TransicionInvalida) as sin_nivel:
+    with pytest.raises(TransicionInvalida) as sin_partes:
         validar_transicion(origen, destino, num_tematicas=1)
-    assert str(sin_nivel.value) == ERROR_NIVEL
+    assert str(sin_partes.value) == ERROR_PARTES
     with pytest.raises(TransicionInvalida) as sin_tematica:
-        validar_transicion(origen, destino, nivel="maestria")
+        validar_transicion(origen, destino, niveles=["maestria"])
     assert str(sin_tematica.value) == ERROR_TEMATICA
 
 
@@ -164,61 +187,89 @@ def test_los_estados_abiertos_son_pendiente_y_los_publicos() -> None:
 
 
 def test_clasificacion_con_nivel_y_una_tematica_pasa() -> None:
-    validar_clasificacion("pregrado", 1)
+    validar_clasificacion(["pregrado"], 1)
 
 
-def test_clasificacion_sin_nivel_falla() -> None:
+def test_clasificacion_sin_partes_falla() -> None:
     with pytest.raises(TransicionInvalida) as error:
-        validar_clasificacion("", 1)
+        validar_clasificacion([], 1)
+    assert str(error.value) == ERROR_PARTES
+
+
+def test_clasificacion_con_una_parte_sin_nivel_falla() -> None:
+    with pytest.raises(TransicionInvalida) as error:
+        validar_clasificacion([""], 1)
     assert str(error.value) == ERROR_NIVEL
+
+
+def test_clasificacion_con_un_nivel_vacio_entre_varios_falla() -> None:
+    with pytest.raises(TransicionInvalida) as error:
+        validar_clasificacion(["pregrado", ""], 1)
+    assert str(error.value) == ERROR_NIVEL
+
+
+def test_sin_partes_se_avisa_antes_que_de_la_tematica() -> None:
+    with pytest.raises(TransicionInvalida) as error:
+        validar_clasificacion([], 0)
+    assert str(error.value) == ERROR_PARTES
 
 
 def test_clasificacion_sin_tematicas_falla() -> None:
     with pytest.raises(TransicionInvalida) as error:
-        validar_clasificacion("pregrado", 0)
+        validar_clasificacion(["pregrado"], 0)
     assert str(error.value) == ERROR_TEMATICA
 
 
 def test_aprobar_una_pendiente_clasificada_pasa() -> None:
-    validar_aprobacion("pendiente", "maestria", 1)
+    validar_aprobacion("pendiente", ["maestria"], 1)
 
 
 @pytest.mark.parametrize("estado", [e for e in TODOS if e != "pendiente"])
 def test_solo_se_aprueba_lo_pendiente(estado: str) -> None:
     with pytest.raises(TransicionInvalida) as error:
-        validar_aprobacion(estado, "maestria", 1)
+        validar_aprobacion(estado, ["maestria"], 1)
     assert str(error.value) == ERROR_APROBAR
 
 
-def test_aprobar_una_pendiente_exige_nivel_y_tematica() -> None:
+def test_aprobar_una_pendiente_exige_partes_con_nivel_y_tematica() -> None:
+    with pytest.raises(TransicionInvalida) as sin_partes:
+        validar_aprobacion("pendiente", [], 1)
+    assert str(sin_partes.value) == ERROR_PARTES
     with pytest.raises(TransicionInvalida) as sin_nivel:
-        validar_aprobacion("pendiente", "", 1)
+        validar_aprobacion("pendiente", [""], 1)
     assert str(sin_nivel.value) == ERROR_NIVEL
     with pytest.raises(TransicionInvalida) as sin_tematica:
-        validar_aprobacion("pendiente", "maestria", 0)
+        validar_aprobacion("pendiente", ["maestria"], 0)
     assert str(sin_tematica.value) == ERROR_TEMATICA
 
 
 def test_editar_una_pendiente_no_exige_clasificacion() -> None:
-    validar_edicion("pendiente", "", 0)
+    validar_edicion("pendiente", [], 0)
 
 
 @pytest.mark.parametrize("estado", ["disponible", "en_desarrollo", "resuelto"])
 def test_editar_lo_publicado_con_clasificacion_pasa(estado: str) -> None:
-    validar_edicion(estado, "maestria", 1)
+    validar_edicion(estado, ["maestria"], 1)
 
 
 @pytest.mark.parametrize("estado", ["disponible", "en_desarrollo", "resuelto"])
 def test_editar_lo_publicado_sin_nivel_falla(estado: str) -> None:
     with pytest.raises(TransicionInvalida) as error:
-        validar_edicion(estado, "", 1)
+        validar_edicion(estado, [""], 1)
     assert str(error.value) == ERROR_NIVEL
+
+
+@pytest.mark.parametrize("estado", ["disponible", "en_desarrollo", "resuelto"])
+def test_editar_lo_publicado_sin_partes_falla(estado: str) -> None:
+    with pytest.raises(TransicionInvalida) as error:
+        validar_edicion(estado, [], 1)
+    assert str(error.value) == ERROR_PARTES
 
 
 @pytest.mark.parametrize("estado", ["disponible", "en_desarrollo", "resuelto"])
 def test_editar_lo_publicado_sin_tematicas_falla(estado: str) -> None:
     with pytest.raises(TransicionInvalida) as error:
-        validar_edicion(estado, "maestria", 0)
+        validar_edicion(estado, ["maestria"], 0)
     assert str(error.value) == ERROR_TEMATICA
 
 
@@ -316,3 +367,16 @@ def test_solo_una_pendiente_se_atrasa(estado: str) -> None:
 def test_cada_estado_de_una_parte_tiene_su_etiqueta() -> None:
     assert set(ETIQUETAS_ESTADO_PARTE) == {"libre", "en_desarrollo", "resuelta"}
     assert {estado.value for estado in EstadoParte} == set(ETIQUETAS_ESTADO_PARTE)
+
+
+def test_una_parte_libre_se_puede_borrar() -> None:
+    validar_borrado_parte("Primera", "libre")
+
+
+@pytest.mark.parametrize(
+    ("estado", "etiqueta"), [("en_desarrollo", "en desarrollo"), ("resuelta", "resuelta")]
+)
+def test_una_parte_con_tesis_no_se_borra(estado: str, etiqueta: str) -> None:
+    with pytest.raises(TransicionInvalida) as error:
+        validar_borrado_parte("Primera", estado)
+    assert str(error.value) == ERROR_BORRAR_PARTE.format(titulo="Primera", estado=etiqueta)

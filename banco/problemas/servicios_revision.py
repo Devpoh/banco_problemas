@@ -1,6 +1,6 @@
 """Decisiones de quien revisa. Cada una bloquea la fila y vuelve a comprobar el permiso."""
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from functools import partial
 from typing import Any
 
@@ -22,6 +22,8 @@ from banco.problemas.flujo import (
 from banco.problemas.models import Evento, Problema
 from banco.problemas.permisos import puede_fusionar_en, puede_revisar
 from banco.problemas.servicios import registrar
+from banco.problemas.servicios_partes import FilaParte, niveles_de
+from banco.problemas.servicios_partes import aplicar as aplicar_partes
 from banco.problemas.validadores import validar_proyecto
 
 # La institución y el anonimato no están: los decide el autor, que puede cambiarlos al corregir.
@@ -31,7 +33,6 @@ CAMPOS_REVISION = (
     "justificacion",
     "palabras_clave",
     "entidad_beneficiaria",
-    "nivel",
     "proyecto",
 )
 ERROR_SEGUIMIENTO = "Un problema «{origen}» no admite ese cambio de seguimiento."
@@ -54,19 +55,23 @@ def _avisar(problema: Problema, url_seguimiento: str) -> None:
     transaction.on_commit(partial(correos.avisar_decision, problema.pk, url_seguimiento))
 
 
-def _aplicar_edicion(problema: Problema, datos: Mapping[str, Any]) -> None:
+def _aplicar_edicion(
+    problema: Problema, datos: Mapping[str, Any], partes: Sequence[FilaParte]
+) -> None:
     tematicas = list(datos["tematicas"])
-    validar_edicion(problema.estado, datos["nivel"], len(tematicas))
     proyecto = datos["proyecto"]
     validar_proyecto(problema.institucion_id, proyecto.institucion_id if proyecto else None)
     for nombre in CAMPOS_REVISION:
         setattr(problema, nombre, datos[nombre])
     problema.save()
     problema.tematicas.set(tematicas)
+    aplicar_partes(problema, partes)
+    # Con las partes ya aplicadas; si falla, la transacción deshace también la edición.
+    validar_edicion(problema.estado, niveles_de(problema), len(tematicas))
 
 
 def _publicar(problema: Problema, revisor: Usuario, url_seguimiento: str) -> None:
-    validar_aprobacion(problema.estado, problema.nivel, problema.tematicas.count())
+    validar_aprobacion(problema.estado, niveles_de(problema), problema.tematicas.count())
     problema.estado = Estado.DISPONIBLE.value
     problema.responsable = revisor
     problema.save()
@@ -75,9 +80,14 @@ def _publicar(problema: Problema, revisor: Usuario, url_seguimiento: str) -> Non
 
 
 @transaction.atomic
-def editar(problema_id: int, revisor: Usuario, datos: Mapping[str, Any]) -> Problema:
+def editar(
+    problema_id: int,
+    revisor: Usuario,
+    datos: Mapping[str, Any],
+    partes: Sequence[FilaParte] = (),
+) -> Problema:
     problema = _bloquear(problema_id, revisor)
-    _aplicar_edicion(problema, datos)
+    _aplicar_edicion(problema, datos, partes)
     return problema
 
 
@@ -90,11 +100,15 @@ def aprobar(problema_id: int, revisor: Usuario, url_seguimiento: str) -> Problem
 
 @transaction.atomic
 def editar_y_aprobar(
-    problema_id: int, revisor: Usuario, datos: Mapping[str, Any], url_seguimiento: str
+    problema_id: int,
+    revisor: Usuario,
+    datos: Mapping[str, Any],
+    url_seguimiento: str,
+    partes: Sequence[FilaParte] = (),
 ) -> Problema:
     """Todo o nada: si no se puede publicar, la edición tampoco queda guardada."""
     problema = _bloquear(problema_id, revisor)
-    _aplicar_edicion(problema, datos)
+    _aplicar_edicion(problema, datos, partes)
     _publicar(problema, revisor, url_seguimiento)
     return problema
 
@@ -166,7 +180,7 @@ def cambiar_seguimiento(
     validar_transicion(
         problema.estado,
         destino,
-        nivel=problema.nivel,
+        niveles=niveles_de(problema),
         num_tematicas=problema.tematicas.count(),
     )
     problema.estado = destino

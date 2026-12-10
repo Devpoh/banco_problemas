@@ -17,6 +17,7 @@ from pruebas.problemas.ayudas import (
     PDF,
     crear_autor,
     crear_institucion,
+    crear_parte,
     crear_problema,
     en_estado,
     pdf,
@@ -444,3 +445,14 @@ def test_la_portada_y_la_cabecera_llevan_al_catalogo() -> None:
     contenido = Client().get("/").content.decode()
     assert contenido.count(reverse("catalogo")) >= 4
     assert "?nivel=doctorado" in contenido
+
+
+def test_el_catalogo_muestra_cada_nivel_de_las_partes_una_sola_vez() -> None:
+    problema = en_estado(crear_autor(), "disponible", titulo="Con dos niveles", nivel="pregrado")
+    crear_parte(problema, titulo="Otra", nivel="doctorado")
+    crear_parte(problema, titulo="Y otra", nivel="doctorado")
+    contenido = pagina(Client(), "catalogo").content.decode()
+    cabeza = contenido.split('class="tarjeta__cabeza"')[1].split("tarjeta__titulo")[0]
+    assert cabeza.count("Pregrado</span>") == 1
+    assert cabeza.count("Doctorado</span>") == 1
+    assert "Maestría" not in cabeza

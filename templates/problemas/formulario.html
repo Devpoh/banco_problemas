@@ -39,6 +39,14 @@
           <div class="campo">{{ formulario.proyecto.as_field_group }}</div>
         </fieldset>
 
+        {% if partes %}
+          <fieldset>
+            <legend>{% include "_icono.html" with nombre="layout-list" %}Partes (opcional)</legend>
+            <p class="helptext">Si el problema se puede dividir en varios trozos, cada uno resuelto con una tesis, sugiérelos aquí. El investigador los revisará.</p>
+            {% include "problemas/_partes_formset.html" %}
+          </fieldset>
+        {% endif %}
+
         <fieldset>
           <legend>{% include "_icono.html" with nombre="paperclip" %}Adjuntos</legend>
           {% if corrigiendo and problema.adjuntos.all %}

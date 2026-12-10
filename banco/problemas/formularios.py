@@ -141,9 +141,7 @@ class RevisionForm(forms.ModelForm):  # type: ignore[type-arg]
         labels = {
             "palabras_clave": "Palabras clave",
             "entidad_beneficiaria": "Entidad beneficiaria",
-            "nivel": "Nivel",
         }
-        help_texts = {"nivel": "Obligatorio para publicar."}
         widgets = {
             "descripcion": forms.Textarea(attrs={"rows": ALTO_DESCRIPCION}),
             "justificacion": forms.Textarea(attrs={"rows": ALTO_JUSTIFICACION}),
@@ -151,10 +149,6 @@ class RevisionForm(forms.ModelForm):  # type: ignore[type-arg]
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
-        self.fields["nivel"].choices = [  # type: ignore[attr-defined]
-            ("", "Sin clasificar"),
-            *Nivel.choices,
-        ]
         # Solo proyectos de su institución: otro id no es una opción válida.
         self.fields["proyecto"].queryset = Proyecto.objects.filter(  # type: ignore[attr-defined]
             institucion_id=self.instance.institucion_id

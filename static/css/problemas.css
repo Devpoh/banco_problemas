@@ -67,3 +67,9 @@
   .trabajo__rejilla { grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr); }
   .lateral { position: sticky; top: calc(var(--alto-cabecera) + var(--espacio-3)); }
 }
+
+/* Partes del problema: una tarjeta por parte dentro del formulario */
+.partes { display: grid; gap: var(--espacio-3); margin: 0; padding: 0; list-style: none; }
+.parte { padding: var(--espacio-3); border: var(--linea); border-radius: var(--radio); background: var(--azul-niebla); }
+.parte .campo:last-child { margin-bottom: 0; }
+.parte__aviso { margin: 0 0 var(--espacio-2); color: var(--tinta-suave); font-size: var(--texto-sm); }

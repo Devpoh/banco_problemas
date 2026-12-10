@@ -71,7 +71,7 @@
           <li class="tarjeta tarjeta--{{ problema.estado }}">
             <div class="tarjeta__cabeza">
               {% include "problemas/_estado.html" %}
-              <span class="chip">{% include "_icono.html" with nombre="graduation-cap" %}{{ problema.get_nivel_display }}</span>
+              {% for nivel in problema.niveles %}<span class="chip">{% include "_icono.html" with nombre="graduation-cap" %}{{ nivel }}</span>{% endfor %}
             </div>
             <h2 class="tarjeta__titulo"><a class="tarjeta__enlace" href="{% url 'detalle' problema.pk %}">{{ problema.titulo }}</a></h2>
             <p class="tarjeta__extracto">{{ problema.descripcion|truncatechars:220 }}</p>

@@ -11,6 +11,7 @@ from django.http import Http404
 from banco.problemas import servicios, servicios_revision
 from banco.problemas.flujo import Estado, TransicionInvalida
 from banco.problemas.models import Evento, Problema
+from banco.problemas.servicios_partes import FilaParte
 from banco.problemas.servicios_reparto import ERROR_DESTINATARIO, ERROR_PROPIA, asignar
 from banco.problemas.validadores import DatoInvalido
 from pruebas.problemas.ayudas import (
@@ -155,7 +156,7 @@ def test_si_la_tiene_un_admin_cambiar_de_institucion_no_la_quita() -> None:
 
 
 def datos_revision() -> dict[str, Any]:
-    return {**datos_de(), "nivel": "maestria", "tematicas": [crear_tematica()]}
+    return {**datos_de(), "tematicas": [crear_tematica()]}
 
 
 @pytest.mark.parametrize(
@@ -164,7 +165,9 @@ def datos_revision() -> dict[str, Any]:
         (lambda p, r: servicios_revision.devolver(p.pk, r, "Falta", URL), Evento.Tipo.DEVUELTA),
         (lambda p, r: servicios_revision.rechazar(p.pk, r, "Falta", URL), Evento.Tipo.RECHAZADA),
         (
-            lambda p, r: servicios_revision.editar_y_aprobar(p.pk, r, datos_revision(), URL),
+            lambda p, r: servicios_revision.editar_y_aprobar(
+                p.pk, r, datos_revision(), URL, [FilaParte(id=None, titulo="P", nivel="maestria")]
+            ),
             Evento.Tipo.APROBADA,
         ),
     ],
