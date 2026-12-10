@@ -8,6 +8,7 @@ modelo: la Fase 5c va con Sonnet 5.5 · high y advisor Opus 5.5, elegido por el 
 siguiente: el dueño autorizó (2026-12-09) que Claude integre en `main` los PR con todo en verde, y `main` ya bloquea force-push y borrado. Segunda entrega en la rama `fase-05c-reparto-partes`: partes, tesis con tutor, constancia de la solución, primera parte rellenada y estado automático. Commits como Devpoh sin línea de Claude e hito de GitHub por módulo. Antes de producción, hacer el recorrido real de las Fases 1, 3, 4, 5 y 5b, incluido htmx. Subagentes PROHIBIDOS: la revisión se hace leyendo el diff en la sesión principal
 
 ## Pendiente del dueño
+- Confirmar tres decisiones del módulo 4: un investigador no asignado no adjunta a lo publicado de su institución (la incidencia #14 lo pedía); el límite de 3 es común, así que si quien revisa llena los tres huecos y la devuelve, el autor no puede subir nada hasta que quien revisa quite algo; y los documentos se guardan con «Guardar cambios», sin botón propio.
 - Confirmar tres decisiones del módulo 3 (paso B2): una constancia guardada no se corrige desde la pantalla, en las partes heredadas no se registra quién hizo la tesis y la pantalla de solicitudes pasó a llamarse «Partes y tesis».
 - Al recorrerlo: la ficha pública aún dice «Tesis sin registrar» en una heredada con constancia y no muestra año ni referencia (es del módulo 5, #15). Para la próxima vez que se toque `test_flujo.py` (517 líneas): dividirlo antes de añadir más.
 - Servidor de producción (antes de la Fase 6).
