@@ -80,15 +80,19 @@ Para iniciar sesión, pulsa "Entrar" en la parte superior. Para salir, "Cerrar s
   - Como miembro (miembro@example.com): pulsa "Proponer un problema" y envía
     uno nuevo. En "Mis propuestas" verás tus propuestas con su estado. Tienes
     una devuelta, con el comentario del investigador, lista para corregir.
-  - Como investigador (investigador@example.com): abre "Revisar propuestas" en
-    el menú de tu cuenta. Ahí está la propuesta que acabas de enviar y dos más
-    esperando. Al abrir una puedes corregirla, asignarle nivel y temática y
-    pulsar "Guardar y aprobar"; o bien devolverla al autor con un motivo,
-    rechazarla o fusionarla con otra parecida. En un problema ya publicado
-    también puedes marcarlo "en desarrollo" y después "resuelto".
-  - Como administrador (admin@gmail.com): además tienes el "Panel de
-    administración" (también en http://127.0.0.1:8000/admin/) para gestionar
-    usuarios, instituciones, temáticas y proyectos.
+  - Como administrador (admin@gmail.com): eres quien reparte. En la campana verás
+    cuántas propuestas están sin asignar. Abre "Revisar propuestas", entra en una
+    y en "Reparto" elige quién la revisa. Verás también su historial con fecha y
+    hora, y en la lista cuándo se envió, se asignó y se entregó la revisión. Las
+    que llevan más de 15 días salen como "Atrasada".
+  - Como investigador (investigador@example.com): abre "Revisar propuestas". Solo
+    aparece lo que el administrador te asignó. Al abrir una puedes corregirla,
+    ponerle nivel y temática y pulsar "Guardar y aprobar"; o bien devolverla al
+    autor con un motivo, rechazarla o fusionarla con otra parecida. En un problema
+    ya publicado también puedes marcarlo "en desarrollo" y después "resuelto".
+  - El administrador tiene además el "Panel de administración" (también en
+    http://127.0.0.1:8000/admin/) para gestionar usuarios, instituciones,
+    temáticas y proyectos.
 
 Los datos de ejemplo cubren todos los estados posibles de un problema:
 pendiente, disponible, en desarrollo, resuelto, devuelto, rechazado y fusionado.
