@@ -117,6 +117,8 @@ def correr(
         python, "-m", "pytest", *objetivos_pytest, "-x", "-q", "-rf", "-p", "no:cacheprovider",
         f"--basetemp={copia / '.pytest-tmp'}",
     ]  # fmt: skip
+    # Una base por copia: compartida, dos pytest chocan y el choque cuenta como «detectado».
+    entorno = {**entorno, "POSTGRES_DB": f"banco_{copia.name.replace('-', '_')}"}
     try:
         r = subprocess.run(
             orden, cwd=copia, env=entorno, capture_output=True, timeout=TIEMPO_MAXIMO
