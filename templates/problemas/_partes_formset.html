@@ -10,13 +10,16 @@
       <div class="campo">{{ parte.descripcion.as_field_group }}</div>
       <div class="campo">{{ parte.nivel.as_field_group }}</div>
       {% if parte.instance.pk %}
-        {% if parte.instance.estado != "libre" %}
-          <p class="parte__aviso">Esta parte está {{ parte.instance.get_estado_display|lower }}: no se puede borrar.</p>
-        {% endif %}
-        <div class="campo campo--casilla">
-          {{ parte.DELETE }}
-          <label for="{{ parte.DELETE.id_for_label }}">Borrar esta parte</label>
-        </div>
+        {% with motivo=parte.motivo_sin_borrado %}
+          {% if motivo %}
+            <p class="parte__aviso">{{ motivo }}</p>
+          {% else %}
+            <div class="campo campo--casilla">
+              {{ parte.DELETE }}
+              <label for="{{ parte.DELETE.id_for_label }}">Borrar esta parte</label>
+            </div>
+          {% endif %}
+        {% endwith %}
       {% endif %}
     </li>
   {% endfor %}

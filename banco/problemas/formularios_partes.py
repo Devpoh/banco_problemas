@@ -4,6 +4,7 @@ from typing import Any
 
 from django import forms
 
+from banco.problemas.flujo import TransicionInvalida, validar_borrado_parte
 from banco.problemas.models import Nivel, Parte, Problema
 from banco.problemas.servicios_partes import FilaParte
 
@@ -28,6 +29,16 @@ class ParteForm(forms.ModelForm):  # type: ignore[type-arg]
             *Nivel.choices,
         ]
 
+    @property
+    def motivo_sin_borrado(self) -> str:
+        """Por qué esta parte ya guardada no se puede borrar; vacío si se puede."""
+        parte = self.instance
+        try:
+            validar_borrado_parte(parte.titulo, parte.estado, len(parte.solicitudes.all()))
+        except TransicionInvalida as error:
+            return str(error)
+        return ""
+
 
 PartesFormSet = forms.inlineformset_factory(
     Problema,
@@ -45,7 +56,13 @@ def formulario_de_partes(
 ) -> Any:
     """El formset de un problema. Si aún no tiene partes, la primera sale con su título."""
     inicial = [{"titulo": problema.titulo}] if sugerir_titulo and problema.titulo else []
-    return PartesFormSet(datos, instance=problema, prefix=PREFIJO_PARTES, initial=inicial)
+    return PartesFormSet(
+        datos,
+        instance=problema,
+        prefix=PREFIJO_PARTES,
+        initial=inicial,
+        queryset=Parte.objects.prefetch_related("solicitudes"),
+    )
 
 
 def filas_de(formset: Any) -> list[FilaParte]:

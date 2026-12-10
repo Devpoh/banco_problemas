@@ -313,6 +313,20 @@ def test_borrar_una_parte_libre_con_solicitudes_se_explica_y_no_es_un_500() -> N
     assert Solicitud.objects.count() == 1
 
 
+def test_la_revision_solo_ofrece_borrar_las_partes_que_se_pueden_borrar() -> None:
+    problema, _ = publicado()
+    pedida = crear_parte(problema, titulo="Pedida")
+    crear_solicitud(pedida, crear_tesista())
+    crear_parte(problema, titulo="Ocupada", estado=EstadoParte.EN_DESARROLLO.value)
+    contenido = entrar(problema.asignado).get(reverse("revisar", args=[problema.pk])).content
+    pagina = contenido.decode()
+    assert 'name="partes-0-DELETE"' in pagina
+    assert 'name="partes-1-DELETE"' not in pagina
+    assert 'name="partes-2-DELETE"' not in pagina
+    assert ERROR_BORRAR_CON_SOLICITUDES.format(titulo="Pedida") in pagina
+    assert "«Ocupada» está en desarrollo" in pagina
+
+
 # --- lo público y lo propio ---
 
 

@@ -2,10 +2,18 @@
 
 import pytest
 
+from banco.problemas.flujo import ERROR_BORRAR_CON_SOLICITUDES, ERROR_BORRAR_PARTE
 from banco.problemas.formularios_partes import MAX_PARTES, filas_de, formulario_de_partes
 from banco.problemas.models import Problema
 from banco.problemas.servicios_partes import FilaParte
-from pruebas.problemas.ayudas import crear_autor, crear_parte, crear_problema, datos_partes
+from pruebas.problemas.ayudas import (
+    crear_autor,
+    crear_parte,
+    crear_problema,
+    crear_solicitud,
+    crear_tesista,
+    datos_partes,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -38,6 +46,19 @@ def test_con_partes_no_se_repite_el_titulo_del_problema() -> None:
     crear_parte(problema, titulo="Existente")
     formulario = formulario_de_partes(problema)
     assert [f.initial.get("titulo") for f in formulario.forms] == ["Existente", None, None, None]
+
+
+def test_solo_una_parte_libre_y_sin_solicitudes_se_puede_borrar() -> None:
+    problema = crear_problema(crear_autor())
+    crear_parte(problema, titulo="Libre")
+    crear_solicitud(crear_parte(problema, titulo="Pedida"), crear_tesista())
+    crear_parte(problema, titulo="Ocupada", estado="en_desarrollo")
+    filas = formulario_de_partes(problema).initial_forms
+    assert [fila.motivo_sin_borrado for fila in filas] == [
+        "",
+        ERROR_BORRAR_CON_SOLICITUDES.format(titulo="Pedida"),
+        ERROR_BORRAR_PARTE.format(titulo="Ocupada", estado="en desarrollo"),
+    ]
 
 
 def test_las_filas_sin_tocar_no_son_partes() -> None:
