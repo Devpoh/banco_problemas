@@ -10,6 +10,9 @@ Problemas, su clasificación, sus estados y quién puede actuar sobre ellos. Pue
 - `banco/problemas/migrations/0007_quitar_nivel_del_problema.py` — quita `Problema.nivel`; al deshacer lo restaura desde la primera parte [migración del nivel]
 - `banco/problemas/servicios_partes.py` — crear, corregir y borrar partes de un problema ya bloqueado; solo se borra una libre [partes]
 - `banco/problemas/servicios_solicitudes.py` — solicitar una parte libre con tutor, aceptar (ocupa la parte y rechaza las demás) y rechazar [tesis, solicitudes]
+- `banco/problemas/consultas_solicitudes.py` — solicitudes por decidir, las de cada persona, las de cada parte y las tesis aceptadas del público [bandeja, tesis]
+- `banco/problemas/formularios_solicitudes.py` — formulario de la solicitud: título de la tesis, tutor y segundo nombre [forms, tesis]
+- `banco/problemas/vistas_solicitudes.py` — solicitar una parte, ver las solicitudes de un problema y aceptarlas o rechazarlas; vistas finas [tesis]
 - `banco/problemas/formularios_partes.py` — formset de partes (sugeridas por el autor, fijadas por quien revisa) y `filas_de` [partes, forms]
 - `banco/problemas/migrations/0004_asignado_y_eventos.py` — a quién está asignado cada problema y su historial
 - `banco/problemas/migrations/0005_asignar_publicados.py` — deja lo ya publicado a cargo de quien lo aprobó

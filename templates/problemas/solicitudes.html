@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block head_title %}Solicitudes de tesis: {{ problema.titulo }}{% endblock %}
+{% block estilos %}
+  <link rel="stylesheet" href="{% static 'css/problemas.css' %}">
+  <link rel="stylesheet" href="{% static 'css/revision.css' %}">
+{% endblock %}
+
+{% block body %}
+  <div class="contenedor pagina trabajo__interior">
+    <a class="volver" href="{% url 'revisar' problema.pk %}">{% include "_icono.html" with nombre="arrow-left" %}Volver a la revisión</a>
+
+    <header class="trabajo__cabeza">
+      <h1>Solicitudes de tesis</h1>
+      <p>{{ problema.titulo }}. Al aceptar una solicitud, la parte queda en desarrollo y se rechazan las demás pedidas para esa parte.</p>
+    </header>
+
+    {% if partes %}
+      <ul class="propuestas">
+        {% for parte in partes %}
+          <li class="propuesta">
+            <div class="propuesta__cabeza">
+              <h2 class="propuesta__titulo">{{ parte.titulo }}</h2>
+              {% include "problemas/_estado_parte.html" %}
+            </div>
+            {% if parte.nivel %}
+              <dl class="propuesta__datos"><div><dt>{% include "_icono.html" with nombre="graduation-cap" %}Nivel</dt><dd>{{ parte.get_nivel_display }}</dd></div></dl>
+            {% endif %}
+            {% with solicitudes=parte.solicitudes.all %}
+              {% if solicitudes %}
+                <ul class="solicitudes" aria-label="Solicitudes de esta parte">
+                  {% for solicitud in solicitudes %}
+                    <li class="solicitud solicitud--{{ solicitud.estado }}">
+                      <div class="propuesta__cabeza">
+                        <p class="solicitud__tesis">{{ solicitud.titulo_tesis }}</p>
+                        {% include "problemas/_estado_solicitud.html" %}
+                      </div>
+                      <dl class="propuesta__datos">
+                        <div><dt>{% include "_icono.html" with nombre="user" %}Solicita</dt><dd>{{ solicitud.solicitante }}{% if solicitud.segundo_nombre %} y {{ solicitud.segundo_nombre }}{% endif %}</dd></div>
+                        <div><dt>{% include "_icono.html" with nombre="graduation-cap" %}Tutor</dt><dd>{{ solicitud.tutor }}</dd></div>
+                        <div><dt>{% include "_icono.html" with nombre="calendar" %}Pedida el</dt><dd>{{ solicitud.creado|date:"d/m/Y H:i" }}</dd></div>
+                      </dl>
+                      {% if solicitud.estado == "pendiente" and parte.estado == "libre" %}
+                        <div class="solicitud__acciones">
+                          <form method="post" action="{% url 'aceptar_solicitud' solicitud.pk %}">
+                            {% csrf_token %}
+                            <button type="submit">{% include "_icono.html" with nombre="check" %}Aceptar solicitud</button>
+                          </form>
+                          <form method="post" action="{% url 'rechazar_solicitud' solicitud.pk %}">
+                            {% csrf_token %}
+                            <button type="submit" class="boton--suave">{% include "_icono.html" with nombre="x" %}Rechazar solicitud</button>
+                          </form>
+                        </div>
+                      {% endif %}
+                    </li>
+                  {% endfor %}
+                </ul>
+              {% else %}
+                <p class="propuesta__situacion">Nadie ha solicitado esta parte todavía.</p>
+              {% endif %}
+            {% endwith %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <section class="vacio" aria-labelledby="titulo-vacio">
+        {% include "_icono.html" with nombre="layout-list" %}
+        <h2 id="titulo-vacio">Este problema no tiene partes</h2>
+        <p>Sin partes no hay nada que solicitar. Añádelas desde la revisión del problema.</p>
+        <p><a class="boton" href="{% url 'revisar' problema.pk %}">Volver a la revisión</a></p>
+      </section>
+    {% endif %}
+  </div>
+{% endblock %}

@@ -11,6 +11,7 @@ from banco.problemas.permisos import puede_entrar_a_revision
 TEXTOS_TAREA = {
     consultas.BANDEJA_SIN_ASIGNAR: "{cantidad} sin asignar",
     consultas.BANDEJA_INICIAL: "{cantidad} por revisar",
+    consultas.BANDEJA_SOLICITUDES: "Solicitudes de tesis por decidir: {cantidad}",
 }
 
 

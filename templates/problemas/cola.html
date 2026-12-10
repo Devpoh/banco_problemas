@@ -17,7 +17,7 @@
     <nav class="bandejas" aria-label="Bandejas de revisión">
       {% for clave, opcion in bandejas.items %}
         <a href="?bandeja={{ clave }}"{% if clave == actual %} aria-current="page"{% endif %}>
-          {% if clave == "sin_asignar" %}{% include "_icono.html" with nombre="user-plus" %}{% elif clave == "pendientes" %}{% include "_icono.html" with nombre="clock" %}{% elif clave == "devueltas" %}{% include "_icono.html" with nombre="undo-2" %}{% elif clave == "publicadas" %}{% include "_icono.html" with nombre="circle-check" %}{% else %}{% include "_icono.html" with nombre="ban" %}{% endif %}{{ opcion.etiqueta }}
+          {% if clave == "sin_asignar" %}{% include "_icono.html" with nombre="user-plus" %}{% elif clave == "solicitudes" %}{% include "_icono.html" with nombre="graduation-cap" %}{% elif clave == "pendientes" %}{% include "_icono.html" with nombre="clock" %}{% elif clave == "devueltas" %}{% include "_icono.html" with nombre="undo-2" %}{% elif clave == "publicadas" %}{% include "_icono.html" with nombre="circle-check" %}{% else %}{% include "_icono.html" with nombre="ban" %}{% endif %}{{ opcion.etiqueta }}
         </a>
       {% endfor %}
     </nav>
@@ -31,31 +31,39 @@
               <th scope="col">Propuesta</th>
               <th scope="col">Institución</th>
               {% if reparte %}<th scope="col">Asignada a</th>{% endif %}
-              <th scope="col">Enviada</th>
-              <th scope="col">Asignada</th>
-              <th scope="col">Revisión entregada</th>
+              {% if actual == "solicitudes" %}
+                <th scope="col">Solicitudes por decidir</th>
+              {% else %}
+                <th scope="col">Enviada</th>
+                <th scope="col">Asignada</th>
+                <th scope="col">Revisión entregada</th>
+              {% endif %}
               <th scope="col">Estado</th>
             </tr>
           </thead>
           <tbody>
             {% for problema in pagina %}
               <tr>
-                <th scope="row" class="cola__titulo"><a href="{% url 'revisar' problema.pk %}">{{ problema.titulo }}</a></th>
+                <th scope="row" class="cola__titulo"><a href="{% if actual == 'solicitudes' %}{% url 'solicitudes_problema' problema.pk %}{% else %}{% url 'revisar' problema.pk %}{% endif %}">{{ problema.titulo }}</a></th>
                 <td data-etiqueta="Institución">{{ problema.institucion.nombre }}</td>
                 {% if reparte %}<td data-etiqueta="Asignada a">{% if problema.asignado %}{{ problema.asignado.get_full_name|default:problema.asignado.email }}{% else %}<span class="cola__sin">Sin asignar</span>{% endif %}</td>{% endif %}
-                <td data-etiqueta="Enviada" class="cola__fecha">{{ problema.creado|date:"d/m/Y H:i" }}</td>
-                <td data-etiqueta="Asignada" class="cola__fecha">{{ problema.asignada_en|date:"d/m/Y H:i"|default:"—" }}</td>
-                <td data-etiqueta="Revisión entregada" class="cola__fecha">
-                  {% if problema.revisada_en %}
-                    {{ problema.revisada_en|date:"d/m/Y H:i" }}
-                    <span class="cola__tiempo">Tardó {{ problema.entro_en|timesince:problema.revisada_en }}</span>
-                  {% elif problema.estado == "pendiente" %}
-                    —
-                    <span class="cola__tiempo">Lleva {{ problema.entro_en|timesince:ahora }}</span>
-                  {% else %}
-                    —
-                  {% endif %}
-                </td>
+                {% if actual == "solicitudes" %}
+                  <td data-etiqueta="Solicitudes por decidir">{{ problema.por_decidir }}</td>
+                {% else %}
+                  <td data-etiqueta="Enviada" class="cola__fecha">{{ problema.creado|date:"d/m/Y H:i" }}</td>
+                  <td data-etiqueta="Asignada" class="cola__fecha">{{ problema.asignada_en|date:"d/m/Y H:i"|default:"—" }}</td>
+                  <td data-etiqueta="Revisión entregada" class="cola__fecha">
+                    {% if problema.revisada_en %}
+                      {{ problema.revisada_en|date:"d/m/Y H:i" }}
+                      <span class="cola__tiempo">Tardó {{ problema.entro_en|timesince:problema.revisada_en }}</span>
+                    {% elif problema.estado == "pendiente" %}
+                      —
+                      <span class="cola__tiempo">Lleva {{ problema.entro_en|timesince:ahora }}</span>
+                    {% else %}
+                      —
+                    {% endif %}
+                  </td>
+                {% endif %}
                 <td class="cola__estado">
                   {% include "problemas/_estado.html" %}
                   {% if problema.atrasada %}<span class="atrasada">{% include "_icono.html" with nombre="triangle-alert" %}Atrasada</span>{% endif %}

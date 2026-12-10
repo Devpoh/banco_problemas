@@ -73,3 +73,13 @@
 .parte { padding: var(--espacio-3); border: var(--linea); border-radius: var(--radio); background: var(--azul-niebla); }
 .parte .campo:last-child { margin-bottom: 0; }
 .parte__aviso { margin: 0 0 var(--espacio-2); color: var(--tinta-suave); font-size: var(--texto-sm); }
+
+/* Solicitudes de tesis: la lista de cada parte y las acciones de quien decide */
+.solicitudes { display: grid; gap: var(--espacio-2); margin: 0; padding: 0; list-style: none; }
+.solicitud { display: grid; gap: var(--espacio-2); padding: var(--espacio-3); border: var(--linea); border-radius: var(--radio); background: var(--azul-niebla); }
+.solicitud__tesis { flex: 1 1 14rem; margin: 0; font-weight: var(--peso-grueso); overflow-wrap: anywhere; }
+.solicitud__acciones { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
+.solicitud__acciones form { margin: 0; }
+.tesis { display: grid; gap: var(--espacio-1); margin: 0; padding: var(--espacio-3); border-radius: var(--radio); background: var(--azul-niebla); }
+.tesis__titulo { margin: 0; font-weight: var(--peso-grueso); overflow-wrap: anywhere; }
+.tesis__autores { margin: 0; color: var(--tinta-suave); font-size: var(--texto-sm); overflow-wrap: anywhere; }

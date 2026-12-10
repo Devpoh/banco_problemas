@@ -32,6 +32,9 @@
         {% if problema.fusionado_en %}
           <p class="propuesta__situacion">Se unió a <a href="{% url 'revisar' problema.fusionado_en.pk %}">{{ problema.fusionado_en.titulo }}</a>.</p>
         {% endif %}
+        {% if problema.estado == "disponible" or problema.estado == "en_desarrollo" or problema.estado == "resuelto" %}
+          <p class="propuesta__accion"><a class="boton boton--suave" href="{% url 'solicitudes_problema' problema.pk %}">{% include "_icono.html" with nombre="graduation-cap" %}Solicitudes de tesis</a></p>
+        {% endif %}
       </header>
 
       <div class="revision">

@@ -43,7 +43,9 @@ SABOTEABLES = {
     "servicios_solicitudes",
     "consultas",
     "consultas_reparto",
+    "consultas_solicitudes",
     "formularios",
+    "formularios_solicitudes",
     "correos",
 }
 SE_COPIA = ("banco", "config", "pruebas", "templates")

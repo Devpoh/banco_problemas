@@ -2,7 +2,7 @@
 
 from django.urls import path
 
-from banco.problemas import vistas_autor, vistas_publicas, vistas_revision
+from banco.problemas import vistas_autor, vistas_publicas, vistas_revision, vistas_solicitudes
 
 urlpatterns = [
     path("problemas/", vistas_publicas.catalogo, name="catalogo"),
@@ -17,5 +17,21 @@ urlpatterns = [
     path("revision/<int:pk>/rechazar/", vistas_revision.rechazar_propuesta, name="rechazar"),
     path("revision/<int:pk>/fusionar/", vistas_revision.fusionar_propuesta, name="fusionar"),
     path("revision/<int:pk>/seguimiento/", vistas_revision.cambiar_seguimiento, name="seguimiento"),
+    path("partes/<int:pk>/solicitar/", vistas_solicitudes.solicitar_parte, name="solicitar_parte"),
+    path(
+        "revision/<int:pk>/solicitudes/",
+        vistas_solicitudes.solicitudes_del_problema,
+        name="solicitudes_problema",
+    ),
+    path(
+        "solicitudes/<int:pk>/aceptar/",
+        vistas_solicitudes.aceptar_solicitud,
+        name="aceptar_solicitud",
+    ),
+    path(
+        "solicitudes/<int:pk>/rechazar/",
+        vistas_solicitudes.rechazar_solicitud,
+        name="rechazar_solicitud",
+    ),
     path("adjuntos/<int:pk>/", vistas_publicas.descargar_adjunto, name="descargar_adjunto"),
 ]

@@ -26,6 +26,7 @@ from banco.problemas.consultas import (
     tareas_de,
     tematicas_del_catalogo,
 )
+from banco.problemas.consultas_solicitudes import ATRIBUTO_TESIS
 from banco.problemas.flujo import Estado
 from banco.problemas.models import Problema
 from pruebas.problemas.ayudas import (
@@ -474,10 +475,13 @@ def test_ficha_publica_carga_todo_lo_que_muestra_en_pocas_consultas() -> None:
             list(ficha.adjuntos.all()),
             list(ficha.tematicas.all()),
             ficha.niveles,
+            [getattr(parte, ATRIBUTO_TESIS) for parte in ficha.partes.all()],
         )
     assert len(datos[2]) == 1
     assert datos[3] == ["Maestría"]
-    assert len(consultas) == 5
+    assert datos[4] == [[]]
+    # Principal, adjuntos, temáticas, partes, tesis aceptadas y fusionados: no crece con las partes.
+    assert len(consultas) == 6
 
 
 def test_autores_publicos_acredita_al_autor_y_a_los_de_las_fusionadas() -> None:

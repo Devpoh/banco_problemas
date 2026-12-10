@@ -40,6 +40,35 @@
           <h2 id="titulo-justificacion">{% include "_icono.html" with nombre="lightbulb" %}Justificación e impacto</h2>
           <p>{{ problema.justificacion|linebreaksbr }}</p>
         </section>
+        {% if problema.partes.all %}
+          <section aria-labelledby="titulo-partes">
+            <h2 id="titulo-partes">{% include "_icono.html" with nombre="layout-list" %}Partes y tesis</h2>
+            <ul class="solicitudes">
+              {% for parte in problema.partes.all %}
+                <li class="solicitud">
+                  <div class="propuesta__cabeza">
+                    <p class="solicitud__tesis">{{ parte.titulo }}</p>
+                    {% include "problemas/_estado_parte.html" %}
+                  </div>
+                  {% if parte.nivel %}<p class="tesis__autores">{% include "_icono.html" with nombre="graduation-cap" %} {{ parte.get_nivel_display }}</p>{% endif %}
+                  {% if parte.descripcion %}<p>{{ parte.descripcion|linebreaksbr }}</p>{% endif %}
+                  {% with tesis=parte.tesis_aceptada.0 %}
+                    {% if tesis %}
+                      <p class="tesis">
+                        <span class="tesis__titulo">{{ tesis.titulo_tesis }}</span>
+                        <span class="tesis__autores">{{ tesis.solicitante }}{% if tesis.segundo_nombre %} y {{ tesis.segundo_nombre }}{% endif %}</span>
+                      </p>
+                    {% elif parte.estado == "libre" %}
+                      <p><a class="boton boton--oro boton--compacto" href="{% url 'solicitar_parte' parte.pk %}">{% include "_icono.html" with nombre="graduation-cap" %}Solicitar esta parte</a></p>
+                    {% else %}
+                      <p class="tesis__autores">Tesis sin registrar.</p>
+                    {% endif %}
+                  {% endwith %}
+                </li>
+              {% endfor %}
+            </ul>
+          </section>
+        {% endif %}
       </article>
 
       <aside class="ficha-lateral" aria-label="Más información">

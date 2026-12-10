@@ -1,0 +1,2 @@
+{# Etiqueta del estado de una parte (`parte`). Reutiliza la forma y el color de los estados del problema. #}
+<span class="estado estado--{% if parte.estado == 'libre' %}disponible{% elif parte.estado == 'resuelta' %}resuelto{% else %}en_desarrollo{% endif %}">{% if parte.estado == "libre" %}{% include "_icono.html" with nombre="circle-dot" %}{% elif parte.estado == "resuelta" %}{% include "_icono.html" with nombre="circle-check" %}{% else %}{% include "_icono.html" with nombre="loader-circle" %}{% endif %}{{ parte.get_estado_display }}</span>
