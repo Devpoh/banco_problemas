@@ -97,3 +97,6 @@ Una entrada por decisión: **fecha — qué — por qué**.
 - Provisional, pendiente del dueño: hacen falta las dos cosas (nombre y apellidos); una cuenta antigua con solo el nombre tiene que completarlos.
 - Provisional, pendiente del dueño: no se admite una «@» en el nombre ni en los apellidos, para que nadie publique su correo sin querer. El panel de administración no lo exige: allí escribe un admin.
 - Provisional, pendiente del dueño: el nombre no se copia en cada propuesta; al cambiarlo cambia también en lo ya publicado.
+- Provisional, pendiente del dueño: el aviso de errores va arriba, toma el cursor y dice «No se guardó nada. Corrige esto:» con un enlace a cada campo; los errores siguen además junto a su campo, salvo los generales de la ficha, que solo salen arriba.
+- Provisional, pendiente del dueño: en el registro, nombre y apellidos comparten fila (también en móvil) y en ventanas bajas se aprietan los márgenes, para que quepa sin scroll.
+- Provisional, pendiente del dueño: la opción vacía de los desplegables del panel dice «Elige una opción»; se quedan en inglés los dos textos ocultos del buscador (solo los leen los lectores de pantalla) para no mantener un catálogo de traducción propio.

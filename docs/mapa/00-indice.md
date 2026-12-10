@@ -32,4 +32,5 @@
 - Fase 5 — catálogo público: cerrada a falta del recorrido en navegador (htmx)
 - Fase 5b — rediseño visual: aprobada por el dueño y verificada; sin sabotaje ni respaldo
 - Fase 5c — reparto y partes: cerrada (2026-12-10), a falta del recorrido del dueño en navegador
+- Fase 5d — correcciones del recorrido: cerrada (2026-12-10)
 - Fase 6 — producción: en pausa; no se toca sin que el dueño lo pida (pide Opus 5.5 · high)

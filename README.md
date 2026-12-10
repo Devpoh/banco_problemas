@@ -6,7 +6,10 @@ Empieza en la Universidad de las Ciencias Informáticas (UCI) y admite otras ins
 
 ## Qué hace
 
+- **Cuentas** con nombre y apellidos: hacen falta para proponer y para solicitar, y se cambian en
+  «Mi nombre».
 - **Proponer** problemas con adjuntos y partes sugeridas, seguir su estado y corregir lo devuelto.
+  Si algo falta, un aviso arriba lleva a cada campo (también al revisar).
 - **Repartir:** el administrador asigna quién revisa cada propuesta y ve el historial con fecha, hora y
   persona, los tiempos de revisión y las propuestas atrasadas (más de 15 días).
 - **Revisar:** editar, clasificar, dividir en partes con su nivel, adjuntar documentos de apoyo,
