@@ -281,6 +281,24 @@ def con_constancia(referencia: str) -> Problema:
     return problema
 
 
+def test_la_ficha_dice_el_nivel_y_el_estado_de_cada_parte() -> None:
+    problema = asignado_en_estado(crear_autor(), "en_desarrollo")
+    Parte.objects.filter(problema=problema).update(estado="en_desarrollo", nivel="maestria")
+    crear_parte(problema, titulo="La del doctorado", nivel="doctorado")
+    crear_parte(problema, titulo="La de pregrado", nivel="pregrado", estado="resuelta")
+    trozos = ficha(problema).split('<li class="solicitud">')[1:]
+    esperado = [
+        ("Maestría", "En desarrollo"),
+        ("Doctorado", "Libre"),
+        ("Pregrado", "Resuelta"),
+    ]
+    assert len(trozos) == len(esperado)
+    for trozo, (nivel, estado) in zip(trozos, esperado, strict=True):
+        propio = trozo.split("</li>")[0]
+        assert nivel in propio
+        assert estado in propio
+
+
 def test_la_ficha_conserva_la_tesis_resuelta_y_suma_el_anio_y_el_enlace() -> None:
     problema, parte, _ = en_curso()
     entrar(problema.asignado).post(url("resolver_parte", parte), DATOS_RESOLVER)
