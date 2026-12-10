@@ -168,20 +168,38 @@ Lo marcado *(provisional)* lo propuso Claude y el dueño aún no lo confirmó.
 - Al marcar una parte resuelta se guarda el **año** y un **enlace o referencia** a la tesis.
 - La primera parte de un problema aparece ya rellenada con su título.
 
-**Por decidir antes de las solicitudes de tesis:** un publicado sin nadie asignado no tiene quién acepte
-las solicitudes, y «Sin asignar» solo lista pendientes.
+### Documentos de apoyo (pedido por el dueño, 2026-12-09)
+- Quien propone, quien revisa y el admin pueden adjuntar documentos a un problema, para que quien lo
+  estudie para una tesis tenga ya información con la que empezar.
+- El autor ya adjunta al proponer y al corregir; se añade que quien revisa y el admin adjunten y quiten,
+  también en lo ya publicado.
+- *(provisional)* Un documento subido por quien revisa solo lo quita quien revisa: el autor, al corregir,
+  solo quita los suyos.
+- Mismas validaciones que hoy (contenido real, 10 MB, cantidad) y mismo acceso: solo por la vista con
+  permiso; los de un problema público son públicos.
 
-### Pasos
+**Sin asignado en un publicado** *(provisional)*: lo decide el admin; sus solicitudes de tesis aparecen en
+su bandeja de solicitudes.
+
+### Módulos de la segunda entrega
+Cada módulo tiene su hito, su incidencia y sus commits, para que el trabajo se vea módulo a módulo.
+1. **Partes del problema** (hito «Fase 5c · Partes del problema», #9): modelo, migración del nivel,
+   proponer, revisar y aprobar.
+2. **Solicitudes de tesis** (#12): solicitar con tutor, aceptar o rechazar, avisos y bandeja.
+3. **Resolución y estado automático** (#13): liberar, resolver con año y referencia, estado calculado.
+4. **Documentos de apoyo** (#14): adjuntar y quitar por quien revisa y el admin.
+5. **Catálogo y ficha por partes** (#15): catálogo, ficha, datos de ejemplo, `LEEME.txt` y cierre.
+
+### Pasos de la fase
 1. Entorno de desarrollo y `verificar` en verde sobre el punto de partida (cierra de paso la 5b).
 2. Permisos de reparto: el investigador solo ve y decide lo asignado.
-3. Reparto: asignación, bandeja "sin asignar", aviso e historial con fecha y hora (los pasos 4 y 5 le
-   añaden sus eventos).
-4. Partes: modelo, migración del nivel, proponer, revisar y aprobar.
-5. Solicitudes de tesis y estado automático.
-6. Catálogo, ficha, datos de ejemplo, `LEEME.txt` y cierre.
+3. Reparto: asignación, bandeja "sin asignar", aviso e historial con fecha y hora (los módulos
+   siguientes le añaden sus eventos). Hechos en la primera entrega.
+4. Los cinco módulos de arriba, en ese orden.
 
 **Hecha cuando:** un admin reparte, el revisor asignado divide y aprueba, un miembro solicita una parte,
-se acepta y la ficha pública lo muestra; y nadie sin asignación puede ver ni decidir una propuesta ajena.
+se acepta y la ficha pública lo muestra; quien revisa adjunta documentos que se ven en la ficha; y nadie
+sin asignación puede ver ni decidir una propuesta ajena.
 
 ### Modelo y esfuerzo por fase
 
