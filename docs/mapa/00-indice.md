@@ -19,7 +19,7 @@
 - Entender dónde va cada archivo → `arquitectura.md`
 - Cerrar un paso o una fase → skills `/cerrar-paso` y `/cerrar-fase`
 - Probar que los tests sirven → skill `/sabotear` y `pruebas.md`
-- Tocar plantillas o CSS → skills `diseno-banco` y `frontend-design:frontend-design`
+- Tocar plantillas o CSS → skills `diseno-banco` y `frontend-design`
 - Revisar cambios → leer `git diff` en la sesión principal; **subagentes prohibidos**
 - Algo raro en los tests, el entorno o los hooks → `trampas.md` y regla `.claude/rules/entorno-local.md`
 
