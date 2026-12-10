@@ -33,6 +33,7 @@
 - `pruebas/problemas/test_vistas_solicitudes.py` — matriz rol × URL de solicitar, ver y decidir; privacidad en el detalle y Mis propuestas, bandeja y campana [solicitudes, permisos]
 - `pruebas/problemas/test_consultas_solicitudes.py` — por decidir, solicitudes de cada persona, tesis públicas, cola y campana de solicitudes [solicitudes]
 - `pruebas/problemas/test_formularios_solicitudes.py` — título de tesis y tutor obligatorios, segundo nombre opcional y largos máximos [solicitudes, forms]
+- `pruebas/problemas/test_servicios_estado.py` — el estado de lo publicado sale de sus partes: cada salto, sin cambio, no publicados y edición de partes [estado automático]
 - `pruebas/problemas/test_servicios_partes.py` — crear, corregir y borrar partes; una con tesis no se borra y una ajena no se toca [partes]
 - `pruebas/problemas/test_formularios_partes.py` — filas del formset de partes: vacías, sugeridas, borradas y el máximo [partes, forms]
 - `pruebas/problemas/test_migracion_partes.py` — migraciones 0006 y 0007 con datos, también al deshacer [migración]

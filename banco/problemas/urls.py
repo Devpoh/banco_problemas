@@ -16,7 +16,6 @@ urlpatterns = [
     path("revision/<int:pk>/devolver/", vistas_revision.devolver_propuesta, name="devolver"),
     path("revision/<int:pk>/rechazar/", vistas_revision.rechazar_propuesta, name="rechazar"),
     path("revision/<int:pk>/fusionar/", vistas_revision.fusionar_propuesta, name="fusionar"),
-    path("revision/<int:pk>/seguimiento/", vistas_revision.cambiar_seguimiento, name="seguimiento"),
     path("partes/<int:pk>/solicitar/", vistas_solicitudes.solicitar_parte, name="solicitar_parte"),
     path(
         "revision/<int:pk>/solicitudes/",

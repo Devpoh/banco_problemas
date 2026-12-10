@@ -202,14 +202,8 @@
             </details>
           {% elif esperando_autor %}
             <p class="decision__nota">Esperando la corrección del autor. Volverá a Pendientes cuando la envíe.</p>
-          {% elif seguimiento %}
-            <p class="decision__nota">Indica en qué punto está este problema. Sus autores recibirán un aviso.</p>
-            <form class="decision__seguimiento" method="post" action="{% url 'seguimiento' problema.pk %}">
-              {% csrf_token %}
-              {% for opcion in seguimiento %}
-                <button class="boton boton--oro" type="submit" name="destino" value="{{ opcion.valor }}">{{ opcion.texto }}</button>
-              {% endfor %}
-            </form>
+          {% elif publicado %}
+            <p class="decision__nota">El estado se calcula solo desde las partes: disponible con todas libres, resuelto con todas resueltas y en desarrollo en cualquier otro caso. Cámbialo aceptando solicitudes, liberando o resolviendo partes.</p>
           {% else %}
             <p class="decision__nota">Esta propuesta está cerrada y no admite más decisiones.</p>
           {% endif %}

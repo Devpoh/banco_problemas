@@ -17,6 +17,7 @@ from banco.problemas.flujo import (
 from banco.problemas.models import MAX_NOMBRE, Evento, Parte, Problema, Solicitud
 from banco.problemas.permisos import puede_revisar, puede_solicitar
 from banco.problemas.servicios import correo_verificado, registrar
+from banco.problemas.servicios_estado import recalcular
 from banco.problemas.validadores import DatoInvalido, validar_datos_tesis
 
 ERROR_YA_SOLICITADA = "Ya solicitaste esta parte: espera la decisión de quien revisa."
@@ -111,6 +112,8 @@ def aceptar(solicitud_id: int, revisor: Usuario, url_seguimiento: str) -> Solici
         detalle=parte.titulo[:MAX_NOMBRE],
     )
     transaction.on_commit(partial(correos.avisar_solicitud, solicitud.pk, url_seguimiento))
+    # La parte ocupada puede mover el estado del problema; se anota después de la causa.
+    recalcular(problema, revisor, url_seguimiento)
     otras = (
         Solicitud.objects.select_related("parte", "solicitante")
         .filter(parte=parte, estado=EstadoSolicitud.PENDIENTE.value)

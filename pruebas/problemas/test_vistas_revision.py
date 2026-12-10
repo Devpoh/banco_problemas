@@ -19,7 +19,6 @@ from banco.problemas.vistas_revision import (
     MENSAJE_FUSIONADA,
     MENSAJE_GUARDADA,
     MENSAJE_RECHAZADA,
-    MENSAJE_SEGUIMIENTO,
 )
 from pruebas.problemas.ayudas import (
     asignado_en_estado,
@@ -34,7 +33,7 @@ from pruebas.problemas.ayudas import (
 
 pytestmark = pytest.mark.django_db
 URL_COLA = "/revision/"
-NOMBRES_POST = ("devolver", "rechazar", "fusionar", "seguimiento")
+NOMBRES_POST = ("devolver", "rechazar", "fusionar")
 NOMBRES_FICHA = ("revisar", *NOMBRES_POST)
 CORREO_AUTOR = "autora-privada@ejemplo.cu"
 
@@ -252,8 +251,16 @@ def test_un_titulo_con_html_se_muestra_escapado() -> None:
     ("estado", "visibles", "ocultos"),
     [
         ("pendiente", ["Guardar y aprobar", "Rechazar propuesta"], ["Marcar en desarrollo"]),
-        ("disponible", ["Guardar cambios", "Marcar en desarrollo"], ["Guardar y aprobar"]),
-        ("en_desarrollo", ["Volver a disponible", "Marcar como resuelto"], ["Guardar y aprobar"]),
+        (
+            "disponible",
+            ["Guardar cambios", "El estado se calcula solo desde las partes"],
+            ["Guardar y aprobar", "Marcar en desarrollo"],
+        ),
+        (
+            "en_desarrollo",
+            ["El estado se calcula solo desde las partes"],
+            ["Guardar y aprobar", "Volver a disponible", "Marcar como resuelto"],
+        ),
         ("devuelta", ["Esperando la corrección"], ["Guardar cambios", "no admite más"]),
         ("rechazada", ["no admite más decisiones"], ["Guardar cambios", "Rechazar propuesta"]),
         ("fusionada", ["Se unió a", "no admite más"], ["Guardar cambios", "Guardar y aprobar"]),
@@ -410,34 +417,19 @@ def test_sin_otra_propuesta_abierta_lo_explica() -> None:
     assert "Fusionar propuesta" not in contenido
 
 
-def test_cambiar_seguimiento_vuelve_a_la_ficha() -> None:
+def test_el_cambio_manual_de_seguimiento_ya_no_existe() -> None:
     problema = asignado_en_estado(crear_autor(), "disponible")
-    respuesta = entrar(investigador()).post(
-        url("seguimiento", problema), {"destino": "en_desarrollo"}, follow=True
-    )
-    assert MENSAJE_SEGUIMIENTO in mensajes(respuesta)
-    assert respuesta.redirect_chain[-1][0] == url("revisar", problema)
-    problema.refresh_from_db()
-    assert problema.estado == Estado.EN_DESARROLLO
-
-
-@pytest.mark.parametrize("destino", ["resuelto", "pendiente", "", "inventado"])
-def test_un_seguimiento_no_permitido_se_explica_y_no_cambia(destino: str) -> None:
-    problema = asignado_en_estado(crear_autor(), "disponible")
-    respuesta = entrar(investigador()).post(
-        url("seguimiento", problema), {"destino": destino}, follow=True
-    )
-    assert any("no admite ese cambio" in texto for texto in mensajes(respuesta))
+    ruta = f"/revision/{problema.pk}/seguimiento/"
+    assert entrar(investigador()).post(ruta, {"destino": "en_desarrollo"}).status_code == 404
     problema.refresh_from_db()
     assert problema.estado == Estado.DISPONIBLE
 
 
-def test_el_seguimiento_no_aprueba_una_pendiente_desde_la_url() -> None:
-    problema = crear_asignado(crear_autor(), nivel=Nivel.MAESTRIA)
-    problema.tematicas.add(crear_tematica())
-    entrar(investigador()).post(url("seguimiento", problema), {"destino": "disponible"})
-    problema.refresh_from_db()
-    assert problema.estado == Estado.PENDIENTE
+def test_la_ficha_de_lo_publicado_explica_que_el_estado_sale_de_las_partes() -> None:
+    problema = asignado_en_estado(crear_autor(), "disponible")
+    contenido = entrar(investigador()).get(url("revisar", problema)).content.decode()
+    assert "El estado se calcula solo desde las partes" in contenido
+    assert 'name="destino"' not in contenido
 
 
 def test_editar_algo_cerrado_por_post_se_explica_y_no_cambia() -> None:

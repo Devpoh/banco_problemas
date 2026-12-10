@@ -1,6 +1,6 @@
 """Estados de un problema y transiciones permitidas. Puro: sin ORM, red, archivos ni reloj."""
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from datetime import datetime, timedelta
 from enum import StrEnum
 
@@ -143,7 +143,7 @@ def validar_clasificacion(niveles: Sequence[str], num_tematicas: int) -> None:
 
 
 def validar_aprobacion(estado: str, niveles: Sequence[str], num_tematicas: int) -> None:
-    """«En desarrollo» también llega a «disponible», pero eso es seguimiento, no aprobar."""
+    """Solo se aprueba lo pendiente: el estado de lo publicado lo calculan sus partes."""
     if estado != Estado.PENDIENTE:
         raise TransicionInvalida(ERROR_APROBAR)
     validar_transicion(estado, Estado.DISPONIBLE, niveles=niveles, num_tematicas=num_tematicas)
@@ -218,8 +218,16 @@ def esta_atrasada(estado: str, desde: datetime, ahora: datetime) -> bool:
     return estado == Estado.PENDIENTE and ahora - desde > timedelta(days=PLAZO_REVISION_DIAS)
 
 
-def destinos_de_seguimiento(estado: str) -> list[Estado]:
-    """Solo entre estados públicos: aprobar desde «pendiente» no es seguimiento."""
-    if estado not in ESTADOS_PUBLICOS:
-        return []
-    return [destino for destino in ORDEN_SEGUIMIENTO if puede_transitar(estado, destino)]
+def estado_por_partes(estados: Iterable[str]) -> Estado | None:
+    """Estado de un problema publicado según sus partes; `None` si no tiene ninguna.
+
+    Disponible con todas libres, resuelto con todas resueltas y en desarrollo en otro caso.
+    """
+    estados = list(estados)
+    if not estados:
+        return None
+    if all(estado == EstadoParte.LIBRE for estado in estados):
+        return Estado.DISPONIBLE
+    if all(estado == EstadoParte.RESUELTA for estado in estados):
+        return Estado.RESUELTO
+    return Estado.EN_DESARROLLO

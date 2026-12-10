@@ -30,8 +30,8 @@ from banco.problemas.flujo import (
     EstadoParte,
     EstadoSolicitud,
     TransicionInvalida,
-    destinos_de_seguimiento,
     esta_atrasada,
+    estado_por_partes,
     puede_transitar,
     validar_aprobacion,
     validar_asignacion,
@@ -322,20 +322,47 @@ def test_fusionar_entre_instituciones_falla_antes_que_el_estado() -> None:
 
 
 @pytest.mark.parametrize(
-    ("estado", "destinos"),
+    ("partes", "esperado"),
     [
-        ("disponible", ["en_desarrollo"]),
-        ("en_desarrollo", ["disponible", "resuelto"]),
-        ("resuelto", ["en_desarrollo"]),
-        ("pendiente", []),
-        ("devuelta", []),
-        ("rechazada", []),
-        ("fusionada", []),
-        ("inventado", []),
+        (["libre"], Estado.DISPONIBLE),
+        (["libre", "libre", "libre"], Estado.DISPONIBLE),
+        (["resuelta"], Estado.RESUELTO),
+        (["resuelta", "resuelta"], Estado.RESUELTO),
+        (["en_desarrollo"], Estado.EN_DESARROLLO),
+        (["libre", "resuelta"], Estado.EN_DESARROLLO),
+        (["libre", "en_desarrollo"], Estado.EN_DESARROLLO),
+        (["resuelta", "en_desarrollo", "libre"], Estado.EN_DESARROLLO),
+        ([], None),
     ],
 )
-def test_destinos_de_seguimiento(estado: str, destinos: list[str]) -> None:
-    assert destinos_de_seguimiento(estado) == destinos
+def test_el_estado_del_problema_sale_de_sus_partes(
+    partes: list[str], esperado: Estado | None
+) -> None:
+    assert estado_por_partes(partes) == esperado
+
+
+def test_el_estado_por_partes_acepta_cualquier_iterable() -> None:
+    assert estado_por_partes(iter(["resuelta", "resuelta"])) == Estado.RESUELTO
+    assert estado_por_partes(estado for estado in []) is None
+
+
+@pytest.mark.parametrize(
+    ("origen", "partes"),
+    [
+        (Estado.DISPONIBLE, ["en_desarrollo"]),
+        (Estado.DISPONIBLE, ["libre", "resuelta"]),
+        (Estado.EN_DESARROLLO, ["libre"]),
+        (Estado.EN_DESARROLLO, ["resuelta"]),
+        (Estado.RESUELTO, ["resuelta", "libre"]),
+        (Estado.RESUELTO, ["resuelta", "en_desarrollo"]),
+    ],
+)
+def test_la_tabla_admite_cada_salto_que_las_partes_pueden_producir(
+    origen: Estado, partes: list[str]
+) -> None:
+    destino = estado_por_partes(partes)
+    assert destino is not None
+    assert puede_transitar(origen, destino)
 
 
 @pytest.mark.parametrize(

@@ -20,10 +20,10 @@ from banco.problemas import consultas, consultas_reparto, servicios_reparto, ser
 from banco.problemas.flujo import (
     ESTADOS_ABIERTOS,
     ESTADOS_ASIGNABLES,
+    ESTADOS_PUBLICOS,
     PLAZO_REVISION_DIAS,
     Estado,
     TransicionInvalida,
-    destinos_de_seguimiento,
 )
 from banco.problemas.formularios import (
     AsignarForm,
@@ -50,7 +50,6 @@ MENSAJE_APROBADA = "Propuesta aprobada y publicada."
 MENSAJE_DEVUELTA = "Propuesta devuelta al autor."
 MENSAJE_RECHAZADA = "Propuesta rechazada."
 MENSAJE_FUSIONADA = "Propuesta fusionada."
-MENSAJE_SEGUIMIENTO = "Seguimiento actualizado."
 ALCANCE_ADMIN = "todas las instituciones"
 CAMPO_APROBAR = "aprobar"
 CAMPO_DESTINO = "destino"
@@ -58,11 +57,6 @@ CAMPO_BUSCAR = "buscar"
 PREFIJO_DEVOLVER = "devolver"
 PREFIJO_RECHAZAR = "rechazar"
 PREFIJO_FUSION = "fusion"
-TEXTO_SEGUIMIENTO: dict[str, str] = {
-    Estado.DISPONIBLE.value: "Volver a disponible",
-    Estado.EN_DESARROLLO.value: "Marcar en desarrollo",
-    Estado.RESUELTO.value: "Marcar como resuelto",
-}
 
 
 def _revisable(request: HttpRequest, pk: int) -> tuple[Usuario, Problema]:
@@ -130,10 +124,7 @@ def _pantalla(
         "partes": partes,
         "pendiente": pendiente,
         "esperando_autor": problema.estado == Estado.DEVUELTA,
-        "seguimiento": [
-            {"valor": destino.value, "texto": TEXTO_SEGUIMIENTO[destino.value]}
-            for destino in destinos_de_seguimiento(problema.estado)
-        ],
+        "publicado": problema.estado in ESTADOS_PUBLICOS,
     }
     usuario = cast(Usuario, request.user)
     if puede_asignar(usuario):
@@ -316,21 +307,4 @@ def fusionar_propuesta(request: HttpRequest, pk: int) -> HttpResponse:
         formulario.cleaned_data["principal"].pk,
         usuario,
         _url_seguimiento(request),
-    )
-
-
-@login_required
-@require_POST
-def cambiar_seguimiento(request: HttpRequest, pk: int) -> HttpResponse:
-    usuario, problema = _revisable(request, pk)
-    return _decidir(
-        request,
-        problema,
-        MENSAJE_SEGUIMIENTO,
-        servicios_revision.cambiar_seguimiento,
-        problema.pk,
-        usuario,
-        request.POST.get(CAMPO_DESTINO, ""),
-        _url_seguimiento(request),
-        volver_a_la_ficha=True,
     )

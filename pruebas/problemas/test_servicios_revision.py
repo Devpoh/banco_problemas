@@ -74,14 +74,13 @@ def acciones(problema_id: int, revisor: Usuario) -> list[Callable[[], Any]]:
         lambda: revision.editar_y_aprobar(problema_id, revisor, datos_revision(), URL),
         lambda: revision.devolver(problema_id, revisor, "Falta contexto", URL),
         lambda: revision.rechazar(problema_id, revisor, "Duplicado", URL),
-        lambda: revision.cambiar_seguimiento(problema_id, revisor, "en_desarrollo", URL),
     ]
 
 
 # --- permisos ---
 
 
-@pytest.mark.parametrize("indice", range(6))
+@pytest.mark.parametrize("indice", range(5))
 def test_investigador_de_otra_institucion_no_decide(indice: int) -> None:
     problema = crear_asignado(crear_autor())
     ajeno = investigador(crear_institucion("Otra universidad"))
@@ -92,7 +91,7 @@ def test_investigador_de_otra_institucion_no_decide(indice: int) -> None:
     assert problema.titulo == "Detección de años atípicos"
 
 
-@pytest.mark.parametrize("indice", range(6))
+@pytest.mark.parametrize("indice", range(5))
 def test_miembro_no_decide_ni_en_su_propuesta(indice: int) -> None:
     autor = crear_autor(institucion=crear_institucion())
     problema = crear_asignado(autor)
@@ -102,7 +101,7 @@ def test_miembro_no_decide_ni_en_su_propuesta(indice: int) -> None:
     assert problema.estado == Estado.PENDIENTE
 
 
-@pytest.mark.parametrize("indice", range(6))
+@pytest.mark.parametrize("indice", range(5))
 def test_un_problema_inexistente_responde_404(indice: int) -> None:
     with pytest.raises(Http404):
         acciones(ID_INEXISTENTE, investigador())[indice]()
@@ -543,56 +542,3 @@ def test_fusionar_una_propuesta_inexistente_responde_404() -> None:
     principal = crear_asignado(crear_autor())
     with pytest.raises(Http404):
         revision.fusionar(ID_INEXISTENTE, principal.pk, investigador(), URL)
-
-
-# --- seguimiento ---
-
-
-@pytest.mark.parametrize(
-    ("origen", "destino"),
-    [
-        ("disponible", "en_desarrollo"),
-        ("en_desarrollo", "disponible"),
-        ("en_desarrollo", "resuelto"),
-        ("resuelto", "en_desarrollo"),
-    ],
-)
-def test_seguimiento_permitido_cambia_y_avisa(
-    origen: str, destino: str, django_capture_on_commit_callbacks: Callable[..., Any]
-) -> None:
-    autor = crear_autor()
-    problema = asignado_en_estado(autor, origen)
-    with django_capture_on_commit_callbacks(execute=True):
-        revision.cambiar_seguimiento(problema.pk, investigador(), destino, URL)
-    problema.refresh_from_db()
-    assert problema.estado == destino
-    assert [correo.to for correo in mail.outbox] == [[autor.email]]
-
-
-def test_seguimiento_no_sirve_para_aprobar_una_pendiente() -> None:
-    problema = crear_asignado(crear_autor(), nivel=Nivel.MAESTRIA)
-    problema.tematicas.add(crear_tematica())
-    with pytest.raises(TransicionInvalida) as error:
-        revision.cambiar_seguimiento(problema.pk, investigador(), "disponible", URL)
-    assert str(error.value) == "Un problema «Pendiente» no admite ese cambio de seguimiento."
-    problema.refresh_from_db()
-    assert problema.estado == Estado.PENDIENTE
-
-
-@pytest.mark.parametrize("destino", ["resuelto", "pendiente", "rechazada", "inventado"])
-def test_seguimiento_a_un_destino_no_permitido_falla(destino: str) -> None:
-    problema = asignado_en_estado(crear_autor(), "disponible")
-    with pytest.raises(TransicionInvalida):
-        revision.cambiar_seguimiento(problema.pk, investigador(), destino, URL)
-    problema.refresh_from_db()
-    assert problema.estado == Estado.DISPONIBLE
-
-
-def test_seguimiento_exige_que_siga_clasificado() -> None:
-    problema = asignado_en_estado(crear_autor(), "disponible")
-    problema.tematicas.clear()
-    with pytest.raises(TransicionInvalida) as error:
-        revision.cambiar_seguimiento(problema.pk, investigador(), "en_desarrollo", URL)
-    assert str(error.value) == ERROR_TEMATICA
-    problema.refresh_from_db()
-    assert problema.estado == Estado.DISPONIBLE

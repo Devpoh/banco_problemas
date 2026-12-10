@@ -12,8 +12,6 @@ from banco.cuentas.models import Usuario
 from banco.problemas import correos
 from banco.problemas.flujo import (
     Estado,
-    TransicionInvalida,
-    destinos_de_seguimiento,
     validar_aprobacion,
     validar_edicion,
     validar_fusion,
@@ -22,6 +20,7 @@ from banco.problemas.flujo import (
 from banco.problemas.models import Evento, Problema
 from banco.problemas.permisos import puede_fusionar_en, puede_revisar
 from banco.problemas.servicios import registrar
+from banco.problemas.servicios_estado import recalcular
 from banco.problemas.servicios_partes import FilaParte, niveles_de
 from banco.problemas.servicios_partes import aplicar as aplicar_partes
 from banco.problemas.validadores import validar_proyecto
@@ -35,7 +34,6 @@ CAMPOS_REVISION = (
     "entidad_beneficiaria",
     "proyecto",
 )
-ERROR_SEGUIMIENTO = "Un problema «{origen}» no admite ese cambio de seguimiento."
 EVENTO_AL_CERRAR: dict[str, Evento.Tipo] = {
     Estado.DEVUELTA.value: Evento.Tipo.DEVUELTA,
     Estado.RECHAZADA.value: Evento.Tipo.RECHAZADA,
@@ -88,6 +86,8 @@ def editar(
 ) -> Problema:
     problema = _bloquear(problema_id, revisor)
     _aplicar_edicion(problema, datos, partes)
+    # Añadir o borrar partes de lo publicado puede cambiar su estado; el autor no ve las partes.
+    recalcular(problema, revisor)
     return problema
 
 
@@ -166,27 +166,5 @@ def fusionar(
     problema.fusionado_en = principal
     problema.save()
     registrar(problema, Evento.Tipo.FUSIONADA, revisor)
-    _avisar(problema, url_seguimiento)
-    return problema
-
-
-@transaction.atomic
-def cambiar_seguimiento(
-    problema_id: int, revisor: Usuario, destino: str, url_seguimiento: str
-) -> Problema:
-    problema = _bloquear(problema_id, revisor)
-    if destino not in destinos_de_seguimiento(problema.estado):
-        raise TransicionInvalida(ERROR_SEGUIMIENTO.format(origen=problema.get_estado_display()))
-    validar_transicion(
-        problema.estado,
-        destino,
-        niveles=niveles_de(problema),
-        num_tematicas=problema.tematicas.count(),
-    )
-    problema.estado = destino
-    problema.save()
-    registrar(
-        problema, Evento.Tipo.SEGUIMIENTO, revisor, detalle=str(problema.get_estado_display())
-    )
     _avisar(problema, url_seguimiento)
     return problema

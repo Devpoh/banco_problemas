@@ -62,7 +62,6 @@
 .decision details :focus-visible { outline-color: var(--azul-medio); }
 .decision__principal { width: 100%; }
 .decision__nota { margin: 0 0 var(--espacio-2); color: var(--azul-velo); font-size: var(--texto-sm); }
-.decision__seguimiento { display: grid; gap: var(--espacio-2); margin: 0; }
 .decision__vacio { margin: 0; padding: 0 var(--espacio-3) var(--espacio-3); color: var(--tinta-suave); font-size: var(--texto-sm); }
 .decision details { border-radius: var(--radio); background: var(--blanco); color: var(--tinta); }
 .decision summary { display: flex; align-items: center; gap: var(--espacio-2); min-height: var(--objetivo-clic); padding-inline: var(--espacio-3); color: var(--azul); font-weight: var(--peso-fuerte); list-style: none; cursor: pointer; }

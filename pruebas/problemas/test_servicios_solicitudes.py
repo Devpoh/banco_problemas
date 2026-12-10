@@ -188,8 +188,12 @@ def test_aceptar_ocupa_la_parte_y_la_anota_y_avisa(
     solicitud.refresh_from_db()
     parte.refresh_from_db()
     assert (solicitud.estado, parte.estado) == ("aceptada", "en_desarrollo")
-    assert pasos(problema) == [("tesis_aceptada", revisor.pk, tesista.pk, parte.titulo)]
-    assert [correo.to for correo in mail.outbox] == [[tesista.email]]
+    assert pasos(problema) == [
+        ("tesis_aceptada", revisor.pk, tesista.pk, parte.titulo),
+        ("seguimiento", revisor.pk, None, "En desarrollo"),
+    ]
+    # Quien pidió la parte y, por el cambio de estado, el autor del problema.
+    assert [correo.to for correo in mail.outbox] == [[tesista.email], [problema.autor.email]]
     correo = mail.outbox[0]
     assert correo.subject == f"Aceptaron tu solicitud de tesis: {parte.titulo}"
     assert "Hola Carla" in correo.body
@@ -216,10 +220,15 @@ def test_aceptar_rechaza_las_demas_solicitudes_de_esa_parte_y_las_avisa(
         "rechazada",
         "rechazada",
     )
-    assert [paso[0] for paso in pasos(problema)] == ["tesis_aceptada", "tesis_rechazada"]
-    assert pasos(problema)[1][2] == otra.solicitante_id
+    assert [paso[0] for paso in pasos(problema)] == [
+        "tesis_aceptada",
+        "seguimiento",
+        "tesis_rechazada",
+    ]
+    assert pasos(problema)[2][2] == otra.solicitante_id
     destinatarios = sorted(correo.to[0] for correo in mail.outbox)
-    assert destinatarios == ["elegida@ejemplo.cu", "otra@ejemplo.cu"]
+    # Las dos personas que pidieron la parte y el autor, por el cambio de estado.
+    assert destinatarios == sorted(["elegida@ejemplo.cu", "otra@ejemplo.cu", problema.autor.email])
     rechazo = next(correo for correo in mail.outbox if correo.to == ["otra@ejemplo.cu"])
     assert rechazo.subject == f"No se aceptó tu solicitud de tesis: {parte.titulo}"
     assert "elegida@ejemplo.cu" not in rechazo.body
@@ -237,14 +246,24 @@ def test_aceptar_no_toca_las_solicitudes_de_otras_partes() -> None:
     assert (ajena.estado, otra_parte.estado) == ("pendiente", "libre")
 
 
-def test_aceptar_no_cambia_el_estado_ni_la_fecha_del_problema() -> None:
+def test_aceptar_pasa_el_problema_a_en_desarrollo() -> None:
+    problema, parte = publicado()
+    solicitud = crear_solicitud(parte, crear_tesista())
+    assert problema.asignado is not None
+    aceptar(solicitud.pk, problema.asignado, URL)
+    problema.refresh_from_db()
+    assert problema.estado == "en_desarrollo"
+
+
+def test_rechazar_no_mueve_el_estado_del_problema_ni_lo_anota() -> None:
     problema, parte = publicado()
     solicitud = crear_solicitud(parte, crear_tesista())
     antes = problema.actualizado
     assert problema.asignado is not None
-    aceptar(solicitud.pk, problema.asignado, URL)
+    rechazar(solicitud.pk, problema.asignado, URL)
     problema.refresh_from_db()
     assert (problema.estado, problema.actualizado) == ("disponible", antes)
+    assert [e.tipo for e in problema.eventos.all()] == ["tesis_rechazada"]
 
 
 def test_el_admin_decide_aunque_no_sea_el_asignado() -> None:
