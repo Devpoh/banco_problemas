@@ -12,12 +12,17 @@
 - `pruebas/<pieza>/test_<modulo>.py` — tests de cada módulo de `banco/<pieza>/`
 - `pruebas/cuentas/test_models.py` — usuario, institución y sincronización del rol
 - `pruebas/cuentas/test_acceso.py` — registro verificado y matriz rol × URL [permisos]
+- `pruebas/cuentas/test_formularios_nombre.py` — nombre y apellidos obligatorios, sin correos dentro y con el largo en el borde [forms]
+- `pruebas/cuentas/test_vistas.py` — matriz rol × URL de «Mi nombre», qué guarda y a dónde devuelve [permisos]
+- `pruebas/problemas/test_vistas_nombre.py` — sin nombre no se propone, corrige ni solicita, ni por la vista ni por el servicio [permisos]
 - `pruebas/problemas/test_flujo.py` — cada par de estados contra la tabla del plan [transiciones]
 - `pruebas/problemas/test_permisos.py` — cada rol frente a cada estado e institución [matriz]
 - `pruebas/problemas/test_validadores.py` — adjuntos en el borde, archivos falsos y proyecto de otra institución [DOCX]
 - `pruebas/problemas/conftest.py` — manda los archivos subidos a una carpeta temporal en todos los tests de problemas
 - `pruebas/problemas/ayudas.py` — constructores pequeños de usuarios, problemas y archivos que comparten los tests
 - `pruebas/problemas/test_formularios.py` — campos permitidos, varios archivos y alcance de «quitar» [forms]
+- `pruebas/problemas/test_formularios_errores.py` — texto, id y orden de cada error, grupos de casillas y partes que se borran [errores]
+- `pruebas/problemas/test_vistas_errores.py` — cada enlace del aviso de arriba llega a un campo que existe en la página [errores]
 - `pruebas/problemas/test_consultas.py` — propuestas del autor: solo las suyas, orden y consultas
 - `pruebas/problemas/test_vistas_autor.py` — matriz rol × URL de proponer, Mis propuestas y corregir, y sus recorridos [permisos]
 - `pruebas/test_datos_demo.py` — los datos de ejemplo cargan y sirven para probar el reparto [fixture, demo]

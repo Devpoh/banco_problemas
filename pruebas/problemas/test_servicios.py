@@ -31,6 +31,7 @@ from pruebas.problemas.ayudas import (
     crear_autor,
     crear_institucion,
     crear_investigador,
+    crear_problema,
     crear_proyecto,
     datos_de,
     pdf,
@@ -204,7 +205,7 @@ def test_proponer_ignora_campos_que_no_son_de_la_propuesta() -> None:
 def test_proponer_avisa_solo_al_autor_al_confirmar(
     django_capture_on_commit_callbacks: Callable[..., Any],
 ) -> None:
-    autor = crear_autor(first_name="Ana")
+    autor = crear_autor(first_name="Ana", last_name="Pérez")
     with django_capture_on_commit_callbacks(execute=True):
         proponer(autor, datos_de(), [], URL)
     assert len(mail.outbox) == 1
@@ -252,8 +253,10 @@ def test_un_titulo_con_saltos_de_linea_no_rompe_el_asunto(
 def test_aviso_sin_nombre_saluda_sin_nombre(
     django_capture_on_commit_callbacks: Callable[..., Any],
 ) -> None:
+    # Hoy no se propone sin nombre, pero quedan propuestas de cuentas que no lo tienen.
+    problema = crear_problema(crear_autor(first_name=""))
     with django_capture_on_commit_callbacks(execute=True):
-        proponer(crear_autor(), datos_de(), [], URL)
+        correos.avisar_propuesta_recibida(problema.pk, URL, corregida=False)
     assert mail.outbox[0].body.startswith("Hola,\n")
 
 
@@ -268,7 +271,7 @@ def test_aviso_de_un_problema_que_ya_no_existe_no_envia_nada() -> None:
 def test_corregir_devuelve_la_propuesta_a_pendiente_con_los_cambios(
     django_capture_on_commit_callbacks: Callable[..., Any],
 ) -> None:
-    autor = crear_autor(first_name="Ana")
+    autor = crear_autor(first_name="Ana", last_name="Pérez")
     problema = devuelta_de(autor)
     mail.outbox.clear()
     with django_capture_on_commit_callbacks(execute=True):
@@ -484,3 +487,13 @@ def test_si_un_adjunto_falla_no_quedan_partes_a_medias() -> None:
             crear_autor(), datos_de(), [pdf(contenido=b"")], URL, [FilaParte(id=None, titulo="X")]
         )
     assert not Parte.objects.exists()
+
+
+def test_sin_nombre_completo_no_se_propone_ni_se_corrige() -> None:
+    autor = crear_autor(last_name="Pérez")
+    problema = crear_problema(autor, estado=Estado.DEVUELTA, motivo="Falta contexto")
+    with pytest.raises(PermissionDenied):
+        proponer(autor, datos_de(), [], URL)
+    with pytest.raises(PermissionDenied):
+        corregir(problema.pk, autor, datos_de(titulo="Otro título"), [], [], URL)
+    assert list(Problema.objects.values_list("estado", flat=True)) == [Estado.DEVUELTA]

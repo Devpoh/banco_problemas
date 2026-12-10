@@ -11,6 +11,7 @@ from banco.cuentas.models import NOMBRE_COMUNIDAD_GENERAL, Usuario
 from banco.cuentas.roles import Rol
 
 CLAVE = "Clave-de-prueba-2026"
+NOMBRE = {"first_name": "Íñigo", "last_name": "Núñez"}
 URL_PANEL = "/admin/"
 URLS_PUBLICAS = ("/", "/problemas/", "/cuentas/login/", "/cuentas/signup/")
 pytestmark = pytest.mark.django_db
@@ -101,11 +102,12 @@ def test_admin_crea_usuario_desde_el_panel() -> None:
 def test_registro_crea_miembro_y_envia_verificacion() -> None:
     respuesta = Client().post(
         "/cuentas/signup/",
-        {"email": "nueva@ejemplo.cu", "password1": CLAVE, "password2": CLAVE},
+        {**NOMBRE, "email": "nueva@ejemplo.cu", "password1": CLAVE, "password2": CLAVE},
     )
     assert respuesta.status_code == 302
     usuario = Usuario.objects.get(email="nueva@ejemplo.cu")
     assert usuario.rol == Rol.MIEMBRO
+    assert (usuario.first_name, usuario.last_name) == ("Íñigo", "Núñez")
     assert usuario.institucion.nombre == NOMBRE_COMUNIDAD_GENERAL
     assert len(mail.outbox) == 1
     assert mail.outbox[0].to == ["nueva@ejemplo.cu"]
@@ -115,6 +117,7 @@ def test_registro_no_acepta_rol_desde_el_cliente() -> None:
     Client().post(
         "/cuentas/signup/",
         {
+            **NOMBRE,
             "email": "nueva@ejemplo.cu",
             "password1": CLAVE,
             "password2": CLAVE,
@@ -130,7 +133,7 @@ def test_registro_no_acepta_rol_desde_el_cliente() -> None:
 
 
 def test_recorrido_registro_verificacion_y_entrada() -> None:
-    datos = {"email": "nueva@ejemplo.cu", "password1": CLAVE, "password2": CLAVE}
+    datos = {**NOMBRE, "email": "nueva@ejemplo.cu", "password1": CLAVE, "password2": CLAVE}
     Client().post("/cuentas/signup/", datos)
     enlace = re.search(r"/cuentas/confirm-email/[^/\s]+/", mail.outbox[0].body)
     assert enlace is not None
@@ -147,9 +150,27 @@ def test_no_inicia_sesion_sin_verificar_el_correo() -> None:
     cliente = Client()
     cliente.post(
         "/cuentas/signup/",
-        {"email": "nueva@ejemplo.cu", "password1": CLAVE, "password2": CLAVE},
+        {**NOMBRE, "email": "nueva@ejemplo.cu", "password1": CLAVE, "password2": CLAVE},
     )
+    assert Usuario.objects.count() == 1
     otro = Client()
     otro.post("/cuentas/login/", {"login": "nueva@ejemplo.cu", "password": CLAVE})
     assert "_auth_user_id" not in cliente.session
     assert "_auth_user_id" not in otro.session
+
+
+@pytest.mark.parametrize(
+    "cambio", [{"first_name": ""}, {"last_name": "  "}, {"first_name": "ana@ejemplo.cu"}]
+)
+def test_no_se_registra_sin_nombre_y_apellidos(cambio: dict[str, str]) -> None:
+    datos = {**NOMBRE, "email": "nueva@ejemplo.cu", "password1": CLAVE, "password2": CLAVE}
+    respuesta = Client().post("/cuentas/signup/", {**datos, **cambio})
+    assert respuesta.status_code == 200
+    assert not Usuario.objects.exists()
+    assert len(mail.outbox) == 0
+
+
+def test_la_pantalla_de_registro_pide_el_nombre_antes_que_el_correo() -> None:
+    contenido = Client().get("/cuentas/signup/").content.decode()
+    posiciones = [contenido.index(f'name="{c}"') for c in ("first_name", "last_name", "email")]
+    assert posiciones == sorted(posiciones)

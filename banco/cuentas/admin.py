@@ -1,6 +1,6 @@
 """Panel para gestionar instituciones y asignar roles."""
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
@@ -15,6 +15,16 @@ else:
     BaseInstitucionAdmin = admin.ModelAdmin
     BaseUsuarioAdmin = UserAdmin
 
+OPCION_VACIA = "Elige una opción"
+
+
+class DesplegablesEnEspanol:
+    """Django 6.1 no trae traducida la opción vacía de sus desplegables."""
+
+    def formfield_for_foreignkey(self, db_field: Any, request: Any, **kwargs: Any) -> Any:
+        kwargs.setdefault("empty_label", OPCION_VACIA)
+        return super().formfield_for_foreignkey(db_field, request, **kwargs)  # type: ignore[misc]
+
 
 @admin.register(Institucion)
 class InstitucionAdmin(BaseInstitucionAdmin):
@@ -27,7 +37,7 @@ class InstitucionAdmin(BaseInstitucionAdmin):
 
 
 @admin.register(Usuario)
-class UsuarioAdmin(BaseUsuarioAdmin):
+class UsuarioAdmin(DesplegablesEnEspanol, BaseUsuarioAdmin):
     actions = None
     show_facets = admin.ShowFacets.NEVER
     ordering = ("email",)

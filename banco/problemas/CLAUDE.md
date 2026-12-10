@@ -36,6 +36,7 @@ Problemas, su clasificación, sus estados y quién puede actuar sobre ellos. Pue
 - `banco/problemas/servicios_revision.py` — editar (y recalcular el estado), aprobar, devolver, rechazar y fusionar [revisión, decisiones]
 - `banco/problemas/correos.py` — avisos a autores de recepción, decisiones y fusiones, y a quien solicita una tesis; un fallo se registra y no revierte [email]
 - `banco/problemas/formularios.py` — proponer, corregir, clasificar, motivo, fusión y filtros del catálogo [forms]
+- `banco/problemas/formularios_errores.py` — reúne los errores de una pantalla, con el id de cada campo, para el aviso de arriba [errores, validación]
 - `banco/problemas/consultas.py` — propuestas de un autor, bandejas, candidatas a principal, catálogo con búsqueda en español, ficha pública y créditos [queries, cola, filtros]
 - `banco/problemas/vistas_autor.py` — proponer, Mis propuestas y corregir; vistas finas que llaman a servicios [autor]
 - `banco/problemas/vistas_revision.py` — cola y decisiones de quien revisa; vistas finas [revisión]

@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 from django.contrib import admin
 from django.http import HttpRequest
 
+from banco.cuentas.admin import DesplegablesEnEspanol
 from banco.problemas.models import Problema, Proyecto, Tematica
 
 # Estas clases solo admiten genéricos en los stubs de mypy, no al ejecutar.
@@ -46,7 +47,7 @@ class TematicaAdmin(BaseTematicaAdmin):
 
 
 @admin.register(Proyecto)
-class ProyectoAdmin(BaseProyectoAdmin):
+class ProyectoAdmin(DesplegablesEnEspanol, BaseProyectoAdmin):
     actions = None
     show_facets = admin.ShowFacets.NEVER
     list_display = ("nombre", "tematica", "institucion")

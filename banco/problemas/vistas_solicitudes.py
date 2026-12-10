@@ -12,6 +12,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from banco.cuentas.models import Usuario
+from banco.cuentas.vistas import pedir_nombre
 from banco.problemas import (
     consultas_solicitudes,
     servicios,
@@ -19,12 +20,14 @@ from banco.problemas import (
     servicios_solicitudes,
 )
 from banco.problemas.flujo import ESTADOS_PUBLICOS, TransicionInvalida, validar_solicitud
+from banco.problemas.formularios_errores import errores_de
 from banco.problemas.formularios_solicitudes import LiberarForm, ResolverForm, SolicitudForm
 from banco.problemas.models import Parte, Problema, Solicitud
-from banco.problemas.permisos import puede_revisar, puede_solicitar
+from banco.problemas.permisos import falta_nombre, puede_revisar, puede_solicitar
 from banco.problemas.validadores import DatoInvalido
 
 MENSAJE_VERIFICAR = "Confirma tu correo para poder solicitar una parte."
+MENSAJE_NOMBRE = "Pon tu nombre y apellidos para poder solicitar una parte."
 MENSAJE_SOLICITADA = "Solicitud enviada. Quien revisa el problema la decidirá."
 MENSAJE_ACEPTADA = "Solicitud aceptada: la parte quedó en desarrollo."
 MENSAJE_RECHAZADA = "Solicitud rechazada."
@@ -53,6 +56,8 @@ def solicitar_parte(request: HttpRequest, pk: int) -> HttpResponse:
     usuario = _usuario(request)
     parte = get_object_or_404(Parte.objects.select_related("problema"), pk=pk)
     problema = _publicado(parte.problema)
+    if falta_nombre(usuario):
+        return pedir_nombre(request, MENSAJE_NOMBRE)
     if not puede_solicitar(usuario, servicios.correo_verificado(usuario)):
         messages.warning(request, MENSAJE_VERIFICAR)
         return redirect("account_email")
@@ -137,8 +142,8 @@ def _sobre_parte(
     parte = get_object_or_404(Parte.objects.select_related("problema"), pk=pk)
     problema = _del_problema(request, parte.problema)
     if not formulario.is_valid():
-        for campo, errores in formulario.errors.items():
-            messages.error(request, f"{formulario.fields[campo].label}: {errores[0]}")
+        for aviso in errores_de(formulario):
+            messages.error(request, aviso.texto)
     else:
         try:
             accion(_usuario(request), _url_mis_propuestas(request))

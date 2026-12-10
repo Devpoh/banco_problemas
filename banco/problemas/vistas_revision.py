@@ -32,6 +32,7 @@ from banco.problemas.formularios import (
     RechazoForm,
     RevisionForm,
 )
+from banco.problemas.formularios_errores import Aviso, errores_de, errores_de_partes
 from banco.problemas.formularios_partes import filas_de, formulario_de_partes
 from banco.problemas.models import Evento, Problema
 from banco.problemas.permisos import (
@@ -100,6 +101,24 @@ def _formulario_de_partes(problema: Problema, datos: Any = None) -> Any:
     return formulario_de_partes(problema, datos, sugerir_titulo=not problema.partes.all())
 
 
+def _errores(contexto: dict[str, Any]) -> list[Aviso]:
+    """Todo lo que falló en la pantalla; lo que no se pinta no está en el contexto."""
+    asignar = contexto.get("asignar")
+    fusion = errores_de(contexto.get("fusion"), "Fusionar")
+    # Sin candidatas no se pintan sus campos: el aviso sale, pero sin enlace.
+    if not contexto.get("hay_candidatas"):
+        fusion = [Aviso(error.texto, "") for error in fusion]
+    return [
+        *errores_de(contexto["edicion"]),
+        *errores_de_partes(contexto["partes"]),
+        *errores_de(contexto.get("devolver"), "Devolver"),
+        *errores_de(contexto.get("rechazar"), "Rechazar"),
+        *fusion,
+        # Su error general se resuelve en el desplegable de a quién asignar.
+        *errores_de(asignar, "Reparto", asignar["destinatario"].auto_id if asignar else ""),
+    ]
+
+
 def _pantalla(
     request: HttpRequest,
     problema: Problema,
@@ -141,6 +160,7 @@ def _pantalla(
             "buscar": buscar,
             "hay_candidatas": consultas.candidatas_a_principal(problema, usuario).exists(),
         }
+    contexto["errores"] = _errores(contexto)
     return render(request, "problemas/revisar.html", contexto)
 
 

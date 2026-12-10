@@ -27,6 +27,16 @@
 .aviso--atencion { border-color: #ecd9a3; background: var(--aviso-fondo); }
 .aviso .icono { margin-top: 0.2rem; }
 
+/* Resumen de errores arriba; cada enlace lleva a su campo */
+.resumen-errores { margin: 0 0 var(--espacio-4); padding: var(--espacio-3) var(--espacio-4); border: 1px solid var(--error); border-radius: var(--radio-lg); background: var(--error-fondo); color: var(--error); }
+.resumen-errores h2 { display: flex; align-items: center; gap: var(--espacio-2); color: inherit; font-size: var(--texto-lg); }
+.resumen-errores ul { margin: var(--espacio-2) 0 0; padding: 0; list-style: none; }
+.resumen-errores li > * { display: flex; align-items: center; min-height: var(--objetivo-clic); overflow-wrap: anywhere; }
+.resumen-errores a { color: inherit; font-weight: var(--peso-fuerte); }
+.resumen-errores p { margin: var(--espacio-2) 0 0; color: var(--tinta); }
+/* El salto deja a la vista la etiqueta y el error, que van encima del control. */
+.campo :is(input, select, textarea), .documentos input { scroll-margin-top: calc(var(--espacio-6) * 1.5); }
+
 .lateral { padding: var(--espacio-4); border-radius: var(--radio-lg); background: var(--azul-velo); }
 .lateral h2 { display: flex; align-items: center; gap: var(--espacio-2); font-size: var(--texto-lg); }
 .lateral h2 .icono { color: var(--azul-medio); }

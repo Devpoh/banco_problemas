@@ -19,6 +19,7 @@ Una sola aplicación Django, renderizada en servidor, con PostgreSQL. Cada app d
 - `templates/base.html` — estructura común: cabecera con la campana de notificaciones, contenido y pie compacto (`block pie`, que una pantalla puede vaciar) [mensajes, avisos, footer]
 - `templates/inicio.html` — portada: héroe, perfiles, niveles que enlazan al catálogo y recorrido
 - `templates/allauth/layouts/base.html` — pantallas de cuenta con panel azul y formulario, sin pie, a pantalla completa [login, registro, sesión]
+- `templates/cuentas/nombre.html` — «Mi nombre», con el aspecto de las pantallas de cuenta [perfil, apellidos]
 - `templates/admin/base_site.html` — cabecera, estilos y menú del panel, siempre en tema claro
 - `templates/admin/index.html` — portada del panel con cada sección explicada [dashboard]
 - `templates/admin/panel_menu.html` — menú lateral del panel; añadir aquí cada sección nueva
@@ -26,6 +27,7 @@ Una sola aplicación Django, renderizada en servidor, con PostgreSQL. Cada app d
 - `templates/admin/panel_ayuda.html` — explicación corta de cada sección del panel
 - `templates/admin/change_list.html` — título claro y ayuda en las listas del panel
 - `templates/admin/change_form.html` — ayuda en los formularios del panel
+- `templates/admin/delete_confirmation.html` — explica en español por qué algo en uso no se puede borrar [borrar, eliminar]
 - `templates/problemas/formulario.html` — proponer y corregir una propuesta [formulario]
 - `templates/problemas/mis_propuestas.html` — lista del autor con estado, motivo y corregir [seguimiento]
 - `templates/problemas/cola.html` — bandejas y lista de propuestas para revisar [cola, revisión]
@@ -53,6 +55,7 @@ Una sola aplicación Django, renderizada en servidor, con PostgreSQL. Cada app d
 - `static/img/iconos.svg` — sprite de iconos Lucide; se regenera con `scripts/iconos.mjs`, no se edita a mano
 - `static/img/LICENCIA-lucide.txt` — licencia ISC de Lucide
 - `templates/_icono.html` — un icono del sprite: `{% include "_icono.html" with nombre="search" %}` [icono, svg]
+- `templates/_errores.html` — aviso de errores arriba en proponer, corregir y revisar; toma el foco y enlaza cada campo [errores, resumen]
 - `static/vendor/htmx.min.js` — htmx 2.0.11, solo para filtrar el catálogo sin recargar (externo)
 - `static/vendor/htmx-LICENSE.txt` — licencia de htmx (externo)
 - `pruebas/` — tests, con una carpeta por pieza

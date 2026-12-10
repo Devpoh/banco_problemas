@@ -11,16 +11,20 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
 from banco.cuentas.models import Usuario
+from banco.cuentas.vistas import pedir_nombre
 from banco.problemas import consultas, consultas_solicitudes, servicios
 from banco.problemas.flujo import SITUACION_PARA_EL_AUTOR
 from banco.problemas.formularios import CorregirForm, ProblemaForm
+from banco.problemas.formularios_errores import errores_de, errores_de_partes
 from banco.problemas.formularios_partes import filas_de, formulario_de_partes
 from banco.problemas.models import Problema
-from banco.problemas.permisos import puede_corregir, puede_proponer, puede_ver
+from banco.problemas.permisos import falta_nombre, puede_corregir, puede_proponer, puede_ver
 from banco.problemas.validadores import AdjuntoInvalido, DatoInvalido, InstitucionInvalida
 
 PARAMETRO_SOLICITUDES = "solicitudes"
 MENSAJE_VERIFICAR = "Confirma tu correo para poder proponer problemas."
+MENSAJE_NOMBRE = "Pon tu nombre y apellidos para poder proponer problemas."
+MENSAJE_NOMBRE_CORREGIR = "Pon tu nombre y apellidos para poder enviar la corrección."
 MENSAJE_PROPUESTA_ENVIADA = "Propuesta enviada. Te avisaremos por correo cuando tenga respuesta."
 MENSAJE_CORRECCION_ENVIADA = "Corrección enviada. Tu propuesta volvió a la cola de revisión."
 
@@ -44,6 +48,8 @@ def _marcar_error(formulario: ProblemaForm, error: DatoInvalido) -> None:
 @login_required
 def proponer_problema(request: HttpRequest) -> HttpResponse:
     usuario = _usuario(request)
+    if falta_nombre(usuario):
+        return pedir_nombre(request, MENSAJE_NOMBRE)
     if not puede_proponer(usuario, servicios.correo_verificado(usuario)):
         messages.warning(request, MENSAJE_VERIFICAR)
         return redirect("account_email")
@@ -73,7 +79,12 @@ def proponer_problema(request: HttpRequest) -> HttpResponse:
     return render(
         request,
         "problemas/formulario.html",
-        {"formulario": formulario, "partes": partes, "corrigiendo": False},
+        {
+            "formulario": formulario,
+            "partes": partes,
+            "corrigiendo": False,
+            "errores": [*errores_de(formulario), *errores_de_partes(partes)],
+        },
     )
 
 
@@ -120,6 +131,8 @@ def corregir_propuesta(request: HttpRequest, pk: int) -> HttpResponse:
         raise Http404
     if not puede_corregir(usuario, problema):
         raise PermissionDenied
+    if falta_nombre(usuario):
+        return pedir_nombre(request, MENSAJE_NOMBRE_CORREGIR)
     formulario = CorregirForm(request.POST or None, request.FILES or None, instance=problema)
     if request.method == "POST" and formulario.is_valid():
         url = request.build_absolute_uri(reverse("mis_propuestas"))
@@ -140,5 +153,10 @@ def corregir_propuesta(request: HttpRequest, pk: int) -> HttpResponse:
     return render(
         request,
         "problemas/formulario.html",
-        {"formulario": formulario, "corrigiendo": True, "problema": problema},
+        {
+            "formulario": formulario,
+            "corrigiendo": True,
+            "problema": problema,
+            "errores": errores_de(formulario),
+        },
     )

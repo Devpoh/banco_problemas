@@ -1,0 +1,12 @@
+{# Aviso de arriba: toma el foco al cargar para que el error no quede fuera de la vista. #}
+{% if errores %}
+  <div class="resumen-errores" role="alert" tabindex="-1" autofocus aria-labelledby="titulo-errores">
+    <h2 id="titulo-errores">{% include "_icono.html" with nombre="circle-alert" %}No se guardó nada. Corrige esto:</h2>
+    <ul>
+      {% for error in errores %}
+        <li>{% if error.ancla %}<a href="#{{ error.ancla }}">{{ error.texto }}</a>{% else %}<span>{{ error.texto }}</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+    {% if request.FILES %}<p>Vuelve a elegir los archivos: el navegador no los conserva.</p>{% endif %}
+  </div>
+{% endif %}

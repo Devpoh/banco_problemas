@@ -14,7 +14,7 @@ from banco.cuentas.models import Usuario
 from banco.problemas import correos
 from banco.problemas.flujo import Estado, validar_transicion
 from banco.problemas.models import MAX_NOMBRE_ARCHIVO, Adjunto, Evento, Problema
-from banco.problemas.permisos import puede_corregir, puede_recibir
+from banco.problemas.permisos import falta_nombre, puede_corregir, puede_recibir
 from banco.problemas.servicios_partes import FilaParte, aplicar
 from banco.problemas.validadores import (
     validar_cambio_institucion,
@@ -113,6 +113,8 @@ def proponer(
     partes: Sequence[FilaParte] = (),
 ) -> Problema:
     """Crea una propuesta pendiente con sus partes sugeridas. `DatoInvalido` si algo falla."""
+    if falta_nombre(autor):
+        raise PermissionDenied
     campos = _campos_validos(datos)
     validar_archivos(archivos, existentes=0)
     problema = Problema.objects.create(autor=autor, **campos)
@@ -136,7 +138,7 @@ def corregir(
     problema = Problema.objects.select_for_update().filter(pk=problema_id).first()
     if problema is None:
         raise Http404
-    if not puede_corregir(usuario, problema):
+    if not puede_corregir(usuario, problema) or falta_nombre(usuario):
         raise PermissionDenied
     validar_transicion(problema.estado, Estado.PENDIENTE)
     campos = _campos_validos(datos)

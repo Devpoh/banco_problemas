@@ -86,6 +86,8 @@ AUTH_PASSWORD_VALIDATORS = [
 
 ACCOUNT_LOGIN_METHODS = {"email"}
 ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
+# Nombre y apellidos, que allauth no admite en la lista anterior.
+ACCOUNT_SIGNUP_FORM_CLASS = "banco.cuentas.formularios_nombre.RegistroForm"
 ACCOUNT_USER_MODEL_USERNAME_FIELD = None
 ACCOUNT_EMAIL_VERIFICATION = "mandatory"
 ACCOUNT_UNIQUE_EMAIL = True

@@ -43,6 +43,7 @@
               <a href="{% url 'mis_propuestas' %}">{% include "_icono.html" with nombre="clipboard-list" %}Mis propuestas</a>
               {% if user.es_revisor %}<a href="{% url 'cola_revision' %}">{% include "_icono.html" with nombre="inbox" %}Revisar propuestas</a>{% endif %}
               {% if user.is_staff %}<a href="{% url 'admin:index' %}">{% include "_icono.html" with nombre="settings" %}Panel de administración</a>{% endif %}
+              <a href="{% url 'mi_nombre' %}">{% include "_icono.html" with nombre="user" %}Mi nombre</a>
               <a href="{% url 'account_email' %}">{% include "_icono.html" with nombre="mail" %}Mi correo</a>
               <a href="{% url 'account_change_password' %}">{% include "_icono.html" with nombre="lock" %}Cambiar contraseña</a>
               <form method="post" action="{% url 'account_logout' %}">
