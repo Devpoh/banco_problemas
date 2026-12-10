@@ -372,6 +372,17 @@ def test_corregir_ignora_ids_de_adjuntos_de_otro_problema() -> None:
     assert ajeno.adjuntos.count() == 1
 
 
+def test_corregir_no_quita_un_documento_de_quien_revisa() -> None:
+    autor = crear_autor()
+    problema = devuelta_de(autor, archivos=1)
+    del_revisor = Adjunto.objects.create(
+        problema=problema, archivo=pdf(), nombre_original="guía.pdf", de_revision=True
+    )
+    propio = problema.adjuntos.get(de_revision=False)
+    corregir(problema.pk, autor, datos_de(), [], [propio.pk, del_revisor.pk], URL)
+    assert list(problema.adjuntos.all()) == [del_revisor]
+
+
 # --- correo verificado ---
 
 

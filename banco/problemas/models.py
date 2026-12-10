@@ -305,6 +305,8 @@ class Evento(models.Model):
         TESIS_RECHAZADA = "tesis_rechazada", "Tesis rechazada"
         PARTE_LIBERADA = "parte_liberada", "Parte liberada"
         PARTE_RESUELTA = "parte_resuelta", "Parte resuelta"
+        ADJUNTO_SUBIDO = "adjunto_subido", "Documento añadido"
+        ADJUNTO_QUITADO = "adjunto_quitado", "Documento quitado"
 
     problema = models.ForeignKey(Problema, on_delete=models.CASCADE, related_name="eventos")
     tipo = models.CharField(max_length=MAX_ESTADO, choices=Tipo.choices)
@@ -335,6 +337,8 @@ class Adjunto(models.Model):
     problema = models.ForeignKey(Problema, on_delete=models.CASCADE, related_name="adjuntos")
     archivo = models.FileField(upload_to=ruta_adjunto)
     nombre_original = models.CharField(max_length=MAX_NOMBRE_ARCHIVO)
+    # Lo que añade quien revisa no lo puede quitar el autor al corregir.
+    de_revision = models.BooleanField(default=False, editable=False)
 
     class Meta:
         ordering: ClassVar[list[str]] = ["id"]

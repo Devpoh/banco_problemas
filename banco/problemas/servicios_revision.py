@@ -19,7 +19,8 @@ from banco.problemas.flujo import (
 )
 from banco.problemas.models import Evento, Problema
 from banco.problemas.permisos import puede_fusionar_en, puede_revisar
-from banco.problemas.servicios import registrar
+from banco.problemas.servicios import Archivo, registrar
+from banco.problemas.servicios_adjuntos import aplicar_documentos
 from banco.problemas.servicios_estado import recalcular
 from banco.problemas.servicios_partes import FilaParte, niveles_de
 from banco.problemas.servicios_partes import aplicar as aplicar_partes
@@ -83,11 +84,14 @@ def editar(
     revisor: Usuario,
     datos: Mapping[str, Any],
     partes: Sequence[FilaParte] = (),
+    archivos: Sequence[Archivo] = (),
+    quitar_ids: Sequence[int] = (),
 ) -> Problema:
     problema = _bloquear(problema_id, revisor)
     _aplicar_edicion(problema, datos, partes)
     # Añadir o borrar partes de lo publicado puede cambiar su estado; el autor no ve las partes.
     recalcular(problema, revisor)
+    aplicar_documentos(problema, revisor, archivos, quitar_ids)
     return problema
 
 
@@ -105,11 +109,14 @@ def editar_y_aprobar(
     datos: Mapping[str, Any],
     url_seguimiento: str,
     partes: Sequence[FilaParte] = (),
+    archivos: Sequence[Archivo] = (),
+    quitar_ids: Sequence[int] = (),
 ) -> Problema:
     """Todo o nada: si no se puede publicar, la edición tampoco queda guardada."""
     problema = _bloquear(problema_id, revisor)
     _aplicar_edicion(problema, datos, partes)
     _publicar(problema, revisor, url_seguimiento)
+    aplicar_documentos(problema, revisor, archivos, quitar_ids)
     return problema
 
 

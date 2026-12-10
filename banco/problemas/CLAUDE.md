@@ -8,6 +8,8 @@ Problemas, su clasificación, sus estados y quién puede actuar sobre ellos. Pue
 - `banco/problemas/migrations/0008_solicitudes_de_tesis.py` — crea las solicitudes de tesis y los tipos de evento de tesis [solicitudes]
 - `banco/problemas/migrations/0009_constancia_de_la_solucion.py` — año y referencia de la parte resuelta, solicitud «liberada» y eventos de parte [resolución]
 - `banco/problemas/servicios_resolucion.py` — liberar una parte abandonada o resolverla con año y referencia; recalcula el estado [liberar, resolver]
+- `banco/problemas/migrations/0010_documentos_de_revision.py` — marca los adjuntos de quien revisa y añade los eventos de documento [documentos]
+- `banco/problemas/servicios_adjuntos.py` — añadir y quitar documentos de apoyo al guardar la revisión, con su historial [adjuntos, documentos]
 - `banco/problemas/migrations/0006_partes.py` — crea las partes y convierte cada problema con nivel en uno de una parte [migración del nivel]
 - `banco/problemas/migrations/0007_quitar_nivel_del_problema.py` — quita `Problema.nivel`; al deshacer lo restaura desde la primera parte [migración del nivel]
 - `banco/problemas/servicios_partes.py` — crear, corregir y borrar partes de un problema ya bloqueado; solo se borra una libre [partes]
