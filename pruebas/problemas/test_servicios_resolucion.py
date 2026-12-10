@@ -95,6 +95,19 @@ def test_liberar_una_parte_deja_que_otra_persona_pida_y_obtenga_la_tesis() -> No
     assert (otra.estado, parte.estado) == ("aceptada", "en_desarrollo")
 
 
+def test_liberar_por_segunda_vez_suelta_la_tesis_vigente_y_no_la_ya_liberada() -> None:
+    problema, parte, primera = con_tesis()
+    liberar(parte.pk, revisor_de(problema), URL)
+    segunda = crear_solicitud(parte, crear_tesista("otra@ejemplo.cu"))
+    aceptar(segunda.pk, revisor_de(problema), URL)
+    liberar(parte.pk, revisor_de(problema), URL)
+    primera.refresh_from_db()
+    segunda.refresh_from_db()
+    assert (primera.estado, segunda.estado) == ("liberada", "liberada")
+    liberaciones = [paso[2] for paso in pasos(problema) if paso[0] == "parte_liberada"]
+    assert liberaciones == [primera.solicitante_id, segunda.solicitante_id]
+
+
 def test_liberar_con_otra_parte_en_curso_mantiene_el_problema_en_desarrollo() -> None:
     problema, parte, _ = con_tesis()
     otra_parte = crear_parte(problema, titulo="Otra parte", estado="en_desarrollo")
