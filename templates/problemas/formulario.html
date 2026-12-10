@@ -16,13 +16,14 @@
       {% endif %}
     </header>
 
+    {% include "_errores.html" %}
+
     <div class="trabajo__rejilla">
       <form class="hoja" method="post" enctype="multipart/form-data">
         {% csrf_token %}
         {% if corrigiendo %}
           <p class="aviso aviso--atencion">{% include "_icono.html" with nombre="circle-alert" %}<span><strong>Motivo de la devolución.</strong> {{ problema.motivo|linebreaksbr }}</span></p>
         {% endif %}
-        {{ formulario.non_field_errors }}
 
         <fieldset>
           <legend>{% include "_icono.html" with nombre="file-text" %}El problema</legend>

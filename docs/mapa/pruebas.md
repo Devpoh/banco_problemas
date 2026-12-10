@@ -21,6 +21,8 @@
 - `pruebas/problemas/conftest.py` — manda los archivos subidos a una carpeta temporal en todos los tests de problemas
 - `pruebas/problemas/ayudas.py` — constructores pequeños de usuarios, problemas y archivos que comparten los tests
 - `pruebas/problemas/test_formularios.py` — campos permitidos, varios archivos y alcance de «quitar» [forms]
+- `pruebas/problemas/test_formularios_errores.py` — texto, id y orden de cada error, grupos de casillas y partes que se borran [errores]
+- `pruebas/problemas/test_vistas_errores.py` — cada enlace del aviso de arriba llega a un campo que existe en la página [errores]
 - `pruebas/problemas/test_consultas.py` — propuestas del autor: solo las suyas, orden y consultas
 - `pruebas/problemas/test_vistas_autor.py` — matriz rol × URL de proponer, Mis propuestas y corregir, y sus recorridos [permisos]
 - `pruebas/test_datos_demo.py` — los datos de ejemplo cargan y sirven para probar el reparto [fixture, demo]

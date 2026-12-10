@@ -15,6 +15,7 @@ from banco.cuentas.vistas import pedir_nombre
 from banco.problemas import consultas, consultas_solicitudes, servicios
 from banco.problemas.flujo import SITUACION_PARA_EL_AUTOR
 from banco.problemas.formularios import CorregirForm, ProblemaForm
+from banco.problemas.formularios_errores import errores_de, errores_de_partes
 from banco.problemas.formularios_partes import filas_de, formulario_de_partes
 from banco.problemas.models import Problema
 from banco.problemas.permisos import falta_nombre, puede_corregir, puede_proponer, puede_ver
@@ -78,7 +79,12 @@ def proponer_problema(request: HttpRequest) -> HttpResponse:
     return render(
         request,
         "problemas/formulario.html",
-        {"formulario": formulario, "partes": partes, "corrigiendo": False},
+        {
+            "formulario": formulario,
+            "partes": partes,
+            "corrigiendo": False,
+            "errores": [*errores_de(formulario), *errores_de_partes(partes)],
+        },
     )
 
 
@@ -147,5 +153,10 @@ def corregir_propuesta(request: HttpRequest, pk: int) -> HttpResponse:
     return render(
         request,
         "problemas/formulario.html",
-        {"formulario": formulario, "corrigiendo": True, "problema": problema},
+        {
+            "formulario": formulario,
+            "corrigiendo": True,
+            "problema": problema,
+            "errores": errores_de(formulario),
+        },
     )

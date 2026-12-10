@@ -54,6 +54,7 @@ Una sola aplicación Django, renderizada en servidor, con PostgreSQL. Cada app d
 - `static/img/iconos.svg` — sprite de iconos Lucide; se regenera con `scripts/iconos.mjs`, no se edita a mano
 - `static/img/LICENCIA-lucide.txt` — licencia ISC de Lucide
 - `templates/_icono.html` — un icono del sprite: `{% include "_icono.html" with nombre="search" %}` [icono, svg]
+- `templates/_errores.html` — aviso de errores arriba en proponer, corregir y revisar; toma el foco y enlaza cada campo [errores, resumen]
 - `static/vendor/htmx.min.js` — htmx 2.0.11, solo para filtrar el catálogo sin recargar (externo)
 - `static/vendor/htmx-LICENSE.txt` — licencia de htmx (externo)
 - `pruebas/` — tests, con una carpeta por pieza

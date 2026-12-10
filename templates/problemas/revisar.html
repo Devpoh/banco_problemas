@@ -12,6 +12,8 @@
     <div class="contenedor pagina trabajo__interior">
       <a class="volver" href="{% url 'cola_revision' %}">{% include "_icono.html" with nombre="arrow-left" %}Volver a la cola</a>
 
+      {% include "_errores.html" %}
+
       <header class="expediente expediente--{{ problema.estado }}">
         <div class="propuesta__cabeza">
           <h1 class="expediente__titulo">{{ problema.titulo }}</h1>
@@ -42,7 +44,6 @@
           {% if edicion %}
             <form class="hoja" id="form-edicion" method="post" enctype="multipart/form-data" action="{% url 'revisar' problema.pk %}">
               {% csrf_token %}
-              {{ edicion.non_field_errors }}
               <fieldset>
                 <legend>{% include "_icono.html" with nombre="file-text" %}El problema</legend>
                 <div class="campo">{{ edicion.titulo.as_field_group }}</div>
