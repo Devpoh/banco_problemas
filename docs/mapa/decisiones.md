@@ -37,6 +37,8 @@ Una entrada por decisión: **fecha — qué — por qué**.
 - 2026-12-09 — El administrador es el web master: no hay rol nuevo; reparte y sigue viendo y decidiendo todo — sustituye al rol web master aparte de la primera línea de este día.
 - 2026-12-09 — El admin debe ver fecha y hora de cada paso (envío, asignación, entrega de la revisión y lo demás) — lo necesita para gestionar los tiempos. El rol se sigue llamando «Administrador».
 - 2026-12-09 — La 5c va en dos entregas (reparto e historial primero; partes y tesis después), con contadores en la campana, plazo de revisión de 15 días, aviso al asignar la propia propuesta, tutor, constancia de la solución y primera parte ya rellenada — mejoras propuestas por Claude y aceptadas por el dueño.
+- 2026-12-09 — Commits firmados como Devpoh y sin coautoría de Claude; «hitos» son los Milestones de GitHub. Se rehízo el historial ya subido en un repositorio recreado por el dueño.
+- 2026-12-09 — El reparto guarda un campo `asignado` aparte de `responsable` (quien aprobó) y un modelo `Evento` solo de añadir; el envío no se duplica ahí, es `creado`.
 - Detalle y puntos provisionales: sección «Fase 5c» del plan maestro.
 
 ## Técnicas

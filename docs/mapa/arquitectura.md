@@ -60,7 +60,8 @@ Una sola aplicación Django, renderizada en servidor, con PostgreSQL. Cada app d
 - **Proyecto:** nombre, descripción, temática e institución.
 - **Problema:** título, descripción, justificación e impacto, palabras clave, entidad beneficiaria,
   nivel, institución, temáticas, proyecto, autor, anonimato, estado, motivo, `fusionado_en`,
-  responsable y fechas.
+  responsable (quien aprobó), asignado (quien debe revisar) y fechas.
+- **Evento:** historial de un problema: tipo, quién, a quién y cuándo. Solo se añade.
 - **ProblemaTematica:** une problema y temática, e impide borrar una temática en uso.
 - **Adjunto:** problema, archivo y nombre original.
 

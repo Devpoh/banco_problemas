@@ -168,6 +168,9 @@ Lo marcado *(provisional)* lo propuso Claude y el dueño aún no lo confirmó.
 - Al marcar una parte resuelta se guarda el **año** y un **enlace o referencia** a la tesis.
 - La primera parte de un problema aparece ya rellenada con su título.
 
+**Por decidir antes de las solicitudes de tesis:** un publicado sin nadie asignado no tiene quién acepte
+las solicitudes, y «Sin asignar» solo lista pendientes.
+
 ### Pasos
 1. Entorno de desarrollo y `verificar` en verde sobre el punto de partida (cierra de paso la 5b).
 2. Permisos de reparto: el investigador solo ve y decide lo asignado.
