@@ -40,7 +40,7 @@
       <div class="revision">
         <div class="revision__ficha">
           {% if edicion %}
-            <form class="hoja" id="form-edicion" method="post" action="{% url 'revisar' problema.pk %}">
+            <form class="hoja" id="form-edicion" method="post" enctype="multipart/form-data" action="{% url 'revisar' problema.pk %}">
               {% csrf_token %}
               {{ edicion.non_field_errors }}
               <fieldset>
@@ -67,6 +67,24 @@
                 <legend>{% include "_icono.html" with nombre="layout-list" %}Partes</legend>
                 <p class="helptext">Cada parte se resuelve con una tesis. Para publicar hace falta al menos una y que todas tengan nivel.</p>
                 {% include "problemas/_partes_formset.html" %}
+              </fieldset>
+              <fieldset>
+                <legend>{% include "_icono.html" with nombre="paperclip" %}Documentos de apoyo</legend>
+                <p class="helptext">Información para quien estudie el problema. {% if publicado %}Cualquiera puede verlos en la ficha pública.{% else %}Los ve el autor y, si se publica, cualquiera.{% endif %} Los cambios se aplican al guardar.</p>
+                {% if problema.adjuntos.all %}
+                  <ul class="documentos">
+                    {% for casilla in edicion.quitar %}
+                      {% with documento=casilla.data.value.instance %}
+                        <li>
+                          <a href="{% url 'descargar_adjunto' documento.pk %}">{% include "_icono.html" with nombre="download" %}<span>{{ documento.nombre_original }}</span></a>
+                          <label for="{{ casilla.id_for_label }}">{{ casilla.tag }}<span>Quitar<span class="solo-lectores"> {{ documento.nombre_original }}</span></span></label>
+                        </li>
+                      {% endwith %}
+                    {% endfor %}
+                  </ul>
+                  {{ edicion.quitar.errors }}
+                {% endif %}
+                <div class="campo">{{ edicion.adjuntos.as_field_group }}</div>
               </fieldset>
               <div class="hoja__acciones">
                 <button type="submit">{% include "_icono.html" with nombre="check" %}Guardar cambios</button>
@@ -97,9 +115,9 @@
             </section>
           {% endif %}
 
-          {% if problema.adjuntos.all %}
+          {% if not edicion and problema.adjuntos.all %}
             <section class="hoja" aria-labelledby="titulo-adjuntos">
-              <h2 id="titulo-adjuntos" class="revision__subtitulo">{% include "_icono.html" with nombre="paperclip" %}Adjuntos</h2>
+              <h2 id="titulo-adjuntos" class="revision__subtitulo">{% include "_icono.html" with nombre="paperclip" %}Documentos de apoyo</h2>
               <ul class="propuesta__adjuntos">
                 {% for adjunto in problema.adjuntos.all %}
                   <li><a href="{% url 'descargar_adjunto' adjunto.pk %}">{% include "_icono.html" with nombre="paperclip" %}{{ adjunto.nombre_original }}</a></li>

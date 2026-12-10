@@ -49,8 +49,15 @@
 
         <fieldset>
           <legend>{% include "_icono.html" with nombre="paperclip" %}Adjuntos</legend>
-          {% if corrigiendo and problema.adjuntos.all %}
-            <div class="campo">{{ formulario.quitar.as_field_group }}</div>
+          {% if corrigiendo %}
+            {% if formulario.quitar.field.queryset %}
+              <div class="campo">{{ formulario.quitar.as_field_group }}</div>
+            {% endif %}
+            {% for adjunto in problema.adjuntos.all %}
+              {% if adjunto.de_revision %}
+                <p class="helptext">Quien revisa añadió <a href="{% url 'descargar_adjunto' adjunto.pk %}">{{ adjunto.nombre_original }}</a>. Se queda con la propuesta y cuenta para el límite.</p>
+              {% endif %}
+            {% endfor %}
           {% endif %}
           <div class="campo">{{ formulario.adjuntos.as_field_group }}</div>
         </fieldset>

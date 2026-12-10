@@ -32,6 +32,9 @@ MAX_MOTIVO = 2000
 MAX_CANDIDATAS_VISIBLES = 50
 MAX_TEXTO_BUSQUEDA = 100
 TEXTO_CONFIRMAR = "Entiendo que esta decisión no se puede deshacer."
+AYUDA_ADJUNTOS = (
+    f"PDF, DOCX, PNG o JPG. Hasta {MAX_ADJUNTOS} archivos de {MAX_MB_ADJUNTO} MB cada uno."
+)
 
 
 class SeleccionMultiple(forms.FileInput):
@@ -75,13 +78,7 @@ class ProblemaForm(forms.ModelForm):  # type: ignore[type-arg]
         label="Proyecto (opcional)",
         help_text="Elige uno de la misma institución si el problema forma parte de un proyecto.",
     )
-    adjuntos = ArchivosField(
-        required=False,
-        label="Adjuntos (opcional)",
-        help_text=(
-            f"PDF, DOCX, PNG o JPG. Hasta {MAX_ADJUNTOS} archivos de {MAX_MB_ADJUNTO} MB cada uno."
-        ),
-    )
+    adjuntos = ArchivosField(required=False, label="Adjuntos (opcional)", help_text=AYUDA_ADJUNTOS)
 
     class Meta:
         model = Problema
@@ -114,8 +111,10 @@ class CorregirForm(ProblemaForm):
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
-        # Solo los adjuntos de este problema: un id ajeno no es una opción válida.
-        self.fields["quitar"].queryset = self.instance.adjuntos.all()  # type: ignore[attr-defined]
+        # Solo los suyos y de este problema: otro id no es una opción válida.
+        self.fields["quitar"].queryset = self.instance.adjuntos.filter(  # type: ignore[attr-defined]
+            de_revision=False
+        )
 
 
 class RevisionForm(forms.ModelForm):  # type: ignore[type-arg]
@@ -133,6 +132,12 @@ class RevisionForm(forms.ModelForm):  # type: ignore[type-arg]
         widget=forms.CheckboxSelectMultiple,
         label="Temáticas",
         help_text="Al menos una para publicar.",
+    )
+    adjuntos = ArchivosField(
+        required=False, label="Añadir documentos (opcional)", help_text=AYUDA_ADJUNTOS
+    )
+    quitar = CampoAdjuntos(
+        queryset=Adjunto.objects.none(), required=False, widget=forms.CheckboxSelectMultiple
     )
 
     class Meta:
@@ -153,6 +158,7 @@ class RevisionForm(forms.ModelForm):  # type: ignore[type-arg]
         self.fields["proyecto"].queryset = Proyecto.objects.filter(  # type: ignore[attr-defined]
             institucion_id=self.instance.institucion_id
         ).select_related("institucion")
+        self.fields["quitar"].queryset = self.instance.adjuntos.all()  # type: ignore[attr-defined]
 
 
 class MotivoForm(forms.Form):

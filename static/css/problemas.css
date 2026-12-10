@@ -17,6 +17,10 @@
 .campo--casilla label { margin: 0; font-weight: var(--peso-normal); }
 .campo--casilla .helptext { flex-basis: 100%; margin: 0; }
 .campo input[type="file"] { padding-block: 0.5rem; }
+/* Un nombre de archivo largo y sin espacios no puede ensanchar la página en el móvil. */
+.campo [id$="quitar"] label { display: flex; align-items: center; gap: var(--espacio-2); min-height: var(--objetivo-clic); margin: 0; color: var(--tinta); font-weight: var(--peso-normal); overflow-wrap: anywhere; }
+.campo [id$="quitar"] input { flex: none; }
+.hoja .helptext a { overflow-wrap: anywhere; }
 .hoja__acciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-3); }
 
 .aviso { display: flex; gap: var(--espacio-3); margin: 0 0 var(--espacio-4); padding: 0.875rem var(--espacio-3); border: 1px solid #c9d0ee; border-radius: var(--radio); background: var(--azul-velo); color: var(--azul-hondo); }

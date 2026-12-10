@@ -40,7 +40,7 @@ from banco.problemas.permisos import (
     puede_revisar,
     puede_ver,
 )
-from banco.problemas.validadores import DatoInvalido
+from banco.problemas.validadores import AdjuntoInvalido, DatoInvalido
 
 MENSAJE_ASIGNADA = "Propuesta asignada."
 # Pasos que da el autor: en una propuesta anónima no se dice quién fue.
@@ -222,23 +222,35 @@ def revisar_propuesta(request: HttpRequest, pk: int) -> HttpResponse:
     usuario, problema = _revisable(request, pk)
     if request.method != "POST":
         return _pantalla(request, problema)
-    formulario = RevisionForm(request.POST, instance=copy(problema))
+    formulario = RevisionForm(request.POST, request.FILES, instance=copy(problema))
     partes = _formulario_de_partes(problema, request.POST)
     # Se validan los dos: así un error en uno no oculta los del otro.
     if not all([formulario.is_valid(), partes.is_valid()]):
         return _pantalla(request, problema, edicion=formulario, partes=partes)
     aprobar = CAMPO_APROBAR in request.POST
     filas = filas_de(partes)
+    documentos = (
+        formulario.cleaned_data["adjuntos"],
+        [adjunto.pk for adjunto in formulario.cleaned_data["quitar"]],
+    )
     try:
         if aprobar:
             servicios_revision.editar_y_aprobar(
-                problema.pk, usuario, formulario.cleaned_data, _url_seguimiento(request), filas
+                problema.pk,
+                usuario,
+                formulario.cleaned_data,
+                _url_seguimiento(request),
+                filas,
+                *documentos,
             )
         else:
-            servicios_revision.editar(problema.pk, usuario, formulario.cleaned_data, filas)
+            servicios_revision.editar(
+                problema.pk, usuario, formulario.cleaned_data, filas, *documentos
+            )
     except (TransicionInvalida, DatoInvalido) as error:
         # Se queda en la ficha para no perder lo escrito.
-        formulario.add_error(None, str(error))
+        campo = "adjuntos" if isinstance(error, AdjuntoInvalido) else None
+        formulario.add_error(campo, str(error))
         return _pantalla(request, problema, edicion=formulario, partes=partes)
     if aprobar:
         messages.success(request, MENSAJE_APROBADA)
