@@ -2,33 +2,28 @@
 
 > Las cuatro primeras claves las lee el hook de inicio. Se actualiza al cerrar cada paso y cada fase.
 
-modo: paso a paso
-fase: 5c cerrada (2026-12-10) con el visto bueno del dueño para cerrar sus hitos e incidencias (#9, #12 a #15); reparto, partes, solicitudes de tesis, resolución con estado automático, documentos de apoyo y catálogo por partes. Falta el recorrido real del dueño en el navegador
-modelo: la 5c se hizo con Sonnet 5.5 · high y advisor Opus 5.5; no hay fase siguiente en marcha
-siguiente: el trabajo acaba aquí. La Fase 6 (producción) no se toca sin que el dueño lo pida. Queda su recorrido en el navegador de las Fases 1, 3, 4, 5, 5b (incluido htmx) y 5c; lo que encuentre se corrige. Si se retoma, subagentes PROHIBIDOS: la revisión se hace leyendo el diff en la sesión principal. Commits como Devpoh sin línea de Claude
+modo: automático (pedido del dueño para la 5d, 2026-12-10)
+fase: 5d en curso, rama `fase-05d-correcciones`, hito 15 e incidencia #20; paso 1 (nombre en las cuentas) cerrado en f06d19b y subido
+modelo: Sonnet 5.5 con advisor
+siguiente: paso 2, el aviso de errores arriba en proponer, corregir y revisar; después el recorrido en navegador, `/cerrar-fase`, integrar en `main` y borrar lo de la prueba. La Fase 6 no se toca. Subagentes PROHIBIDOS. Commits como Devpoh sin línea de Claude
 
-## Cierre de la 5c (2026-12-10)
-- Sabotaje de todo el proyecto: 291 detectados, 0 vivos (3 hilos, sin huella). Filtros de consultas a mano: 39 detectados, 0 vivos.
-- El sabotaje en paralelo daba «detectados» falsos (copias con la misma base de pruebas): arreglado, ver `trampas.md`. Las cifras de commits anteriores salieron con ese fallo.
+## Hecho en la 5d
+- PR #19 integrado en `main`.
+- Paso 1: nombre y apellidos al registrarse, «Mi nombre» y freno al proponer, corregir y solicitar. Sin mirar todavía en el navegador (el registro con dos campos más debe caber sin scroll).
 
-## Confirmado por el dueño (2026-12-10)
-- Aprobadas las diez decisiones que estaban en esta lista (documentos, «Partes y tesis», catálogo y Fase 5); anotado en `decisiones.md`.
-- `abrir-servidor.bat` se queda como está.
+## Paso 2, ya pensado
+- Un include `templates/_errores.html` para `formulario.html` y `revisar.html`, arriba, con un enlace `#id` a cada campo, `role="alert"`, `tabindex="-1"` y `autofocus`; sin JavaScript.
+- La lista la arma `banco/problemas/formularios_errores.py` (con su `test_formularios_errores.py`, para que el sabotaje lo vea): generales, campos, filas de partes (`id_partes-N-campo`), grupos de casillas (`<auto_id>_0`) y, al revisar, también devolver, rechazar, fusionar y asignar.
+- `scroll-margin-top` con `--alto-cabecera` para que la cabecera fija no tape el campo, y avisar de que hay que volver a elegir los archivos si se habían subido.
 
-## Recorrido en navegador hecho por Claude (2026-12-10), no sustituye al del dueño
-Sobre una copia en `localhost:8010` con base aparte. Funcionó: buscar y filtrar con htmx, ficha por partes, registro y confirmación, proponer, asignar, publicar con documento, devolver y corregir, pedir, aceptar y resolver una parte, y el 404 de lo privado. Sin probar: vista móvil, rechazar, fusionar, liberar y el panel de administración.
-
-Fallos hallados, **sin corregir**:
-1. El registro solo pide correo y contraseña y no hay pantalla para poner el nombre (solo el panel). Quien se registra aparece como «Usuario sin nombre» ante quien revisa y en la ficha pública.
-2. En proponer y en la ficha de revisión, un error de un campo recarga la página arriba y queda varias pantallas abajo, sin aviso (los errores generales sí salen arriba).
+## Recorrido en navegador pendiente
+- Copia en `localhost:8010` con `POSTGRES_DB=banco_recorrido` y `EMAIL_HOST` vacío; clave de prueba a las cuentas de ejemplo con un script en `.temporal/`. No tocar el portal del 8000 ni sus datos.
+- Falta probar: móvil, rechazar, fusionar, liberar, panel de administración y lo nuevo de la 5d.
+- Móvil: la ventana de Chrome no se estrecha y `X-Frame-Options` es DENY; para la copia del 8010, unos ajustes propios en `.temporal/` con `SAMEORIGIN` permiten un iframe de 360 px. Edge sin ventana: avisar antes (McAfee).
 
 ## Pendiente del dueño
-- Decidir cómo arreglar el fallo 1 (propuesta: pedir nombre y apellidos al registrarse y dar una pantalla para cambiarlos).
-- Recorrido en el navegador de las Fases 1, 3, 4, 5, 5b (incluido htmx) y 5c: aún sin hacer (2026-12-10).
-- Borrar, si quiere, lo que dejó el recorrido de Claude: la base `banco_recorrido` y `media/adjuntos/b287c4e6faf54abbba88df779ee05e38.pdf`.
-- Siguen provisionales en `decisiones.md`, sin preguntar todavía: los avisos solo al autor (2026-11-22) y, de la 5c, lo de partes, solicitudes de tesis, lo público de una tesis, estado automático, liberar y resolver, documentos subidos por quien revisa y publicado sin asignado. También los puntos provisionales de la sección «Fase 5c» del plan maestro.
-- Para la próxima vez que se toque `test_flujo.py` (517 líneas): dividirlo antes de añadir más.
-- Servidor de producción (antes de la Fase 6).
-- Clave de Resend y dominio verificado (antes de probar correos reales; sin ellos salen por consola).
-- Nombre público del portal (antes del pulido visual final).
-- Para la Fase 6 (anotado): limitar el tamaño total de la subida en el servidor web, y que el usuario de la base pueda crear la extensión `unaccent`.
+- Recorrido en el navegador de las Fases 1, 3, 4, 5, 5b (incluido htmx), 5c y 5d.
+- Provisionales en `decisiones.md`: las cuatro de la 5d; los avisos solo al autor (2026-11-22); de la 5c, partes, solicitudes de tesis, lo público de una tesis, estado automático, liberar y resolver, documentos de quien revisa y publicado sin asignado; y los puntos provisionales de «Fase 5c» del plan maestro.
+- Al tocar `test_flujo.py` o `test_vistas_autor.py` (más de 500 líneas), dividirlos antes de añadir; `test_servicios.py` está en 499.
+- Servidor de producción, clave de Resend con dominio verificado y nombre público del portal.
+- Para la Fase 6: limitar el tamaño total de la subida en el servidor web y que el usuario de la base pueda crear la extensión `unaccent`.
