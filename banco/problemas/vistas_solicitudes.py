@@ -20,6 +20,7 @@ from banco.problemas import (
     servicios_solicitudes,
 )
 from banco.problemas.flujo import ESTADOS_PUBLICOS, TransicionInvalida, validar_solicitud
+from banco.problemas.formularios_errores import errores_de
 from banco.problemas.formularios_solicitudes import LiberarForm, ResolverForm, SolicitudForm
 from banco.problemas.models import Parte, Problema, Solicitud
 from banco.problemas.permisos import falta_nombre, puede_revisar, puede_solicitar
@@ -141,8 +142,8 @@ def _sobre_parte(
     parte = get_object_or_404(Parte.objects.select_related("problema"), pk=pk)
     problema = _del_problema(request, parte.problema)
     if not formulario.is_valid():
-        for campo, errores in formulario.errors.items():
-            messages.error(request, f"{formulario.fields[campo].label}: {errores[0]}")
+        for aviso in errores_de(formulario):
+            messages.error(request, aviso.texto)
     else:
         try:
             accion(_usuario(request), _url_mis_propuestas(request))

@@ -135,3 +135,15 @@ def test_asignar_sin_elegir_a_nadie_se_avisa_arriba() -> None:
     respuesta = entrar(crear_admin()).post(reverse("asignar", args=[problema.pk]), {})
 
     assert anclas(respuesta) == ["id_destinatario"]
+
+
+def test_liberar_sin_confirmar_lo_dice_sin_doble_puntuacion() -> None:
+    problema = asignado_en_estado(crear_autor(), Estado.DISPONIBLE.value)
+    parte = problema.partes.get()
+    cliente = entrar(crear_investigador(problema.institucion))
+
+    respuesta = cliente.post(reverse("liberar_parte", args=[parte.pk]), follow=True)
+
+    assert [str(mensaje) for mensaje in respuesta.context["messages"]] == [
+        "Confirmo que esta tesis ya no se está haciendo: Este campo es obligatorio."
+    ]
