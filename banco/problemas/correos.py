@@ -11,8 +11,9 @@ from banco.problemas.flujo import (
     ESTADOS_PUBLICOS,
     ETIQUETAS_ESTADO,
     Estado,
+    EstadoSolicitud,
 )
-from banco.problemas.models import Problema
+from banco.problemas.models import Problema, Solicitud
 
 registro = logging.getLogger(__name__)
 
@@ -72,6 +73,23 @@ CUERPO_FUSIONADA = (
     "Conservas el crédito como autor.\n\n"
     "Puedes seguir su estado aquí:\n{url}\n"
 )
+AVISOS_SOLICITUD: dict[str, tuple[str, str]] = {
+    EstadoSolicitud.ACEPTADA.value: (
+        "Aceptaron tu solicitud de tesis: {parte}",
+        "fue aceptada: la parte es tuya",
+    ),
+    EstadoSolicitud.RECHAZADA.value: (
+        "No se aceptó tu solicitud de tesis: {parte}",
+        "no se aceptó",
+    ),
+}
+# No nombra a quien decidió ni a los demás solicitantes.
+CUERPO_SOLICITUD = (
+    "Hola{saludo},\n\n"
+    "Tu solicitud de la parte «{parte}» del problema «{titulo}», con la tesis «{tesis}», "
+    "{situacion}.\n\n"
+    "Puedes verla aquí:\n{url}\n"
+)
 ESTADOS_AVISO_FUSIONADOS = frozenset({*ESTADOS_PUBLICOS, Estado.RECHAZADA})
 # Al conectar salta `TimeoutError`; si calla ya conectado, smtplib lo convierte en el otro.
 SIN_RESPUESTA = (TimeoutError, SMTPServerDisconnected)
@@ -126,6 +144,31 @@ def avisar_asignacion(problema_id: int, destinatario_id: int, url_revision: str)
         destinatario.email,
         ASUNTO_ASIGNADA.format(titulo=titulo),
         CUERPO_ASIGNADA.format(saludo=_saludo(destinatario), titulo=titulo, url=url_revision),
+    )
+
+
+def avisar_solicitud(solicitud_id: int, url_solicitudes: str) -> None:
+    solicitud = (
+        Solicitud.objects.select_related("parte__problema", "solicitante")
+        .filter(pk=solicitud_id)
+        .first()
+    )
+    if solicitud is None or solicitud.estado not in AVISOS_SOLICITUD:
+        return
+    asunto, situacion = AVISOS_SOLICITUD[solicitud.estado]
+    parte = _una_linea(solicitud.parte.titulo)
+    _enviar(
+        solicitud.parte.problema_id,
+        solicitud.solicitante.email,
+        asunto.format(parte=parte),
+        CUERPO_SOLICITUD.format(
+            saludo=_saludo(solicitud.solicitante),
+            parte=parte,
+            titulo=_una_linea(solicitud.parte.problema.titulo),
+            tesis=_una_linea(solicitud.titulo_tesis),
+            situacion=situacion,
+            url=url_solicitudes,
+        ),
     )
 
 

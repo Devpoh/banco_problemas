@@ -39,6 +39,8 @@ SABOTEABLES = {
     "servicios",
     "servicios_revision",
     "servicios_reparto",
+    "servicios_partes",
+    "servicios_solicitudes",
     "consultas",
     "consultas_reparto",
     "formularios",

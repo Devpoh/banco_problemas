@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from allauth.account.models import EmailAddress
 from django.core.files.uploadedfile import SimpleUploadedFile
 
 from banco.cuentas.models import Institucion, Usuario
@@ -25,6 +26,13 @@ def crear_institucion(nombre: str = "Universidad de Ñames", **campos: Any) -> I
 
 def crear_autor(correo: str = "ana@ejemplo.cu", **campos: Any) -> Usuario:
     return Usuario.objects.create_user(correo, CLAVE, **campos)
+
+
+def crear_tesista(correo: str = "tesista@ejemplo.cu", **campos: Any) -> Usuario:
+    """Una cuenta con el correo verificado: la única que puede solicitar una parte."""
+    usuario = crear_autor(correo, **campos)
+    EmailAddress.objects.create(user=usuario, email=usuario.email, verified=True, primary=True)
+    return usuario
 
 
 def crear_investigador(institucion: Institucion | None = None) -> Usuario:

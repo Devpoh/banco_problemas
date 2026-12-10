@@ -9,6 +9,7 @@ Problemas, su clasificación, sus estados y quién puede actuar sobre ellos. Pue
 - `banco/problemas/migrations/0006_partes.py` — crea las partes y convierte cada problema con nivel en uno de una parte [migración del nivel]
 - `banco/problemas/migrations/0007_quitar_nivel_del_problema.py` — quita `Problema.nivel`; al deshacer lo restaura desde la primera parte [migración del nivel]
 - `banco/problemas/servicios_partes.py` — crear, corregir y borrar partes de un problema ya bloqueado; solo se borra una libre [partes]
+- `banco/problemas/servicios_solicitudes.py` — solicitar una parte libre con tutor, aceptar (ocupa la parte y rechaza las demás) y rechazar [tesis, solicitudes]
 - `banco/problemas/formularios_partes.py` — formset de partes (sugeridas por el autor, fijadas por quien revisa) y `filas_de` [partes, forms]
 - `banco/problemas/migrations/0004_asignado_y_eventos.py` — a quién está asignado cada problema y su historial
 - `banco/problemas/migrations/0005_asignar_publicados.py` — deja lo ya publicado a cargo de quien lo aprobó
@@ -25,7 +26,7 @@ Problemas, su clasificación, sus estados y quién puede actuar sobre ellos. Pue
 - `banco/problemas/validadores.py` — adjuntos (cantidad, tamaño, contenido real) y proyecto de la misma institución; puro [archivos, DOCX]
 - `banco/problemas/servicios.py` — proponer (con partes sugeridas) y corregir con sus adjuntos y avisos [transacciones]
 - `banco/problemas/servicios_revision.py` — editar, aprobar, devolver, rechazar, fusionar y seguimiento [revisión, decisiones]
-- `banco/problemas/correos.py` — avisos a autores de recepción, decisiones y fusiones; un fallo se registra y no revierte [email]
+- `banco/problemas/correos.py` — avisos a autores de recepción, decisiones y fusiones, y a quien solicita una tesis; un fallo se registra y no revierte [email]
 - `banco/problemas/formularios.py` — proponer, corregir, clasificar, motivo, fusión y filtros del catálogo [forms]
 - `banco/problemas/consultas.py` — propuestas de un autor, bandejas, candidatas a principal, catálogo con búsqueda en español, ficha pública y créditos [queries, cola, filtros]
 - `banco/problemas/vistas_autor.py` — proponer, Mis propuestas y corregir; vistas finas que llaman a servicios [autor]
