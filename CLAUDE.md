@@ -93,8 +93,20 @@ Stack cerrado: Django + PostgreSQL + plantillas + CSS propio + htmx 2 + django-a
 
 ## Git
 - Commit por paso (`git add <rutas>`, nunca `-A` a ciegas). Una rama por fase (`fase-01-base`).
-- Nunca `--force`, nunca `reset --hard`. Sin remoto: al cerrar la fase, respaldo `git bundle` en
+- Nunca `--force`, nunca `reset --hard`. Al cerrar la fase, además, respaldo `git bundle` en
   `D:\Respaldos\Banco-de-problemas\` (lo hace `cerrar.mjs fase`).
+- **Autor `Devpoh` (ya en la configuración local de git) y sin línea `Co-Authored-By`** (decisión del
+  dueño, 2026-12-09).
+- Remoto `github.com/Devpoh/banco_problemas`, **público**: nada de secretos ni datos reales de personas.
+
+## GitHub profesional (regla del dueño: se cumple siempre)
+Un trabajo no está terminado hasta que GitHub lo refleja:
+1. **Hito** por módulo o fase, con título uniforme (`Fase N · Nombre`) y descripción.
+2. **Incidencia** dentro del hito con «Objetivo», lista de tareas, etiquetas (`backend`, `interfaz`,
+   `seguridad`, `herramientas`, `documentacion`) y sus commits. Se marca lo hecho; nunca lo no probado.
+3. Commits que citan su incidencia (`Refs #8`). Hito e incidencia se cierran cuando el dueño lo aprueba.
+4. **README**, descripción y temas del repositorio al día en `main`.
+5. Sin fechas falsas: GitHub muestra cuándo se hizo cada cosa.
 
 ## Respuestas al dueño
 Concisas, en español, sin tablas largas: listas o prosa corta.
