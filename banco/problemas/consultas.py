@@ -7,13 +7,18 @@ from typing import NamedTuple
 
 from django.contrib.postgres.lookups import Unaccent
 from django.contrib.postgres.search import SearchQuery, SearchRank, SearchVector
-from django.db.models import Prefetch, Q, QuerySet
+from django.db.models import Exists, OuterRef, Prefetch, Q, QuerySet
 
 from banco.cuentas.models import Institucion, Usuario
 from banco.cuentas.roles import Rol
 from banco.problemas.consultas_reparto import con_tiempos, sin_asignar
+from banco.problemas.consultas_solicitudes import (
+    con_solicitudes_por_decidir,
+    numero_por_decidir,
+    partes_con_tesis,
+)
 from banco.problemas.flujo import ESTADOS_ABIERTOS, ESTADOS_PUBLICOS, Estado
-from banco.problemas.models import Problema, Proyecto, Tematica
+from banco.problemas.models import Parte, Problema, Proyecto, Tematica
 from banco.problemas.permisos import puede_asignar
 
 PROPUESTAS_POR_PAGINA = 20
@@ -68,7 +73,14 @@ BANDEJAS: dict[str, Bandeja] = {
         "No hay propuestas rechazadas ni fusionadas.",
     ),
 }
-# Fuera de `BANDEJAS`, que reparte los estados sin repetirlos: esta filtra por asignación.
+# Fuera de `BANDEJAS`, que reparte los estados sin repetirlos: estas filtran por otra cosa.
+BANDEJA_SOLICITUDES = "solicitudes"
+SOLICITUDES = Bandeja(
+    "Solicitudes de tesis",
+    tuple(sorted(estado.value for estado in ESTADOS_PUBLICOS)),
+    ORDEN_ESPERA,
+    "No hay solicitudes de tesis por decidir.",
+)
 BANDEJA_SIN_ASIGNAR = "sin_asignar"
 SIN_ASIGNAR = Bandeja(
     "Sin asignar",
@@ -83,7 +95,7 @@ def propuestas_de(usuario: Usuario) -> QuerySet[Problema]:
     return (
         Problema.objects.filter(autor=usuario)
         .select_related("institucion", "fusionado_en")
-        .prefetch_related("adjuntos")
+        .prefetch_related("adjuntos", "partes")
     )
 
 
@@ -97,20 +109,20 @@ def _alcance(revisor: Usuario) -> QuerySet[Problema]:
 
 
 def bandejas_de(revisor: Usuario) -> dict[str, Bandeja]:
-    """«Sin asignar» es solo de quien reparte."""
+    """«Sin asignar» es solo de quien reparte; las solicitudes, de quien las decide."""
+    bandejas = {**BANDEJAS, BANDEJA_SOLICITUDES: SOLICITUDES}
     if puede_asignar(revisor):
-        return {BANDEJA_SIN_ASIGNAR: SIN_ASIGNAR, **BANDEJAS}
-    return BANDEJAS
+        return {BANDEJA_SIN_ASIGNAR: SIN_ASIGNAR, **bandejas}
+    return bandejas
 
 
 def cola_de(revisor: Usuario, nombre_bandeja: str) -> QuerySet[Problema]:
     bandeja = bandejas_de(revisor)[nombre_bandeja]
     base = sin_asignar() if nombre_bandeja == BANDEJA_SIN_ASIGNAR else _alcance(revisor)
-    return (
-        con_tiempos(base.filter(estado__in=bandeja.estados))
-        .select_related("institucion", "asignado")
-        .order_by(*bandeja.orden)
-    )
+    base = base.filter(estado__in=bandeja.estados)
+    if nombre_bandeja == BANDEJA_SOLICITUDES:
+        base = con_solicitudes_por_decidir(base)
+    return con_tiempos(base).select_related("institucion", "asignado").order_by(*bandeja.orden)
 
 
 def tareas_de(usuario: Usuario) -> list[tuple[str, int]]:
@@ -120,6 +132,7 @@ def tareas_de(usuario: Usuario) -> list[tuple[str, int]]:
         tareas.append((BANDEJA_SIN_ASIGNAR, sin_asignar().count()))
     propias = _alcance(usuario).filter(asignado=usuario, estado=Estado.PENDIENTE.value)
     tareas.append((BANDEJA_INICIAL, propias.count()))
+    tareas.append((BANDEJA_SOLICITUDES, numero_por_decidir(_alcance(usuario))))
     return [(bandeja, cantidad) for bandeja, cantidad in tareas if cantidad]
 
 
@@ -130,6 +143,7 @@ def ficha_de_revision() -> QuerySet[Problema]:
     ).prefetch_related(
         "adjuntos",
         "tematicas",
+        "partes",
         Prefetch("fusionados", queryset=Problema.objects.select_related("autor")),
     )
 
@@ -181,10 +195,12 @@ def catalogo(
     resultado = (
         Problema.objects.filter(estado__in=estados)
         .select_related("institucion")
-        .prefetch_related("tematicas")
+        .prefetch_related("tematicas", "partes")
     )
     if nivel:
-        resultado = resultado.filter(nivel=nivel)
+        # Exists y no `partes__nivel`: un join repetiría el problema y chocaría con la relevancia.
+        con_ese_nivel = Parte.objects.filter(problema=OuterRef("pk"), nivel=nivel)
+        resultado = resultado.filter(Exists(con_ese_nivel))
     if institucion:
         resultado = resultado.filter(institucion=institucion)
     if tematica:
@@ -229,6 +245,7 @@ def ficha_publica() -> QuerySet[Problema]:
         .prefetch_related(
             "adjuntos",
             "tematicas",
+            Prefetch("partes", queryset=partes_con_tesis()),
             Prefetch("fusionados", queryset=Problema.objects.select_related("autor")),
         )
     )

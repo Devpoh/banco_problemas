@@ -15,6 +15,7 @@ from banco.problemas import correos
 from banco.problemas.flujo import Estado, validar_transicion
 from banco.problemas.models import MAX_NOMBRE_ARCHIVO, Adjunto, Evento, Problema
 from banco.problemas.permisos import puede_corregir, puede_recibir
+from banco.problemas.servicios_partes import FilaParte, aplicar
 from banco.problemas.validadores import (
     validar_cambio_institucion,
     validar_cantidad,
@@ -69,7 +70,7 @@ def _campos_validos(datos: Mapping[str, Any]) -> dict[str, Any]:
     return campos
 
 
-def _validar_archivos(archivos: Sequence[Archivo], existentes: int) -> None:
+def validar_archivos(archivos: Sequence[Archivo], existentes: int) -> None:
     """Todo se comprueba antes de guardar nada: un archivo malo no deja medio problema."""
     validar_cantidad(existentes, len(archivos))
     for archivo in archivos:
@@ -78,13 +79,23 @@ def _validar_archivos(archivos: Sequence[Archivo], existentes: int) -> None:
         archivo.seek(0)
 
 
-def _guardar_archivos(problema: Problema, archivos: Sequence[Archivo]) -> None:
+def guardar_archivos(
+    problema: Problema, archivos: Sequence[Archivo], *, de_revision: bool = False
+) -> None:
     for archivo in archivos:
         Adjunto.objects.create(
             problema=problema,
             archivo=archivo,
             nombre_original=(archivo.name or "")[:MAX_NOMBRE_ARCHIVO],
+            de_revision=de_revision,
         )
+
+
+def borrar_adjuntos(adjuntos: Sequence[Adjunto]) -> None:
+    for adjunto in adjuntos:
+        # El archivo se borra del disco solo si la transacción se confirma.
+        transaction.on_commit(partial(adjunto.archivo.storage.delete, str(adjunto.archivo.name)))
+        adjunto.delete()
 
 
 def _avisar(problema_id: int, url_seguimiento: str, *, corregida: bool) -> None:
@@ -99,12 +110,14 @@ def proponer(
     datos: Mapping[str, Any],
     archivos: Sequence[Archivo],
     url_seguimiento: str,
+    partes: Sequence[FilaParte] = (),
 ) -> Problema:
-    """Crea una propuesta pendiente. Lanza `DatoInvalido` si el proyecto o un adjunto fallan."""
+    """Crea una propuesta pendiente con sus partes sugeridas. `DatoInvalido` si algo falla."""
     campos = _campos_validos(datos)
-    _validar_archivos(archivos, existentes=0)
+    validar_archivos(archivos, existentes=0)
     problema = Problema.objects.create(autor=autor, **campos)
-    _guardar_archivos(problema, archivos)
+    guardar_archivos(problema, archivos)
+    aplicar(problema, partes)
     _avisar(problema.pk, url_seguimiento, corregida=False)
     return problema
 
@@ -132,9 +145,9 @@ def corregir(
         campos["institucion"].pk,
         tiene_unidas=problema.fusionados.exists(),
     )
-    # Solo cuentan los adjuntos de este problema: un id ajeno no borra nada.
-    a_quitar = list(problema.adjuntos.filter(pk__in=quitar_ids))
-    _validar_archivos(archivos, existentes=problema.adjuntos.count() - len(a_quitar))
+    # Solo los suyos y de este problema: un id ajeno o de quien revisa no borra nada.
+    a_quitar = list(problema.adjuntos.filter(pk__in=quitar_ids, de_revision=False))
+    validar_archivos(archivos, existentes=problema.adjuntos.count() - len(a_quitar))
     for nombre, valor in campos.items():
         setattr(problema, nombre, valor)
     problema.estado = Estado.PENDIENTE.value
@@ -149,10 +162,7 @@ def corregir(
     registrar(problema, Evento.Tipo.CORREGIDA, usuario)
     if pierde_asignacion:
         registrar(problema, Evento.Tipo.SIN_ASIGNAR, usuario)
-    for adjunto in a_quitar:
-        # El archivo se borra del disco solo si la transacción se confirma.
-        transaction.on_commit(partial(adjunto.archivo.storage.delete, str(adjunto.archivo.name)))
-        adjunto.delete()
-    _guardar_archivos(problema, archivos)
+    borrar_adjuntos(a_quitar)
+    guardar_archivos(problema, archivos)
     _avisar(problema.pk, url_seguimiento, corregida=True)
     return problema

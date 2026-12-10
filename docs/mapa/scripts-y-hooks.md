@@ -38,6 +38,8 @@ Secciones: Scripts · Hooks · Reglas · Skills · Plan y ajustes
 - `.claude/skills/sabotear/SKILL.md` — método para llegar a 0 vivos
 - `.claude/skills/revisar-mapa/SKILL.md` — audita y repara los mapas
 - `.claude/skills/diseno-banco/SKILL.md` — lenguaje visual y UX; se usa junto a `frontend-design`
+- `.claude/skills/frontend-design/SKILL.md` — guía oficial de diseño visual distintivo (copiada del plugin oficial); se lee antes de tocar UI [diseño]
+- `.claude/skills/frontend-design/LICENSE.txt` — licencia de esa skill
 
 ## Plan y ajustes
 - `.claude/plans/plan-maestro.md` — plan aprobado

@@ -3,11 +3,19 @@
 > Las cuatro primeras claves las lee el hook de inicio. Se actualiza al cerrar cada paso y cada fase.
 
 modo: paso a paso
-fase: 5c — primera entrega (reparto, historial, contadores y plazo) hecha, pendiente de que el dueño la pruebe; la segunda (partes y tesis) sin empezar. La 5b (rediseño) está aprobada por el dueño (2026-12-09); entorno de desarrollo montado en este PC y `verificar` completo en verde (2026-12-09); no se corrieron sabotaje ni respaldo de la 5b
-modelo: la Fase 5c va con Sonnet 5.5 · high y advisor Opus 5.5, elegido por el dueño
-siguiente: el dueño prueba el reparto (admin y luego investigador). Con su visto bueno, segunda entrega en la rama `fase-05c-reparto-partes`: partes, tesis con tutor, constancia de la solución, primera parte rellenada y estado automático. Commits como Devpoh sin línea de Claude e hito de GitHub por módulo. Antes de producción, hacer el recorrido real de las Fases 1, 3, 4, 5 y 5b, incluido htmx. Subagentes PROHIBIDOS: la revisión se hace leyendo el diff en la sesión principal
+fase: 5c cerrada (2026-12-10) con el visto bueno del dueño para cerrar sus hitos e incidencias (#9, #12 a #15); reparto, partes, solicitudes de tesis, resolución con estado automático, documentos de apoyo y catálogo por partes. Falta el recorrido real del dueño en el navegador
+modelo: la 5c se hizo con Sonnet 5.5 · high y advisor Opus 5.5; no hay fase siguiente en marcha
+siguiente: el trabajo acaba aquí. La Fase 6 (producción) no se toca sin que el dueño lo pida. Queda su recorrido en el navegador de las Fases 1, 3, 4, 5, 5b (incluido htmx) y 5c; lo que encuentre se corrige. Si se retoma, subagentes PROHIBIDOS: la revisión se hace leyendo el diff en la sesión principal. Commits como Devpoh sin línea de Claude
+
+## Cierre de la 5c (2026-12-10)
+- Sabotaje de todo el proyecto: 291 detectados, 0 vivos (3 hilos, sin huella). Filtros de consultas a mano: 39 detectados, 0 vivos.
+- El sabotaje en paralelo daba «detectados» falsos (copias con la misma base de pruebas): arreglado, ver `trampas.md`. Las cifras de commits anteriores salieron con ese fallo.
 
 ## Pendiente del dueño
+- Confirmar tres decisiones del módulo 4: un investigador no asignado no adjunta a lo publicado de su institución (la incidencia #14 lo pedía); el límite de 3 es común, así que si quien revisa llena los tres huecos y la devuelve, el autor no puede subir nada hasta que quien revisa quite algo; y los documentos se guardan con «Guardar cambios», sin botón propio.
+- Confirmar tres decisiones del módulo 3 (paso B2): una constancia guardada no se corrige desde la pantalla, en las partes heredadas no se registra quién hizo la tesis y la pantalla de solicitudes pasó a llamarse «Partes y tesis».
+- Confirmar del módulo 5: «Solicitar esta parte» se ve aunque no haya sesión; el permiso se comprueba al pulsar (lleva a entrar o a confirmar el correo).
+- Para la próxima vez que se toque `test_flujo.py` (517 líneas): dividirlo antes de añadir más.
 - Servidor de producción (antes de la Fase 6).
 - Clave de Resend y dominio verificado (antes de probar correos reales; sin ellos salen por consola).
 - Nombre público del portal (antes del pulido visual final).

@@ -87,9 +87,19 @@ Para iniciar sesión, pulsa "Entrar" en la parte superior. Para salir, "Cerrar s
     que llevan más de 15 días salen como "Atrasada".
   - Como investigador (investigador@example.com): abre "Revisar propuestas". Solo
     aparece lo que el administrador te asignó. Al abrir una puedes corregirla,
-    ponerle nivel y temática y pulsar "Guardar y aprobar"; o bien devolverla al
-    autor con un motivo, rechazarla o fusionarla con otra parecida. En un problema
-    ya publicado también puedes marcarlo "en desarrollo" y después "resuelto".
+    dividirla en partes (cada una con su nivel), ponerle temática, añadir
+    documentos de apoyo y pulsar "Guardar y aprobar"; o bien devolverla al autor
+    con un motivo, rechazarla o fusionarla con otra parecida.
+  - Partes y tesis: abre en el catálogo "Predicción de apagones". Tiene tres
+    partes: una resuelta, con el año y el enlace de su tesis; una en desarrollo,
+    con el título y los nombres de quienes la hacen; y una libre.
+  - Pedir una tesis (miembro@example.com): abre "Trazabilidad de la producción
+    agrícola", pulsa "Solicitar esta parte" y escribe el título y el tutor. En
+    "Mis propuestas" verás en qué quedó tu solicitud.
+  - Decidirla (investigador@example.com): en la campana, o en "Solicitudes de
+    tesis", entra en el problema. En "Partes y tesis" puedes aceptar o rechazar
+    y, después, resolver la parte con el año y la referencia de la tesis, o
+    liberarla si se abandonó. El estado del problema cambia solo según sus partes.
   - El administrador tiene además el "Panel de administración" (también en
     http://127.0.0.1:8000/admin/) para gestionar usuarios, instituciones,
     temáticas y proyectos.
@@ -111,7 +121,8 @@ pendiente, disponible, en desarrollo, resuelto, devuelto, rechazado y fusionado.
     sale de tu PC: el enlace aparece escrito en la ventana negra. Cópialo y
     pégalo en el navegador. Es lo normal en esta versión de prueba.
   - Para volver a empezar de cero: cierra el portal, borra la carpeta "datos" y
-    abre INICIAR.bat. Se recreará la base con los datos de ejemplo.
+    abre INICIAR.bat. Se recreará la base con los datos de ejemplo. Hazlo también
+    si ya habías usado una versión anterior y quieres ver los ejemplos nuevos.
 
 
 6. PARA QUIEN QUIERA CURIOSEAR EL PROYECTO

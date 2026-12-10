@@ -9,8 +9,14 @@ from django.core import mail
 
 from banco.problemas import correos
 from banco.problemas.flujo import Estado
-from banco.problemas.models import Problema
-from pruebas.problemas.ayudas import crear_autor, crear_problema, en_estado
+from banco.problemas.models import Problema, Solicitud
+from pruebas.problemas.ayudas import (
+    crear_autor,
+    crear_problema,
+    crear_solicitud,
+    crear_tesista,
+    en_estado,
+)
 
 pytestmark = pytest.mark.django_db
 URL = "https://banco.ejemplo.cu/problemas/mis-propuestas/"
@@ -270,3 +276,76 @@ def test_si_el_servidor_deja_de_responder_a_mitad_no_sigue(
     with caplog.at_level(logging.ERROR):
         correos.avisar_decision(principal.pk, URL)
     assert intentos == [[principal.autor.email], ["siguiente@ejemplo.cu"]]
+
+
+# --- decisión sobre una solicitud de tesis ---
+
+
+def solicitud_de(estado: str, **campos: Any) -> Solicitud:
+    problema = en_estado(crear_autor("autor-privado@ejemplo.cu"), "disponible")
+    return crear_solicitud(
+        problema.partes.get(), crear_tesista(first_name="Carla"), estado=estado, **campos
+    )
+
+
+def test_aviso_de_solicitud_aceptada_dice_que_la_parte_es_suya() -> None:
+    solicitud = solicitud_de("aceptada", titulo_tesis="Modelo\nde alertas")
+    correos.avisar_solicitud(solicitud.pk, URL)
+    correo = mail.outbox[0]
+    assert correo.to == [solicitud.solicitante.email]
+    assert correo.subject == f"Aceptaron tu solicitud de tesis: {solicitud.parte.titulo}"
+    assert "Hola Carla," in correo.body
+    assert "con la tesis «Modelo de alertas», fue aceptada: la parte es tuya." in correo.body
+    assert URL in correo.body
+    assert "autor-privado@ejemplo.cu" not in correo.body
+
+
+def test_aviso_de_solicitud_rechazada_dice_que_no_se_acepto() -> None:
+    solicitud = solicitud_de("rechazada")
+    correos.avisar_solicitud(solicitud.pk, URL)
+    assert mail.outbox[0].subject.startswith("No se aceptó tu solicitud de tesis: ")
+    assert "«Mi tesis», no se aceptó." in mail.outbox[0].body
+
+
+def test_una_solicitud_pendiente_no_se_avisa() -> None:
+    correos.avisar_solicitud(solicitud_de("pendiente").pk, URL)
+    assert mail.outbox == []
+
+
+def test_avisar_una_solicitud_que_ya_no_existe_no_falla() -> None:
+    correos.avisar_solicitud(ID_INEXISTENTE, URL)
+    assert mail.outbox == []
+
+
+def test_un_fallo_de_envio_de_la_solicitud_se_registra_y_no_se_propaga(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    solicitud = solicitud_de("aceptada")
+    romper_para(monkeypatch, solicitud.solicitante.email)
+    with caplog.at_level(logging.ERROR):
+        correos.avisar_solicitud(solicitud.pk, URL)
+    assert "No se pudo enviar el aviso del problema" in caplog.text
+
+
+# --- asignación a quien revisa ---
+
+
+@pytest.mark.parametrize("que_falta", ["problema", "destinatario"])
+def test_avisar_una_asignacion_cuyo_problema_o_destinatario_ya_no_existe_no_falla(
+    que_falta: str,
+) -> None:
+    problema = crear_problema(crear_autor())
+    destinatario = crear_autor("revisor@ejemplo.cu")
+    problema_id = ID_INEXISTENTE if que_falta == "problema" else problema.pk
+    destinatario_id = ID_INEXISTENTE if que_falta == "destinatario" else destinatario.pk
+    correos.avisar_asignacion(problema_id, destinatario_id, URL)
+    assert mail.outbox == []
+
+
+def test_avisar_una_asignacion_escribe_a_quien_revisa() -> None:
+    problema = crear_problema(crear_autor(), titulo="Radar\ncostero")
+    destinatario = crear_autor("revisor@ejemplo.cu", first_name="Rosa")
+    correos.avisar_asignacion(problema.pk, destinatario.pk, URL)
+    assert [correo.to for correo in mail.outbox] == [[destinatario.email]]
+    assert mail.outbox[0].subject == "Tienes una propuesta por revisar: Radar costero"
+    assert "Hola Rosa," in mail.outbox[0].body

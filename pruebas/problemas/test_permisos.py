@@ -16,6 +16,7 @@ from banco.problemas.permisos import (
     puede_proponer,
     puede_recibir,
     puede_revisar,
+    puede_solicitar,
     puede_ver,
 )
 
@@ -271,3 +272,17 @@ def test_sesion_no_autenticada_no_fusiona_aunque_traiga_rol() -> None:
         is_authenticated=False, pk=ID_OTRO, rol=Rol.INVESTIGADOR, institucion_id=UCI
     )
     assert puede_fusionar_en(falso, problema("disponible")) is False
+
+
+@pytest.mark.parametrize("rol", list(Rol))
+def test_cualquier_rol_con_correo_verificado_solicita_una_parte(rol: Rol) -> None:
+    assert puede_solicitar(persona(rol), correo_verificado=True) is True
+
+
+@pytest.mark.parametrize("rol", list(Rol))
+def test_sin_correo_verificado_no_solicita(rol: Rol) -> None:
+    assert puede_solicitar(persona(rol), correo_verificado=False) is False
+
+
+def test_anonimo_no_solicita_aunque_se_diga_verificado() -> None:
+    assert puede_solicitar(AnonymousUser(), correo_verificado=True) is False

@@ -31,10 +31,10 @@
 .filtros__quitar a { display: inline-flex; align-items: center; gap: 0.4rem; min-height: var(--objetivo-clic); font-weight: var(--peso-fuerte); }
 
 /* Resultados */
-.resultados { display: grid; gap: var(--espacio-3); padding-top: var(--espacio-4); }
+.resultados { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espacio-3); padding-top: var(--espacio-4); }
 .resultados__resumen { margin: 0; color: var(--tinta-suave); font-weight: var(--peso-fuerte); }
 .buscador-portada:has(.htmx-request) ~ .resultados { opacity: 0.55; }
-.tarjetas { display: grid; gap: var(--espacio-3); margin: 0; padding: 0; list-style: none; }
+.tarjetas { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espacio-3); margin: 0; padding: 0; list-style: none; }
 .tarjeta { position: relative; display: flex; flex-direction: column; gap: 0.75rem; padding: var(--espacio-4); border: var(--linea); border-radius: var(--radio-lg); background: var(--blanco); box-shadow: var(--sombra-1); transition: box-shadow 0.15s, border-color 0.15s; }
 .tarjeta:hover { border-color: #b3bbdc; box-shadow: var(--sombra-2); }
 .tarjeta:focus-within { outline: 3px solid var(--azul-medio); outline-offset: 2px; }

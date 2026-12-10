@@ -13,6 +13,7 @@ from banco.problemas.formularios import (
     MAX_TEXTO_BUSQUEDA,
     TEXTO_CONFIRMAR,
     ArchivosField,
+    AsignarForm,
     CorregirForm,
     FiltrosCatalogoForm,
     FusionForm,
@@ -140,6 +141,16 @@ def test_quitar_ofrece_solo_los_adjuntos_del_problema() -> None:
     assert [etiqueta for _, etiqueta in formulario.fields["quitar"].choices] == ["mio.pdf"]
 
 
+def test_el_autor_no_puede_marcar_lo_que_anadio_quien_revisa_y_quien_revisa_si() -> None:
+    problema = crear_problema(crear_autor())
+    mio = Adjunto.objects.create(problema=problema, archivo=pdf(), nombre_original="mio.pdf")
+    guia = Adjunto.objects.create(
+        problema=problema, archivo=pdf(), nombre_original="guia.pdf", de_revision=True
+    )
+    assert list(CorregirForm(instance=problema).fields["quitar"].queryset) == [mio]
+    assert list(RevisionForm(instance=problema).fields["quitar"].queryset) == [mio, guia]
+
+
 # --- revisión ---
 
 
@@ -150,7 +161,6 @@ def datos_revision(**cambios: Any) -> dict[str, Any]:
         "justificacion": "Impacto",
         "palabras_clave": "datos",
         "entidad_beneficiaria": "UCI",
-        "nivel": "maestria",
         "proyecto": "",
         "tematicas": [],
     }
@@ -159,9 +169,36 @@ def datos_revision(**cambios: Any) -> dict[str, Any]:
 
 def test_revision_acepta_solo_lo_revisable() -> None:
     campos = set(RevisionForm(instance=crear_problema(crear_autor())).fields)
-    assert campos == {*CAMPOS_REVISION, "tematicas"}
+    assert campos == {*CAMPOS_REVISION, "tematicas", "adjuntos", "quitar"}
     assert not campos & {"autor", "estado", "motivo", "fusionado_en", "responsable", "anonimo"}
     assert "institucion" not in campos
+
+
+def test_revision_se_guarda_sin_tocar_los_documentos() -> None:
+    formulario = RevisionForm(datos_revision(), instance=crear_problema(crear_autor()))
+    assert formulario.is_valid(), formulario.errors
+    assert formulario.cleaned_data["adjuntos"] == []
+    assert list(formulario.cleaned_data["quitar"]) == []
+
+
+def test_el_navegador_no_exige_documentos_al_revisar() -> None:
+    formulario = RevisionForm(instance=crear_problema(crear_autor()))
+    assert "required" not in str(formulario["adjuntos"])
+
+
+def test_asignar_distingue_a_cada_persona_y_no_exige_confirmar() -> None:
+    problema = crear_problema(crear_autor())
+    admin = crear_admin()
+    formulario = AsignarForm({"destinatario": admin.pk}, problema=problema)
+    assert formulario.is_valid(), formulario.errors
+    assert formulario.cleaned_data["confirmar_propia"] is False
+    etiquetas = [str(etiqueta) for _, etiqueta in formulario.fields["destinatario"].choices]
+    assert f"{admin.email} (Administrador)" in etiquetas
+    admin.first_name = "Íñigo"
+    admin.save()
+    renovado = AsignarForm(problema=problema)
+    etiquetas = [str(etiqueta) for _, etiqueta in renovado.fields["destinatario"].choices]
+    assert "Íñigo (Administrador)" in etiquetas
 
 
 def test_revision_ignora_estado_y_autor_que_lleguen_del_cliente() -> None:
@@ -178,28 +215,10 @@ def test_revision_ignora_estado_y_autor_que_lleguen_del_cliente() -> None:
 
 
 def test_revision_permite_dejar_sin_clasificar() -> None:
-    formulario = RevisionForm(datos_revision(nivel=""), instance=crear_problema(crear_autor()))
+    formulario = RevisionForm(datos_revision(), instance=crear_problema(crear_autor()))
     assert formulario.is_valid(), formulario.errors
     assert list(formulario.cleaned_data["tematicas"]) == []
     assert formulario.cleaned_data["proyecto"] is None
-
-
-def test_revision_ofrece_los_niveles_con_una_opcion_sin_clasificar() -> None:
-    formulario = RevisionForm(instance=crear_problema(crear_autor()))
-    assert list(formulario.fields["nivel"].choices) == [
-        ("", "Sin clasificar"),
-        ("pregrado", "Pregrado"),
-        ("maestria", "Maestría"),
-        ("doctorado", "Doctorado"),
-    ]
-
-
-def test_revision_rechaza_un_nivel_inventado() -> None:
-    formulario = RevisionForm(
-        datos_revision(nivel="inventado"), instance=crear_problema(crear_autor())
-    )
-    assert not formulario.is_valid()
-    assert "nivel" in formulario.errors
 
 
 def test_revision_ofrece_solo_proyectos_de_su_institucion() -> None:

@@ -32,15 +32,13 @@ import sabotaje_motor as motor
 RAIZ = Path(__file__).resolve().parents[1]
 TIEMPO_MAXIMO = 60  # un sabotaje puede dejar un bucle infinito: cortado cuenta como detectado
 # Solo módulos con lógica: vistas finas, admin, modelos declarativos y settings no se sabotean.
+# Por el comienzo del nombre: con una lista a mano, un módulo nuevo se saltaba y salía «0 vivos».
 SABOTEABLES = {
     "flujo",
     "permisos",
     "validadores",
     "servicios",
-    "servicios_revision",
-    "servicios_reparto",
     "consultas",
-    "consultas_reparto",
     "formularios",
     "correos",
 }
@@ -64,7 +62,7 @@ def objetivos(raiz: Path) -> list[tuple[Path, list[Path]]]:
     """Módulos saboteables de `banco/` con su test, en orden estable."""
     lista = []
     for modulo in sorted((raiz / "banco").rglob("*.py")):
-        if "__pycache__" in modulo.parts or modulo.stem not in SABOTEABLES:
+        if "__pycache__" in modulo.parts or modulo.stem.split("_")[0] not in SABOTEABLES:
             continue
         if tests := tests_de(modulo, raiz):
             lista.append((modulo, tests))
@@ -119,6 +117,8 @@ def correr(
         python, "-m", "pytest", *objetivos_pytest, "-x", "-q", "-rf", "-p", "no:cacheprovider",
         f"--basetemp={copia / '.pytest-tmp'}",
     ]  # fmt: skip
+    # Una base por copia: compartida, dos pytest chocan y el choque cuenta como «detectado».
+    entorno = {**entorno, "POSTGRES_DB": f"banco_{copia.name.replace('-', '_')}"}
     try:
         r = subprocess.run(
             orden, cwd=copia, env=entorno, capture_output=True, timeout=TIEMPO_MAXIMO

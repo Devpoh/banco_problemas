@@ -15,8 +15,9 @@ from banco.cuentas.models import Usuario
 from banco.cuentas.roles import Rol
 from banco.problemas import correos
 from banco.problemas.flujo import Estado, TransicionInvalida
-from banco.problemas.models import Adjunto, Problema
-from banco.problemas.servicios import corregir, correo_verificado, proponer
+from banco.problemas.models import Adjunto, Parte, Problema
+from banco.problemas.servicios import corregir, correo_verificado, proponer, validar_archivos
+from banco.problemas.servicios_partes import FilaParte
 from banco.problemas.validadores import (
     ERROR_CANTIDAD,
     ERROR_CONTENIDO,
@@ -29,6 +30,7 @@ from pruebas.problemas.ayudas import (
     PNG,
     crear_autor,
     crear_institucion,
+    crear_investigador,
     crear_proyecto,
     datos_de,
     pdf,
@@ -86,6 +88,30 @@ def test_corregir_sin_unidas_puede_cambiar_de_institucion() -> None:
     assert problema.institucion == otra
 
 
+# --- a quién vuelve lo corregido ---
+
+
+def test_una_corregida_vuelve_a_quien_la_tenia() -> None:
+    autor = crear_autor()
+    problema = devuelta_de(autor)
+    revisor = crear_investigador(problema.institucion)
+    Problema.objects.filter(pk=problema.pk).update(asignado=revisor)
+    corregir(problema.pk, autor, datos_de(titulo="Corregido"), [], [], URL)
+    problema.refresh_from_db()
+    assert problema.asignado == revisor
+
+
+def test_al_cambiar_de_institucion_la_corregida_queda_sin_asignar() -> None:
+    autor = crear_autor()
+    problema = devuelta_de(autor)
+    revisor = crear_investigador(problema.institucion)
+    Problema.objects.filter(pk=problema.pk).update(asignado=revisor)
+    otra = crear_institucion("Otra universidad")
+    corregir(problema.pk, autor, datos_de(institucion=otra), [], [], URL)
+    problema.refresh_from_db()
+    assert problema.asignado is None
+
+
 # --- proponer ---
 
 
@@ -95,7 +121,7 @@ def test_proponer_crea_una_propuesta_pendiente_del_autor(media_temporal: Path) -
     problema.refresh_from_db()
     assert problema.autor == autor
     assert problema.estado == Estado.PENDIENTE
-    assert problema.nivel == ""
+    assert not problema.partes.exists()
     assert problema.motivo == ""
     assert problema.anonimo is True
     assert problema.titulo == "Detección de años atípicos"
@@ -140,6 +166,12 @@ def test_proponer_con_tres_adjuntos_pasa() -> None:
     assert problema.adjuntos.count() == 3
 
 
+def test_validar_un_adjunto_lo_deja_rebobinado() -> None:
+    archivo = pdf()
+    validar_archivos([archivo], existentes=0)
+    assert archivo.read() == pdf().read()
+
+
 def test_proponer_con_un_adjunto_malo_no_guarda_ni_los_buenos(media_temporal: Path) -> None:
     falso = pdf("falso.pdf", b"MZ\x90\x00 no es un PDF")
     with pytest.raises(DatoInvalido) as error:
@@ -166,7 +198,7 @@ def test_proponer_ignora_campos_que_no_son_de_la_propuesta() -> None:
     )
     assert problema.estado == Estado.PENDIENTE
     assert problema.autor.email == "ana@ejemplo.cu"
-    assert problema.nivel == ""
+    assert not problema.partes.exists()
 
 
 def test_proponer_avisa_solo_al_autor_al_confirmar(
@@ -297,7 +329,7 @@ def test_un_investigador_de_la_institucion_no_corrige_por_el_autor() -> None:
 def test_solo_se_corrige_una_propuesta_devuelta(estado: Estado) -> None:
     autor = crear_autor()
     problema = devuelta_de(autor)
-    Problema.objects.filter(pk=problema.pk).update(estado=estado, nivel="pregrado", motivo="Motivo")
+    Problema.objects.filter(pk=problema.pk).update(estado=estado, motivo="Motivo")
     with pytest.raises(PermissionDenied):
         corregir(problema.pk, autor, datos_de(), [], [], URL)
 
@@ -371,6 +403,17 @@ def test_corregir_ignora_ids_de_adjuntos_de_otro_problema() -> None:
     assert ajeno.adjuntos.count() == 1
 
 
+def test_corregir_no_quita_un_documento_de_quien_revisa() -> None:
+    autor = crear_autor()
+    problema = devuelta_de(autor, archivos=1)
+    del_revisor = Adjunto.objects.create(
+        problema=problema, archivo=pdf(), nombre_original="guía.pdf", de_revision=True
+    )
+    propio = problema.adjuntos.get(de_revision=False)
+    corregir(problema.pk, autor, datos_de(), [], [propio.pk, del_revisor.pk], URL)
+    assert list(problema.adjuntos.all()) == [del_revisor]
+
+
 # --- correo verificado ---
 
 
@@ -412,3 +455,32 @@ def test_el_correo_verificado_de_otro_usuario_no_cuenta() -> None:
     autor = crear_autor()
     registrar_correo(crear_autor("otro@ejemplo.cu"), verificado=True, correo=autor.email)
     assert correo_verificado(autor) is False
+
+
+def test_proponer_guarda_las_partes_sugeridas_libres_y_sin_clasificar() -> None:
+    problema = proponer(
+        crear_autor(),
+        datos_de(),
+        [],
+        URL,
+        [
+            FilaParte(id=None, titulo="Datos", descripcion="Recolectarlos"),
+            FilaParte(id=None, titulo="Modelo", nivel="maestria"),
+        ],
+    )
+    assert [(p.titulo, p.nivel, p.estado) for p in problema.partes.all()] == [
+        ("Datos", "", "libre"),
+        ("Modelo", "maestria", "libre"),
+    ]
+
+
+def test_proponer_sin_partes_no_crea_ninguna() -> None:
+    assert not proponer(crear_autor(), datos_de(), [], URL).partes.exists()
+
+
+def test_si_un_adjunto_falla_no_quedan_partes_a_medias() -> None:
+    with pytest.raises(DatoInvalido):
+        proponer(
+            crear_autor(), datos_de(), [pdf(contenido=b"")], URL, [FilaParte(id=None, titulo="X")]
+        )
+    assert not Parte.objects.exists()

@@ -1,6 +1,6 @@
 """Decisiones de quien revisa. Cada una bloquea la fila y vuelve a comprobar el permiso."""
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from functools import partial
 from typing import Any
 
@@ -12,8 +12,6 @@ from banco.cuentas.models import Usuario
 from banco.problemas import correos
 from banco.problemas.flujo import (
     Estado,
-    TransicionInvalida,
-    destinos_de_seguimiento,
     validar_aprobacion,
     validar_edicion,
     validar_fusion,
@@ -21,7 +19,11 @@ from banco.problemas.flujo import (
 )
 from banco.problemas.models import Evento, Problema
 from banco.problemas.permisos import puede_fusionar_en, puede_revisar
-from banco.problemas.servicios import registrar
+from banco.problemas.servicios import Archivo, registrar
+from banco.problemas.servicios_adjuntos import aplicar_documentos
+from banco.problemas.servicios_estado import recalcular
+from banco.problemas.servicios_partes import FilaParte, niveles_de
+from banco.problemas.servicios_partes import aplicar as aplicar_partes
 from banco.problemas.validadores import validar_proyecto
 
 # La institución y el anonimato no están: los decide el autor, que puede cambiarlos al corregir.
@@ -31,10 +33,8 @@ CAMPOS_REVISION = (
     "justificacion",
     "palabras_clave",
     "entidad_beneficiaria",
-    "nivel",
     "proyecto",
 )
-ERROR_SEGUIMIENTO = "Un problema «{origen}» no admite ese cambio de seguimiento."
 EVENTO_AL_CERRAR: dict[str, Evento.Tipo] = {
     Estado.DEVUELTA.value: Evento.Tipo.DEVUELTA,
     Estado.RECHAZADA.value: Evento.Tipo.RECHAZADA,
@@ -54,19 +54,23 @@ def _avisar(problema: Problema, url_seguimiento: str) -> None:
     transaction.on_commit(partial(correos.avisar_decision, problema.pk, url_seguimiento))
 
 
-def _aplicar_edicion(problema: Problema, datos: Mapping[str, Any]) -> None:
+def _aplicar_edicion(
+    problema: Problema, datos: Mapping[str, Any], partes: Sequence[FilaParte]
+) -> None:
     tematicas = list(datos["tematicas"])
-    validar_edicion(problema.estado, datos["nivel"], len(tematicas))
     proyecto = datos["proyecto"]
     validar_proyecto(problema.institucion_id, proyecto.institucion_id if proyecto else None)
     for nombre in CAMPOS_REVISION:
         setattr(problema, nombre, datos[nombre])
     problema.save()
     problema.tematicas.set(tematicas)
+    aplicar_partes(problema, partes)
+    # Con las partes ya aplicadas; si falla, la transacción deshace también la edición.
+    validar_edicion(problema.estado, niveles_de(problema), len(tematicas))
 
 
 def _publicar(problema: Problema, revisor: Usuario, url_seguimiento: str) -> None:
-    validar_aprobacion(problema.estado, problema.nivel, problema.tematicas.count())
+    validar_aprobacion(problema.estado, niveles_de(problema), problema.tematicas.count())
     problema.estado = Estado.DISPONIBLE.value
     problema.responsable = revisor
     problema.save()
@@ -75,9 +79,19 @@ def _publicar(problema: Problema, revisor: Usuario, url_seguimiento: str) -> Non
 
 
 @transaction.atomic
-def editar(problema_id: int, revisor: Usuario, datos: Mapping[str, Any]) -> Problema:
+def editar(
+    problema_id: int,
+    revisor: Usuario,
+    datos: Mapping[str, Any],
+    partes: Sequence[FilaParte] = (),
+    archivos: Sequence[Archivo] = (),
+    quitar_ids: Sequence[int] = (),
+) -> Problema:
     problema = _bloquear(problema_id, revisor)
-    _aplicar_edicion(problema, datos)
+    _aplicar_edicion(problema, datos, partes)
+    # Añadir o borrar partes de lo publicado puede cambiar su estado; el autor no ve las partes.
+    recalcular(problema, revisor)
+    aplicar_documentos(problema, revisor, archivos, quitar_ids)
     return problema
 
 
@@ -90,12 +104,19 @@ def aprobar(problema_id: int, revisor: Usuario, url_seguimiento: str) -> Problem
 
 @transaction.atomic
 def editar_y_aprobar(
-    problema_id: int, revisor: Usuario, datos: Mapping[str, Any], url_seguimiento: str
+    problema_id: int,
+    revisor: Usuario,
+    datos: Mapping[str, Any],
+    url_seguimiento: str,
+    partes: Sequence[FilaParte] = (),
+    archivos: Sequence[Archivo] = (),
+    quitar_ids: Sequence[int] = (),
 ) -> Problema:
     """Todo o nada: si no se puede publicar, la edición tampoco queda guardada."""
     problema = _bloquear(problema_id, revisor)
-    _aplicar_edicion(problema, datos)
+    _aplicar_edicion(problema, datos, partes)
     _publicar(problema, revisor, url_seguimiento)
+    aplicar_documentos(problema, revisor, archivos, quitar_ids)
     return problema
 
 
@@ -152,27 +173,5 @@ def fusionar(
     problema.fusionado_en = principal
     problema.save()
     registrar(problema, Evento.Tipo.FUSIONADA, revisor)
-    _avisar(problema, url_seguimiento)
-    return problema
-
-
-@transaction.atomic
-def cambiar_seguimiento(
-    problema_id: int, revisor: Usuario, destino: str, url_seguimiento: str
-) -> Problema:
-    problema = _bloquear(problema_id, revisor)
-    if destino not in destinos_de_seguimiento(problema.estado):
-        raise TransicionInvalida(ERROR_SEGUIMIENTO.format(origen=problema.get_estado_display()))
-    validar_transicion(
-        problema.estado,
-        destino,
-        nivel=problema.nivel,
-        num_tematicas=problema.tematicas.count(),
-    )
-    problema.estado = destino
-    problema.save()
-    registrar(
-        problema, Evento.Tipo.SEGUIMIENTO, revisor, detalle=str(problema.get_estado_display())
-    )
     _avisar(problema, url_seguimiento)
     return problema

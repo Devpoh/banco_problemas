@@ -26,7 +26,7 @@
               <dl class="propuesta__datos">
                 <div><dt>{% include "_icono.html" with nombre="building-2" %}Institución</dt><dd>{{ problema.institucion.nombre }}</dd></div>
                 <div><dt>{% include "_icono.html" with nombre="calendar" %}Enviada el</dt><dd>{{ problema.creado|date:"DATE_FORMAT" }}</dd></div>
-                {% if problema.nivel %}<div><dt>{% include "_icono.html" with nombre="graduation-cap" %}Nivel</dt><dd>{{ problema.get_nivel_display }}</dd></div>{% endif %}
+                {% if problema.niveles %}<div><dt>{% include "_icono.html" with nombre="graduation-cap" %}Nivel</dt><dd>{{ problema.niveles|join:", " }}</dd></div>{% endif %}
               </dl>
               <p class="propuesta__situacion">{{ fila.situacion }}</p>
               {% if fila.estado_principal %}
@@ -57,12 +57,49 @@
           {% if pagina.has_next %}<a class="boton boton--suave" href="?pagina={{ pagina.next_page_number }}">Siguiente{% include "_icono.html" with nombre="arrow-right" %}</a>{% endif %}
         </nav>
       {% endif %}
-    {% else %}
+    {% elif not solicitudes %}
       <section class="vacio" aria-labelledby="titulo-vacio">
         {% include "_icono.html" with nombre="clipboard-list" %}
         <h2 id="titulo-vacio">Todavía no has propuesto ningún problema</h2>
         <p>Cuando propongas uno, aquí verás si fue publicado, devuelto o rechazado.</p>
         <p><a class="boton" href="{% url 'proponer' %}">{% include "_icono.html" with nombre="plus" %}Proponer un problema</a></p>
+      </section>
+    {% endif %}
+
+    {% if solicitudes %}
+      <section aria-labelledby="titulo-solicitudes" class="trabajo__interior">
+        <header class="trabajo__cabeza">
+          <h2 id="titulo-solicitudes">Mis solicitudes de tesis</h2>
+          <p>Las partes que pediste como tema de tesis y lo que decidió quien revisa cada problema.</p>
+        </header>
+        <ul class="propuestas">
+          {% for solicitud in solicitudes %}
+            <li class="propuesta">
+              <div class="propuesta__cabeza">
+                <h3 class="propuesta__titulo">{{ solicitud.titulo_tesis }}</h3>
+                {% include "problemas/_estado_solicitud.html" %}
+              </div>
+              <dl class="propuesta__datos">
+                <div><dt>{% include "_icono.html" with nombre="layout-list" %}Parte</dt><dd>{{ solicitud.parte.titulo }}</dd></div>
+                <div><dt>{% include "_icono.html" with nombre="graduation-cap" %}Tutor</dt><dd>{{ solicitud.tutor }}</dd></div>
+                {% if solicitud.segundo_nombre %}<div><dt>{% include "_icono.html" with nombre="users" %}En dúo con</dt><dd>{{ solicitud.segundo_nombre }}</dd></div>{% endif %}
+                <div><dt>{% include "_icono.html" with nombre="calendar" %}Pedida el</dt><dd>{{ solicitud.creado|date:"DATE_FORMAT" }}</dd></div>
+              </dl>
+              <p class="propuesta__situacion">
+                {% if solicitud.estado == "aceptada" %}{% if solicitud.parte.estado == "resuelta" %}La parte consta como resuelta con tu tesis.{% else %}Te la aceptaron: la parte es tuya.{% endif %}{% elif solicitud.estado == "rechazada" %}No se aceptó esta solicitud.{% elif solicitud.estado == "liberada" %}Se liberó la parte y esta tesis ya no cuenta.{% if solicitud.parte.estado == "libre" %} Puedes volver a solicitarla.{% endif %}{% else %}Quien revisa el problema todavía no la decide.{% endif %}
+                Es del problema <a href="{% url 'detalle' solicitud.parte.problema_id %}">{{ solicitud.parte.problema.titulo }}</a>.
+              </p>
+            </li>
+          {% endfor %}
+        </ul>
+
+        {% if solicitudes.has_other_pages %}
+          <nav class="paginacion" aria-label="Páginas de solicitudes">
+            {% if solicitudes.has_previous %}<a class="boton boton--suave" href="?{{ parametro_solicitudes }}={{ solicitudes.previous_page_number }}">{% include "_icono.html" with nombre="arrow-left" %}Anterior</a>{% endif %}
+            <span>Página {{ solicitudes.number }} de {{ solicitudes.paginator.num_pages }}</span>
+            {% if solicitudes.has_next %}<a class="boton boton--suave" href="?{{ parametro_solicitudes }}={{ solicitudes.next_page_number }}">Siguiente{% include "_icono.html" with nombre="arrow-right" %}</a>{% endif %}
+          </nav>
+        {% endif %}
       </section>
     {% endif %}
   </div>

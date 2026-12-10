@@ -19,7 +19,7 @@
 - Entender dónde va cada archivo → `arquitectura.md`
 - Cerrar un paso o una fase → skills `/cerrar-paso` y `/cerrar-fase`
 - Probar que los tests sirven → skill `/sabotear` y `pruebas.md`
-- Tocar plantillas o CSS → skills `diseno-banco` y `frontend-design:frontend-design`
+- Tocar plantillas o CSS → skills `diseno-banco` y `frontend-design`
 - Revisar cambios → leer `git diff` en la sesión principal; **subagentes prohibidos**
 - Algo raro en los tests, el entorno o los hooks → `trampas.md` y regla `.claude/rules/entorno-local.md`
 
@@ -31,5 +31,5 @@
 - Fase 4 — revisar: cerrada por el dueño, a falta del recorrido en navegador
 - Fase 5 — catálogo público: cerrada a falta del recorrido en navegador (htmx)
 - Fase 5b — rediseño visual: aprobada por el dueño y verificada; sin sabotaje ni respaldo
-- Fase 5c — reparto y partes: siguiente (Sonnet 5.5 · high con advisor Opus 5.5)
-- Fase 6 — producción: después de la 5c (pide Opus 5.5 · high)
+- Fase 5c — reparto y partes: cerrada (2026-12-10), a falta del recorrido del dueño en navegador
+- Fase 6 — producción: en pausa; no se toca sin que el dueño lo pida (pide Opus 5.5 · high)

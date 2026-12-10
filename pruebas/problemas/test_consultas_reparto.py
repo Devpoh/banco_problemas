@@ -74,6 +74,7 @@ def test_destinatarios_son_quienes_pueden_recibirla() -> None:
     investigador = crear_investigador(propia)
     crear_investigador(crear_institucion("Otra universidad"))
     crear_autor("baja@ejemplo.cu", rol=Rol.INVESTIGADOR, institucion=propia, is_active=False)
+    crear_autor("miembro@ejemplo.cu", institucion=propia)
     assert set(destinatarios_de(problema)) == {admin, investigador}
     assert all(puede_recibir(persona, problema) for persona in destinatarios_de(problema))
 
@@ -114,6 +115,23 @@ def test_cada_decision_cuenta_como_revision_entregada(tipo: Evento.Tipo) -> None
     anotar(problema, Evento.Tipo.SEGUIMIENTO, 9)
     anotar(problema, Evento.Tipo.ASIGNADA, 10)
     assert fila(problema).revisada_en == momento(5)
+
+
+def test_una_decision_en_el_mismo_instante_que_la_correccion_cuenta_como_entregada() -> None:
+    problema = enviada_el(1)
+    anotar(problema, Evento.Tipo.CORREGIDA, 5)
+    anotar(problema, Evento.Tipo.DEVUELTA, 5)
+    assert fila(problema).revisada_en == momento(5)
+
+
+def test_las_fechas_de_un_problema_no_se_mezclan_con_las_de_otro() -> None:
+    problema = enviada_el(1)
+    otro = crear_problema(crear_autor("otra@ejemplo.cu"))
+    anotar(otro, Evento.Tipo.ASIGNADA, 3)
+    anotar(otro, Evento.Tipo.CORREGIDA, 4)
+    anotar(otro, Evento.Tipo.APROBADA, 5)
+    datos = fila(problema)
+    assert (datos.entro_en, datos.asignada_en, datos.revisada_en) == (momento(1), None, None)
 
 
 def test_el_historial_va_en_orden_y_solo_el_de_ese_problema() -> None:

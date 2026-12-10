@@ -9,8 +9,9 @@ from django.core.exceptions import PermissionDenied
 from django.http import Http404
 
 from banco.problemas import servicios, servicios_revision
-from banco.problemas.flujo import Estado, TransicionInvalida
+from banco.problemas.flujo import TransicionInvalida
 from banco.problemas.models import Evento, Problema
+from banco.problemas.servicios_partes import FilaParte
 from banco.problemas.servicios_reparto import ERROR_DESTINATARIO, ERROR_PROPIA, asignar
 from banco.problemas.validadores import DatoInvalido
 from pruebas.problemas.ayudas import (
@@ -155,7 +156,7 @@ def test_si_la_tiene_un_admin_cambiar_de_institucion_no_la_quita() -> None:
 
 
 def datos_revision() -> dict[str, Any]:
-    return {**datos_de(), "nivel": "maestria", "tematicas": [crear_tematica()]}
+    return {**datos_de(), "tematicas": [crear_tematica()]}
 
 
 @pytest.mark.parametrize(
@@ -164,7 +165,9 @@ def datos_revision() -> dict[str, Any]:
         (lambda p, r: servicios_revision.devolver(p.pk, r, "Falta", URL), Evento.Tipo.DEVUELTA),
         (lambda p, r: servicios_revision.rechazar(p.pk, r, "Falta", URL), Evento.Tipo.RECHAZADA),
         (
-            lambda p, r: servicios_revision.editar_y_aprobar(p.pk, r, datos_revision(), URL),
+            lambda p, r: servicios_revision.editar_y_aprobar(
+                p.pk, r, datos_revision(), URL, [FilaParte(id=None, titulo="P", nivel="maestria")]
+            ),
             Evento.Tipo.APROBADA,
         ),
     ],
@@ -177,15 +180,12 @@ def test_cada_decision_queda_en_el_historial(
     assert pasos(problema) == [(tipo, crear_investigador().pk, None)]
 
 
-def test_fusionar_y_el_seguimiento_tambien_quedan_anotados() -> None:
+def test_fusionar_tambien_queda_anotado() -> None:
     investigador = crear_investigador()
     problema = crear_asignado(crear_autor())
     publicada = en_estado(crear_autor("b@ejemplo.cu"), "disponible")
     servicios_revision.fusionar(problema.pk, publicada.pk, investigador, URL)
     assert pasos(problema) == [("fusionada", investigador.pk, None)]
-    otra = asignado_en_estado(crear_autor("c@ejemplo.cu"), "disponible")
-    servicios_revision.cambiar_seguimiento(otra.pk, investigador, Estado.EN_DESARROLLO, URL)
-    assert [(e.tipo, e.detalle) for e in otra.eventos.all()] == [("seguimiento", "En desarrollo")]
 
 
 def test_una_decision_que_falla_no_deja_rastro() -> None:

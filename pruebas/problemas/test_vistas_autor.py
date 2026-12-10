@@ -31,6 +31,7 @@ from pruebas.problemas.ayudas import (
     crear_institucion,
     crear_problema,
     crear_proyecto,
+    datos_partes,
     pdf,
 )
 
@@ -60,6 +61,7 @@ def datos_post(**cambios: Any) -> dict[str, Any]:
         "entidad_beneficiaria": "UCI",
         "institucion": crear_institucion().pk,
         "proyecto": "",
+        **datos_partes(),
     }
     return {**datos, **cambios}
 
@@ -222,7 +224,7 @@ def test_proponer_no_acepta_autor_estado_ni_clasificacion_del_cliente() -> None:
     problema = Problema.objects.get()
     assert problema.autor == autor
     assert problema.estado == Estado.PENDIENTE
-    assert problema.nivel == ""
+    assert not problema.partes.exists()
     assert problema.motivo == ""
     autor.refresh_from_db()
     assert autor.rol == Rol.MIEMBRO
@@ -476,3 +478,49 @@ def test_corregir_no_quita_adjuntos_de_otro_problema() -> None:
     assert Adjunto.objects.filter(pk=ajeno.pk).exists()
     problema.refresh_from_db()
     assert problema.estado == Estado.DEVUELTA
+
+
+# --- partes sugeridas ---
+
+
+def test_proponer_ofrece_filas_para_sugerir_partes() -> None:
+    contenido = entrar(crear_autor()).get(URL_PROPONER).content.decode()
+    assert 'name="partes-TOTAL_FORMS"' in contenido
+    assert 'name="partes-0-titulo"' in contenido
+    assert "Partes (opcional)" in contenido
+
+
+def test_proponer_guarda_las_partes_sugeridas() -> None:
+    autor = crear_autor()
+    respuesta = entrar(autor).post(
+        URL_PROPONER,
+        datos_post(
+            **datos_partes(
+                {"titulo": "Recolectar datos", "descripcion": "De campo", "nivel": ""},
+                {"titulo": "Modelar", "nivel": "maestria"},
+                {},
+            )
+        ),
+    )
+    assert respuesta.status_code == 302
+    problema = Problema.objects.get()
+    assert [(p.titulo, p.nivel, p.estado) for p in problema.partes.all()] == [
+        ("Recolectar datos", "", "libre"),
+        ("Modelar", "maestria", "libre"),
+    ]
+
+
+def test_una_parte_invalida_conserva_lo_escrito_y_no_crea_nada() -> None:
+    respuesta = entrar(crear_autor()).post(
+        URL_PROPONER,
+        datos_post(titulo="Lo escrito", **datos_partes({"titulo": "", "nivel": "maestria"})),
+    )
+    assert respuesta.status_code == 200
+    assert "Lo escrito" in respuesta.content.decode()
+    assert not Problema.objects.exists()
+
+
+def test_corregir_no_pide_partes() -> None:
+    problema = devuelta_de(crear_autor())
+    contenido = entrar(problema.autor).get(url_corregir(problema)).content.decode()
+    assert "partes-TOTAL_FORMS" not in contenido

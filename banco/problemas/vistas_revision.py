@@ -20,10 +20,10 @@ from banco.problemas import consultas, consultas_reparto, servicios_reparto, ser
 from banco.problemas.flujo import (
     ESTADOS_ABIERTOS,
     ESTADOS_ASIGNABLES,
+    ESTADOS_PUBLICOS,
     PLAZO_REVISION_DIAS,
     Estado,
     TransicionInvalida,
-    destinos_de_seguimiento,
 )
 from banco.problemas.formularios import (
     AsignarForm,
@@ -32,6 +32,7 @@ from banco.problemas.formularios import (
     RechazoForm,
     RevisionForm,
 )
+from banco.problemas.formularios_partes import filas_de, formulario_de_partes
 from banco.problemas.models import Evento, Problema
 from banco.problemas.permisos import (
     puede_asignar,
@@ -39,7 +40,7 @@ from banco.problemas.permisos import (
     puede_revisar,
     puede_ver,
 )
-from banco.problemas.validadores import DatoInvalido
+from banco.problemas.validadores import AdjuntoInvalido, DatoInvalido
 
 MENSAJE_ASIGNADA = "Propuesta asignada."
 # Pasos que da el autor: en una propuesta anónima no se dice quién fue.
@@ -49,7 +50,6 @@ MENSAJE_APROBADA = "Propuesta aprobada y publicada."
 MENSAJE_DEVUELTA = "Propuesta devuelta al autor."
 MENSAJE_RECHAZADA = "Propuesta rechazada."
 MENSAJE_FUSIONADA = "Propuesta fusionada."
-MENSAJE_SEGUIMIENTO = "Seguimiento actualizado."
 ALCANCE_ADMIN = "todas las instituciones"
 CAMPO_APROBAR = "aprobar"
 CAMPO_DESTINO = "destino"
@@ -57,11 +57,6 @@ CAMPO_BUSCAR = "buscar"
 PREFIJO_DEVOLVER = "devolver"
 PREFIJO_RECHAZAR = "rechazar"
 PREFIJO_FUSION = "fusion"
-TEXTO_SEGUIMIENTO: dict[str, str] = {
-    Estado.DISPONIBLE.value: "Volver a disponible",
-    Estado.EN_DESARROLLO.value: "Marcar en desarrollo",
-    Estado.RESUELTO.value: "Marcar como resuelto",
-}
 
 
 def _revisable(request: HttpRequest, pk: int) -> tuple[Usuario, Problema]:
@@ -100,12 +95,18 @@ def _reparto(problema: Problema, asignar: AsignarForm | None) -> dict[str, Any]:
     return {"reparte": True, "asignar": asignar, "historial": historial}
 
 
+def _formulario_de_partes(problema: Problema, datos: Any = None) -> Any:
+    """Sin partes todavía, la primera sale con el título del problema."""
+    return formulario_de_partes(problema, datos, sugerir_titulo=not problema.partes.all())
+
+
 def _pantalla(
     request: HttpRequest,
     problema: Problema,
     *,
     asignar: AsignarForm | None = None,
     edicion: RevisionForm | None = None,
+    partes: Any = None,
     devolver: MotivoForm | None = None,
     rechazar: RechazoForm | None = None,
     fusion: FusionForm | None = None,
@@ -115,15 +116,15 @@ def _pantalla(
     if edicion is None and problema.estado in ESTADOS_ABIERTOS:
         # Una copia: un envío inválido no debe cambiar la ficha que se muestra.
         edicion = RevisionForm(instance=copy(problema))
+    if partes is None and edicion is not None:
+        partes = _formulario_de_partes(problema)
     contexto: dict[str, Any] = {
         "problema": problema,
         "edicion": edicion,
+        "partes": partes,
         "pendiente": pendiente,
         "esperando_autor": problema.estado == Estado.DEVUELTA,
-        "seguimiento": [
-            {"valor": destino.value, "texto": TEXTO_SEGUIMIENTO[destino.value]}
-            for destino in destinos_de_seguimiento(problema.estado)
-        ],
+        "publicado": problema.estado in ESTADOS_PUBLICOS,
     }
     usuario = cast(Usuario, request.user)
     if puede_asignar(usuario):
@@ -221,21 +222,36 @@ def revisar_propuesta(request: HttpRequest, pk: int) -> HttpResponse:
     usuario, problema = _revisable(request, pk)
     if request.method != "POST":
         return _pantalla(request, problema)
-    formulario = RevisionForm(request.POST, instance=copy(problema))
-    if not formulario.is_valid():
-        return _pantalla(request, problema, edicion=formulario)
+    formulario = RevisionForm(request.POST, request.FILES, instance=copy(problema))
+    partes = _formulario_de_partes(problema, request.POST)
+    # Se validan los dos: así un error en uno no oculta los del otro.
+    if not all([formulario.is_valid(), partes.is_valid()]):
+        return _pantalla(request, problema, edicion=formulario, partes=partes)
     aprobar = CAMPO_APROBAR in request.POST
+    filas = filas_de(partes)
+    documentos = (
+        formulario.cleaned_data["adjuntos"],
+        [adjunto.pk for adjunto in formulario.cleaned_data["quitar"]],
+    )
     try:
         if aprobar:
             servicios_revision.editar_y_aprobar(
-                problema.pk, usuario, formulario.cleaned_data, _url_seguimiento(request)
+                problema.pk,
+                usuario,
+                formulario.cleaned_data,
+                _url_seguimiento(request),
+                filas,
+                *documentos,
             )
         else:
-            servicios_revision.editar(problema.pk, usuario, formulario.cleaned_data)
+            servicios_revision.editar(
+                problema.pk, usuario, formulario.cleaned_data, filas, *documentos
+            )
     except (TransicionInvalida, DatoInvalido) as error:
         # Se queda en la ficha para no perder lo escrito.
-        formulario.add_error(None, str(error))
-        return _pantalla(request, problema, edicion=formulario)
+        campo = "adjuntos" if isinstance(error, AdjuntoInvalido) else None
+        formulario.add_error(campo, str(error))
+        return _pantalla(request, problema, edicion=formulario, partes=partes)
     if aprobar:
         messages.success(request, MENSAJE_APROBADA)
         return redirect("cola_revision")
@@ -303,21 +319,4 @@ def fusionar_propuesta(request: HttpRequest, pk: int) -> HttpResponse:
         formulario.cleaned_data["principal"].pk,
         usuario,
         _url_seguimiento(request),
-    )
-
-
-@login_required
-@require_POST
-def cambiar_seguimiento(request: HttpRequest, pk: int) -> HttpResponse:
-    usuario, problema = _revisable(request, pk)
-    return _decidir(
-        request,
-        problema,
-        MENSAJE_SEGUIMIENTO,
-        servicios_revision.cambiar_seguimiento,
-        problema.pk,
-        usuario,
-        request.POST.get(CAMPO_DESTINO, ""),
-        _url_seguimiento(request),
-        volver_a_la_ficha=True,
     )

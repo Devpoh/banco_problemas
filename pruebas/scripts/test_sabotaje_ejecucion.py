@@ -2,7 +2,9 @@
 
 import os
 import re
+import subprocess
 from pathlib import Path
+from typing import Any
 
 import pytest
 import sabotaje
@@ -140,6 +142,22 @@ def test_cada_copia_importa_su_propio_codigo_y_no_el_del_repo(tmp_path: Path) ->
     assert pasa
 
 
+def test_cada_copia_usa_su_propia_base_de_datos(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Compartiéndola, dos pytest a la vez chocaban y el choque contaba como «detectado».
+    bases = []
+
+    def falso(orden: list[str], **opciones: Any) -> subprocess.CompletedProcess[bytes]:
+        bases.append(opciones["env"].get("POSTGRES_DB"))
+        return subprocess.CompletedProcess(orden, 0, b"")
+
+    monkeypatch.setattr(sabotaje.subprocess, "run", falso)
+    for numero in range(3):
+        sabotaje.correr("python", tmp_path / f"copia-{numero}", [], {"POSTGRES_DB": "banco"})
+    assert len(set(bases)) == 3
+
+
 def test_contar_no_ejecuta_nada_y_el_repo_no_se_toca(
     juguete: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -148,3 +166,17 @@ def test_contar_no_ejecuta_nada_y_el_repo_no_se_toca(
     assert codigo == 0
     assert "RESULTADO: 7 sabotajes posibles" in salida
     assert (juguete / "banco" / "flujo.py").read_text(encoding="utf-8") == antes
+
+
+def test_ningun_modulo_con_logica_del_repo_se_salta_en_silencio() -> None:
+    # Pasó dos veces: un módulo nuevo fuera de la lista o sin su test salía como «0 vivos».
+    raiz = Path(sabotaje.RAIZ)
+    saboteados = {modulo.stem for modulo, _ in sabotaje.objetivos(raiz)}
+    con_logica = {
+        modulo.stem
+        for modulo in (raiz / "banco").rglob("*.py")
+        if modulo.stem.split("_")[0]
+        in {"flujo", "permisos", "validadores", "servicios", "consultas", "formularios", "correos"}
+    }
+    assert "servicios_resolucion" in con_logica
+    assert con_logica - saboteados == set()

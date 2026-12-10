@@ -11,13 +11,15 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
 from banco.cuentas.models import Usuario
-from banco.problemas import consultas, servicios
+from banco.problemas import consultas, consultas_solicitudes, servicios
 from banco.problemas.flujo import SITUACION_PARA_EL_AUTOR
 from banco.problemas.formularios import CorregirForm, ProblemaForm
+from banco.problemas.formularios_partes import filas_de, formulario_de_partes
 from banco.problemas.models import Problema
 from banco.problemas.permisos import puede_corregir, puede_proponer, puede_ver
 from banco.problemas.validadores import AdjuntoInvalido, DatoInvalido, InstitucionInvalida
 
+PARAMETRO_SOLICITUDES = "solicitudes"
 MENSAJE_VERIFICAR = "Confirma tu correo para poder proponer problemas."
 MENSAJE_PROPUESTA_ENVIADA = "Propuesta enviada. Te avisaremos por correo cuando tenga respuesta."
 MENSAJE_CORRECCION_ENVIADA = "Corrección enviada. Tu propuesta volvió a la cola de revisión."
@@ -50,11 +52,18 @@ def proponer_problema(request: HttpRequest) -> HttpResponse:
         request.FILES or None,
         initial={"institucion": usuario.institucion_id},
     )
-    if request.method == "POST" and formulario.is_valid():
+    partes = formulario_de_partes(Problema(), request.POST or None)
+    # Se validan los dos: así un error en uno no oculta los del otro.
+    validos = [formulario.is_valid(), partes.is_valid()] if request.method == "POST" else []
+    if validos and all(validos):
         url = request.build_absolute_uri(reverse("mis_propuestas"))
         try:
             servicios.proponer(
-                usuario, formulario.cleaned_data, formulario.cleaned_data["adjuntos"], url
+                usuario,
+                formulario.cleaned_data,
+                formulario.cleaned_data["adjuntos"],
+                url,
+                filas_de(partes),
             )
         except DatoInvalido as error:
             _marcar_error(formulario, error)
@@ -64,7 +73,7 @@ def proponer_problema(request: HttpRequest) -> HttpResponse:
     return render(
         request,
         "problemas/formulario.html",
-        {"formulario": formulario, "corrigiendo": False},
+        {"formulario": formulario, "partes": partes, "corrigiendo": False},
     )
 
 
@@ -87,7 +96,19 @@ def mis_propuestas(request: HttpRequest) -> HttpResponse:
         request.GET.get("pagina")
     )
     filas = [_fila(usuario, problema) for problema in pagina]
-    return render(request, "problemas/mis_propuestas.html", {"pagina": pagina, "filas": filas})
+    solicitudes = Paginator(
+        consultas_solicitudes.solicitudes_de(usuario), consultas.PROPUESTAS_POR_PAGINA
+    ).get_page(request.GET.get(PARAMETRO_SOLICITUDES))
+    return render(
+        request,
+        "problemas/mis_propuestas.html",
+        {
+            "pagina": pagina,
+            "filas": filas,
+            "solicitudes": solicitudes,
+            "parametro_solicitudes": PARAMETRO_SOLICITUDES,
+        },
+    )
 
 
 @login_required

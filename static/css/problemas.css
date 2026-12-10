@@ -17,6 +17,10 @@
 .campo--casilla label { margin: 0; font-weight: var(--peso-normal); }
 .campo--casilla .helptext { flex-basis: 100%; margin: 0; }
 .campo input[type="file"] { padding-block: 0.5rem; }
+/* Un nombre de archivo largo y sin espacios no puede ensanchar la página en el móvil. */
+.campo [id$="quitar"] label { display: flex; align-items: center; gap: var(--espacio-2); min-height: var(--objetivo-clic); margin: 0; color: var(--tinta); font-weight: var(--peso-normal); overflow-wrap: anywhere; }
+.campo [id$="quitar"] input { flex: none; }
+.hoja .helptext a { overflow-wrap: anywhere; }
 .hoja__acciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-3); }
 
 .aviso { display: flex; gap: var(--espacio-3); margin: 0 0 var(--espacio-4); padding: 0.875rem var(--espacio-3); border: 1px solid #c9d0ee; border-radius: var(--radio); background: var(--azul-velo); color: var(--azul-hondo); }
@@ -67,3 +71,19 @@
   .trabajo__rejilla { grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr); }
   .lateral { position: sticky; top: calc(var(--alto-cabecera) + var(--espacio-3)); }
 }
+
+/* Partes del problema: una tarjeta por parte dentro del formulario */
+.partes { display: grid; gap: var(--espacio-3); margin: 0; padding: 0; list-style: none; }
+.parte { padding: var(--espacio-3); border: var(--linea); border-radius: var(--radio); background: var(--azul-niebla); }
+.parte .campo:last-child { margin-bottom: 0; }
+.parte__aviso { margin: 0 0 var(--espacio-2); color: var(--tinta-suave); font-size: var(--texto-sm); }
+
+/* Solicitudes de tesis: la lista de cada parte y las acciones de quien decide */
+.solicitudes { display: grid; gap: var(--espacio-2); margin: 0; padding: 0; list-style: none; }
+.solicitud { display: grid; gap: var(--espacio-2); padding: var(--espacio-3); border: var(--linea); border-radius: var(--radio); background: var(--azul-niebla); }
+.solicitud__tesis { flex: 1 1 14rem; margin: 0; font-weight: var(--peso-grueso); overflow-wrap: anywhere; }
+.solicitud__acciones { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
+.solicitud__acciones form { margin: 0; }
+.tesis { display: grid; gap: var(--espacio-1); margin: 0; padding: var(--espacio-3); border-radius: var(--radio); background: var(--azul-niebla); }
+.tesis__titulo { margin: 0; font-weight: var(--peso-grueso); overflow-wrap: anywhere; }
+.tesis__autores { margin: 0; color: var(--tinta-suave); font-size: var(--texto-sm); overflow-wrap: anywhere; }

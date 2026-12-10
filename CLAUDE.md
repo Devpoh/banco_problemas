@@ -30,7 +30,7 @@ Stack cerrado: Django + PostgreSQL + plantillas + CSS propio + htmx 2 + django-a
 - **Subagentes: PROHIBIDOS.** Ni `Agent` ni skills que abran uno (`/code-review`, `/security-review`,
   `/simplify`, `deep-research`). Todo lo hace Claude en la sesión principal. Bloqueado en
   `.claude/settings.json`; solo el dueño puede levantarlo.
-- **Diseño:** antes de tocar UI, `diseno-banco` y `frontend-design:frontend-design` (autorizada por el dueño).
+- **Diseño:** antes de tocar UI, `diseno-banco` y `frontend-design` (autorizada por el dueño).
 
 ## Protocolo de búsqueda (OBLIGATORIO)
 1. Mira el índice (arriba, ya cargado) y elige el mapa o la pieza.

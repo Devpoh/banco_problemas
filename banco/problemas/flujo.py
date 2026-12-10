@@ -1,5 +1,6 @@
 """Estados de un problema y transiciones permitidas. Puro: sin ORM, red, archivos ni reloj."""
 
+from collections.abc import Iterable, Sequence
 from datetime import datetime, timedelta
 from enum import StrEnum
 
@@ -24,6 +25,35 @@ ETIQUETAS_ESTADO: dict[str, str] = {
     Estado.RESUELTO.value: "Resuelto",
 }
 
+
+class EstadoParte(StrEnum):
+    LIBRE = "libre"
+    EN_DESARROLLO = "en_desarrollo"
+    RESUELTA = "resuelta"
+
+
+ETIQUETAS_ESTADO_PARTE: dict[str, str] = {
+    EstadoParte.LIBRE.value: "Libre",
+    EstadoParte.EN_DESARROLLO.value: "En desarrollo",
+    EstadoParte.RESUELTA.value: "Resuelta",
+}
+
+
+class EstadoSolicitud(StrEnum):
+    PENDIENTE = "pendiente"
+    ACEPTADA = "aceptada"
+    RECHAZADA = "rechazada"
+    # Aceptada y luego abandonada: la parte volvió a quedar libre y la tesis ya no cuenta.
+    LIBERADA = "liberada"
+
+
+ETIQUETAS_ESTADO_SOLICITUD: dict[str, str] = {
+    EstadoSolicitud.PENDIENTE.value: "Pendiente",
+    EstadoSolicitud.ACEPTADA.value: "Aceptada",
+    EstadoSolicitud.RECHAZADA.value: "Rechazada",
+    EstadoSolicitud.LIBERADA.value: "Liberada",
+}
+
 SITUACION_PARA_EL_AUTOR: dict[str, str] = {
     Estado.PENDIENTE.value: "En espera de que un investigador la revise.",
     Estado.DISPONIBLE.value: "Publicada. Ya se puede elegir como tema de tesis.",
@@ -42,6 +72,7 @@ ORDEN_SEGUIMIENTO = (Estado.DISPONIBLE, Estado.EN_DESARROLLO, Estado.RESUELTO)
 # Lo rechazado o fusionado está cerrado: no tiene sentido ponerlo a cargo de nadie.
 ESTADOS_ASIGNABLES = frozenset({Estado.PENDIENTE, Estado.DEVUELTA, *ESTADOS_PUBLICOS})
 MIN_TEMATICAS_PARA_PUBLICAR = 1
+MIN_PARTES_PARA_PUBLICAR = 1
 PLAZO_REVISION_DIAS = 15
 
 TRANSICIONES: dict[str, frozenset[Estado]] = {
@@ -58,7 +89,8 @@ TRANSICIONES: dict[str, frozenset[Estado]] = {
 
 ERROR_TRANSICION = "Un problema «{origen}» no puede pasar a «{destino}»."
 ERROR_MOTIVO = "Indica el motivo."
-ERROR_NIVEL = "Indica el nivel antes de publicar."
+ERROR_PARTES = "Añade al menos una parte antes de publicar."
+ERROR_NIVEL = "Indica el nivel de cada parte antes de publicar."
 ERROR_TEMATICA = "Indica al menos una temática antes de publicar."
 ERROR_APROBAR = "Solo se aprueba una propuesta pendiente."
 ERROR_NO_EDITABLE = "Un problema «{estado}» ya no se puede editar."
@@ -66,6 +98,13 @@ ERROR_FUSION_MISMA = "Una propuesta no puede fusionarse consigo misma."
 ERROR_FUSION_INSTITUCION = "Solo se fusionan propuestas de la misma institución."
 ERROR_FUSION_PRINCIPAL = "La propuesta principal debe estar pendiente o publicada."
 ERROR_NO_ASIGNABLE = "Un problema «{estado}» ya no se asigna a nadie."
+ERROR_BORRAR_PARTE = "Solo se borra una parte libre: «{titulo}» está {estado}."
+ERROR_BORRAR_CON_SOLICITUDES = "La parte «{titulo}» tiene solicitudes de tesis y no se borra."
+ERROR_SOLICITAR_NO_PUBLICO = "Solo se solicitan partes de un problema publicado."
+ERROR_PARTE_OCUPADA = "La parte «{titulo}» ya no está libre: está {estado}."
+ERROR_SOLICITUD_DECIDIDA = "Esta solicitud ya está {estado}."
+ERROR_NO_EN_DESARROLLO = "La parte «{titulo}» no está en desarrollo: está {estado}."
+ERROR_RESOLVER_NO_PUBLICO = "Solo se liberan o resuelven partes de un problema publicado."
 
 
 class TransicionInvalida(Exception):
@@ -81,7 +120,7 @@ def validar_transicion(
     destino: str,
     *,
     motivo: str = "",
-    nivel: str = "",
+    niveles: Sequence[str] = (),
     num_tematicas: int = 0,
 ) -> None:
     """Lanza `TransicionInvalida` si el cambio no está permitido o le faltan datos."""
@@ -95,31 +134,92 @@ def validar_transicion(
     if destino in ESTADOS_CON_MOTIVO and not motivo.strip():
         raise TransicionInvalida(ERROR_MOTIVO)
     if destino in ESTADOS_PUBLICOS:
-        validar_clasificacion(nivel, num_tematicas)
+        validar_clasificacion(niveles, num_tematicas)
 
 
-def validar_clasificacion(nivel: str, num_tematicas: int) -> None:
-    if not nivel:
+def validar_clasificacion(niveles: Sequence[str], num_tematicas: int) -> None:
+    """`niveles` trae el de cada parte: se publica con partes y todas clasificadas."""
+    if len(niveles) < MIN_PARTES_PARA_PUBLICAR:
+        raise TransicionInvalida(ERROR_PARTES)
+    if not all(niveles):
         raise TransicionInvalida(ERROR_NIVEL)
     if num_tematicas < MIN_TEMATICAS_PARA_PUBLICAR:
         raise TransicionInvalida(ERROR_TEMATICA)
 
 
-def validar_aprobacion(estado: str, nivel: str, num_tematicas: int) -> None:
-    """«En desarrollo» también llega a «disponible», pero eso es seguimiento, no aprobar."""
+def validar_aprobacion(estado: str, niveles: Sequence[str], num_tematicas: int) -> None:
+    """Solo se aprueba lo pendiente: el estado de lo publicado lo calculan sus partes."""
     if estado != Estado.PENDIENTE:
         raise TransicionInvalida(ERROR_APROBAR)
-    validar_transicion(estado, Estado.DISPONIBLE, nivel=nivel, num_tematicas=num_tematicas)
+    validar_transicion(estado, Estado.DISPONIBLE, niveles=niveles, num_tematicas=num_tematicas)
 
 
-def validar_edicion(estado: str, nivel: str, num_tematicas: int) -> None:
+def validar_edicion(estado: str, niveles: Sequence[str], num_tematicas: int) -> None:
     """Un revisor edita lo abierto; lo ya publicado no puede quedarse sin clasificación."""
     if estado not in ESTADOS_ABIERTOS:
         raise TransicionInvalida(
             ERROR_NO_EDITABLE.format(estado=ETIQUETAS_ESTADO.get(estado, estado))
         )
     if estado in ESTADOS_PUBLICOS:
-        validar_clasificacion(nivel, num_tematicas)
+        validar_clasificacion(niveles, num_tematicas)
+
+
+def validar_borrado_parte(titulo: str, estado: str, num_solicitudes: int = 0) -> None:
+    """Una parte con tesis, en curso o resuelta, o con solicitudes guarda historia: no se borra."""
+    if estado != EstadoParte.LIBRE:
+        raise TransicionInvalida(
+            ERROR_BORRAR_PARTE.format(
+                titulo=titulo, estado=ETIQUETAS_ESTADO_PARTE.get(estado, estado).lower()
+            )
+        )
+    if num_solicitudes:
+        raise TransicionInvalida(ERROR_BORRAR_CON_SOLICITUDES.format(titulo=titulo))
+
+
+def validar_solicitud(estado_problema: str, titulo_parte: str, estado_parte: str) -> None:
+    """Se solicita una parte libre de un problema publicado."""
+    if estado_problema not in ESTADOS_PUBLICOS:
+        raise TransicionInvalida(ERROR_SOLICITAR_NO_PUBLICO)
+    if estado_parte != EstadoParte.LIBRE:
+        raise TransicionInvalida(
+            ERROR_PARTE_OCUPADA.format(
+                titulo=titulo_parte,
+                estado=ETIQUETAS_ESTADO_PARTE.get(estado_parte, estado_parte).lower(),
+            )
+        )
+
+
+def validar_decision_solicitud(estado: str) -> None:
+    """Solo se decide una solicitud pendiente."""
+    if estado != EstadoSolicitud.PENDIENTE:
+        raise TransicionInvalida(
+            ERROR_SOLICITUD_DECIDIDA.format(
+                estado=ETIQUETAS_ESTADO_SOLICITUD.get(estado, estado).lower()
+            )
+        )
+
+
+def validar_parte_en_desarrollo(estado_problema: str, titulo_parte: str, estado_parte: str) -> None:
+    """Liberar o resolver una parte solo tiene sentido si alguien la desarrolla en lo publicado."""
+    if estado_problema not in ESTADOS_PUBLICOS:
+        raise TransicionInvalida(ERROR_RESOLVER_NO_PUBLICO)
+    if estado_parte != EstadoParte.EN_DESARROLLO:
+        raise TransicionInvalida(
+            ERROR_NO_EN_DESARROLLO.format(
+                titulo=titulo_parte,
+                estado=ETIQUETAS_ESTADO_PARTE.get(estado_parte, estado_parte).lower(),
+            )
+        )
+
+
+def validar_resolucion(
+    estado_problema: str, titulo_parte: str, estado_parte: str, *, tiene_constancia: bool
+) -> None:
+    """Se resuelve lo que está en desarrollo; una heredada ya resuelta sin registro se completa."""
+    heredada = estado_parte == EstadoParte.RESUELTA and not tiene_constancia
+    if heredada and estado_problema in ESTADOS_PUBLICOS:
+        return
+    validar_parte_en_desarrollo(estado_problema, titulo_parte, estado_parte)
 
 
 def validar_fusion(
@@ -146,8 +246,16 @@ def esta_atrasada(estado: str, desde: datetime, ahora: datetime) -> bool:
     return estado == Estado.PENDIENTE and ahora - desde > timedelta(days=PLAZO_REVISION_DIAS)
 
 
-def destinos_de_seguimiento(estado: str) -> list[Estado]:
-    """Solo entre estados públicos: aprobar desde «pendiente» no es seguimiento."""
-    if estado not in ESTADOS_PUBLICOS:
-        return []
-    return [destino for destino in ORDEN_SEGUIMIENTO if puede_transitar(estado, destino)]
+def estado_por_partes(estados: Iterable[str]) -> Estado | None:
+    """Estado de un problema publicado según sus partes; `None` si no tiene ninguna.
+
+    Disponible con todas libres, resuelto con todas resueltas y en desarrollo en otro caso.
+    """
+    estados = list(estados)
+    if not estados:
+        return None
+    if all(estado == EstadoParte.LIBRE for estado in estados):
+        return Estado.DISPONIBLE
+    if all(estado == EstadoParte.RESUELTA for estado in estados):
+        return Estado.RESUELTO
+    return Estado.EN_DESARROLLO

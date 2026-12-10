@@ -11,16 +11,19 @@ from django.db.models import ProtectedError
 from django.forms import modelform_factory
 
 from banco.cuentas.models import Institucion, Usuario
-from banco.problemas.flujo import Estado
+from banco.problemas.flujo import Estado, EstadoParte
 from banco.problemas.models import (
     Adjunto,
     Nivel,
+    Parte,
     Problema,
     ProblemaTematica,
     Proyecto,
+    Solicitud,
     Tematica,
     ruta_adjunto,
 )
+from pruebas.problemas.ayudas import crear_solicitud
 
 pytestmark = pytest.mark.django_db
 RUTA_SEGURA = re.compile(r"^adjuntos/[0-9a-f]{32}\.pdf$")
@@ -56,7 +59,7 @@ def crear_problema(**campos: Any) -> Problema:
 def test_problema_nuevo_queda_pendiente_sin_clasificar() -> None:
     problema = crear_problema()
     assert problema.estado == Estado.PENDIENTE
-    assert problema.nivel == ""
+    assert not problema.partes.exists()
     assert problema.anonimo is False
     assert problema.fusionado_en is None
     assert str(problema) == "Detección de años atípicos"
@@ -68,9 +71,9 @@ def test_problema_nuevo_queda_pendiente_sin_clasificar() -> None:
         {"estado": "pendiente"},
         {"estado": "devuelta", "motivo": "Falta contexto"},
         {"estado": "rechazada", "motivo": "Fuera de alcance"},
-        {"estado": "disponible", "nivel": Nivel.PREGRADO},
-        {"estado": "en_desarrollo", "nivel": Nivel.MAESTRIA},
-        {"estado": "resuelto", "nivel": Nivel.DOCTORADO},
+        {"estado": "disponible"},
+        {"estado": "en_desarrollo"},
+        {"estado": "resuelto"},
     ],
 )
 def test_estado_con_sus_datos_se_guarda(campos: dict[str, str]) -> None:
@@ -89,12 +92,8 @@ def test_fusionada_con_principal_se_guarda() -> None:
     ("campos", "regla"),
     [
         ({"estado": "inventado"}, "problema_estado_valido"),
-        ({"nivel": "infantil"}, "problema_nivel_valido"),
         ({"estado": "devuelta"}, "problema_devuelto_o_rechazado_con_motivo"),
         ({"estado": "rechazada"}, "problema_devuelto_o_rechazado_con_motivo"),
-        ({"estado": "disponible"}, "problema_publico_con_nivel"),
-        ({"estado": "en_desarrollo"}, "problema_publico_con_nivel"),
-        ({"estado": "resuelto"}, "problema_publico_con_nivel"),
         ({"estado": "fusionada"}, "problema_fusion_coherente"),
     ],
 )
@@ -103,6 +102,40 @@ def test_la_base_rechaza_un_estado_incoherente(campos: dict[str, str], regla: st
     autor = crear_usuario()
     with pytest.raises(IntegrityError, match=regla), transaction.atomic():
         crear_problema(institucion=institucion, autor=autor, **campos)
+
+
+def test_una_parte_nueva_queda_libre_y_su_nivel_puede_esperar() -> None:
+    parte = Parte.objects.create(problema=crear_problema(), titulo="Primera parte")
+    assert parte.estado == EstadoParte.LIBRE
+    assert parte.nivel == ""
+    assert str(parte) == "Primera parte"
+
+
+@pytest.mark.parametrize(
+    ("campos", "regla"),
+    [
+        ({"estado": "inventado"}, "parte_estado_valido"),
+        ({"nivel": "infantil"}, "parte_nivel_valido"),
+    ],
+)
+def test_la_base_rechaza_una_parte_incoherente(campos: dict[str, str], regla: str) -> None:
+    problema = crear_problema()
+    with pytest.raises(IntegrityError, match=regla), transaction.atomic():
+        Parte.objects.create(problema=problema, titulo="Parte", **campos)
+
+
+def test_las_partes_se_listan_en_el_orden_en_que_se_crearon() -> None:
+    problema = crear_problema()
+    for titulo in ("Segunda", "Primera"):
+        Parte.objects.create(problema=problema, titulo=titulo)
+    assert [parte.titulo for parte in problema.partes.all()] == ["Segunda", "Primera"]
+
+
+def test_borrar_un_problema_borra_sus_partes() -> None:
+    problema = crear_problema()
+    Parte.objects.create(problema=problema, titulo="Parte")
+    problema.delete()
+    assert not Parte.objects.exists()
 
 
 def test_no_fusionada_con_principal_falla() -> None:
@@ -237,3 +270,82 @@ def test_borrar_un_problema_borra_sus_adjuntos_y_relaciones(tmp_path: Path, sett
     assert not Adjunto.objects.exists()
     assert not ProblemaTematica.objects.exists()
     assert Tematica.objects.filter(pk=tematica.pk).exists()
+
+
+def test_los_niveles_del_problema_son_los_de_sus_partes_sin_repetir_y_en_orden() -> None:
+    problema = crear_problema()
+    for nivel in (Nivel.DOCTORADO, Nivel.PREGRADO, Nivel.DOCTORADO, ""):
+        Parte.objects.create(problema=problema, titulo="Parte", nivel=nivel)
+    assert problema.niveles == ["Pregrado", "Doctorado"]
+
+
+def test_un_problema_sin_partes_no_tiene_niveles() -> None:
+    assert crear_problema().niveles == []
+
+
+def _parte_con_solicitante() -> tuple[Parte, Usuario]:
+    return Parte.objects.create(problema=crear_problema(), titulo="Parte"), crear_usuario()
+
+
+def test_una_solicitud_nueva_queda_pendiente() -> None:
+    parte, solicitante = _parte_con_solicitante()
+    solicitud = crear_solicitud(parte, solicitante)
+    assert solicitud.estado == "pendiente"
+    assert solicitud.segundo_nombre == ""
+    assert str(solicitud) == "Mi tesis"
+
+
+def test_la_base_rechaza_un_estado_de_solicitud_inventado() -> None:
+    parte, solicitante = _parte_con_solicitante()
+    with pytest.raises(IntegrityError, match="solicitud_estado_valido"), transaction.atomic():
+        crear_solicitud(parte, solicitante, estado="inventado")
+
+
+def test_la_base_rechaza_dos_tesis_aceptadas_en_una_parte() -> None:
+    parte, solicitante = _parte_con_solicitante()
+    crear_solicitud(parte, solicitante, estado="aceptada")
+    otro = crear_usuario("otro@ejemplo.cu")
+    with (
+        pytest.raises(IntegrityError, match="solicitud_una_aceptada_por_parte"),
+        transaction.atomic(),
+    ):
+        crear_solicitud(parte, otro, estado="aceptada")
+
+
+def test_la_base_admite_una_aceptada_junto_a_otras_decididas_o_pendientes() -> None:
+    parte, solicitante = _parte_con_solicitante()
+    crear_solicitud(parte, solicitante, estado="aceptada")
+    crear_solicitud(parte, crear_usuario("a@ejemplo.cu"), estado="rechazada")
+    crear_solicitud(parte, crear_usuario("b@ejemplo.cu"), estado="pendiente")
+    assert Solicitud.objects.filter(parte=parte).count() == 3
+
+
+def test_la_base_rechaza_dos_pendientes_de_la_misma_persona_en_una_parte() -> None:
+    parte, solicitante = _parte_con_solicitante()
+    crear_solicitud(parte, solicitante)
+    with (
+        pytest.raises(IntegrityError, match="solicitud_una_pendiente_por_persona"),
+        transaction.atomic(),
+    ):
+        crear_solicitud(parte, solicitante)
+
+
+def test_quien_fue_rechazado_puede_volver_a_solicitar_la_parte() -> None:
+    parte, solicitante = _parte_con_solicitante()
+    crear_solicitud(parte, solicitante, estado="rechazada")
+    crear_solicitud(parte, solicitante)
+    assert Solicitud.objects.filter(parte=parte).count() == 2
+
+
+def test_una_parte_con_solicitudes_no_se_borra_de_la_base() -> None:
+    parte, solicitante = _parte_con_solicitante()
+    crear_solicitud(parte, solicitante)
+    with pytest.raises(ProtectedError):
+        parte.delete()
+
+
+def test_una_cuenta_con_solicitudes_no_se_borra() -> None:
+    parte, solicitante = _parte_con_solicitante()
+    crear_solicitud(parte, solicitante)
+    with pytest.raises(ProtectedError):
+        solicitante.delete()
