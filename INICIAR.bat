@@ -95,7 +95,7 @@ echo  El navegador se abrirá solo. Para apagarlo, cierra esta ventana o pulsa C
 echo.
 
 rem Cuando el servidor responde: carga los datos de ejemplo una sola vez y abre el navegador.
-start "" /b powershell -NoProfile -WindowStyle Hidden -Command "$u='http://127.0.0.1:8000/'; for($i=0;$i -lt 180;$i++){ try { Invoke-WebRequest $u -UseBasicParsing -TimeoutSec 2 | Out-Null; break } catch { Start-Sleep -Seconds 1 } }; if (-not (Test-Path 'datos\demo-cargada.txt')) { & '.venv\Scripts\python.exe' manage.py loaddata datos_demo\demo.json; if ($LASTEXITCODE -eq 0) { Set-Content 'datos\demo-cargada.txt' 'ok' } }; Start-Process $u"
+start "" /b node scripts\cargar_demo.mjs
 
 node scripts\dev.mjs
 

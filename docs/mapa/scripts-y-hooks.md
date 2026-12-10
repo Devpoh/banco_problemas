@@ -10,6 +10,7 @@ Secciones: Scripts · Hooks · Reglas · Skills · Plan y ajustes
 - `scripts/resumenInicio.mjs` — arma el resumen corto que da el hook de arranque [SessionStart]
 - `abrir-servidor.bat` — doble clic: arranca todo con `dev.mjs` y abre el navegador [servidor, abrir, iniciar]
 - `package.json` — atajo `npm run dev`; sin dependencias de Node
+- `scripts/cargar_demo.mjs` — lo lanza `INICIAR.bat`: espera al portal, carga los datos de ejemplo una vez y abre el navegador [datos de ejemplo, demo]
 - `scripts/dev.mjs` — arranca con el PostgreSQL 17 del equipo una base propia en `datos/postgres/data` (puerto 54318), migra y levanta Django; Ctrl+C apaga todo [servidor, npm run dev]
 - `scripts/verificar.mjs` — verificación completa y rápida; escribe métricas en `.temporal/metricas/`
 - `scripts/cerrar.mjs` — cierre de paso y de fase con salida corta y respaldo `git bundle` comprobado

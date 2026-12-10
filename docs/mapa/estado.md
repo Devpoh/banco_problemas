@@ -11,13 +11,15 @@ siguiente: el trabajo acaba aquí. La Fase 6 (producción) no se toca sin que el
 - Sabotaje de todo el proyecto: 291 detectados, 0 vivos (3 hilos, sin huella). Filtros de consultas a mano: 39 detectados, 0 vivos.
 - El sabotaje en paralelo daba «detectados» falsos (copias con la misma base de pruebas): arreglado, ver `trampas.md`. Las cifras de commits anteriores salieron con ese fallo.
 
+## Confirmado por el dueño (2026-12-10)
+- Aprobadas las diez decisiones que estaban en esta lista (documentos, «Partes y tesis», catálogo y Fase 5); anotado en `decisiones.md`.
+- `abrir-servidor.bat` se queda como está.
+
 ## Pendiente del dueño
-- Confirmar tres decisiones del módulo 4: un investigador no asignado no adjunta a lo publicado de su institución (la incidencia #14 lo pedía); el límite de 3 es común, así que si quien revisa llena los tres huecos y la devuelve, el autor no puede subir nada hasta que quien revisa quite algo; y los documentos se guardan con «Guardar cambios», sin botón propio.
-- Confirmar tres decisiones del módulo 3 (paso B2): una constancia guardada no se corrige desde la pantalla, en las partes heredadas no se registra quién hizo la tesis y la pantalla de solicitudes pasó a llamarse «Partes y tesis».
-- Confirmar del módulo 5: «Solicitar esta parte» se ve aunque no haya sesión; el permiso se comprueba al pulsar (lleva a entrar o a confirmar el correo).
+- Recorrido en el navegador de las Fases 1, 3, 4, 5, 5b (incluido htmx) y 5c: aún sin hacer (2026-12-10).
+- Siguen provisionales en `decisiones.md`, sin preguntar todavía: los avisos solo al autor (2026-11-22) y, de la 5c, lo de partes, solicitudes de tesis, lo público de una tesis, estado automático, liberar y resolver, documentos subidos por quien revisa y publicado sin asignado. También los puntos provisionales de la sección «Fase 5c» del plan maestro.
 - Para la próxima vez que se toque `test_flujo.py` (517 líneas): dividirlo antes de añadir más.
 - Servidor de producción (antes de la Fase 6).
 - Clave de Resend y dominio verificado (antes de probar correos reales; sin ellos salen por consola).
 - Nombre público del portal (antes del pulido visual final).
-- Confirmar las decisiones provisionales de la Fase 5 (ver `decisiones.md`): el detalle público da 404 a lo no público incluso al autor, el crédito público incluye a los autores de lo fusionado y el presupuesto de `verificar` sube a 120 s.
 - Para la Fase 6 (anotado): limitar el tamaño total de la subida en el servidor web, y que el usuario de la base pueda crear la extensión `unaccent`.
