@@ -7,12 +7,14 @@ from typing import NamedTuple
 
 from django.contrib.postgres.lookups import Unaccent
 from django.contrib.postgres.search import SearchQuery, SearchRank, SearchVector
-from django.db.models import Prefetch, QuerySet
+from django.db.models import Prefetch, Q, QuerySet
 
 from banco.cuentas.models import Institucion, Usuario
 from banco.cuentas.roles import Rol
+from banco.problemas.consultas_reparto import con_tiempos, sin_asignar
 from banco.problemas.flujo import ESTADOS_ABIERTOS, ESTADOS_PUBLICOS, Estado
 from banco.problemas.models import Problema, Proyecto, Tematica
+from banco.problemas.permisos import puede_asignar
 
 PROPUESTAS_POR_PAGINA = 20
 FILAS_POR_PAGINA_COLA = 25
@@ -66,6 +68,14 @@ BANDEJAS: dict[str, Bandeja] = {
         "No hay propuestas rechazadas ni fusionadas.",
     ),
 }
+# Fuera de `BANDEJAS`, que reparte los estados sin repetirlos: esta filtra por asignación.
+BANDEJA_SIN_ASIGNAR = "sin_asignar"
+SIN_ASIGNAR = Bandeja(
+    "Sin asignar",
+    (Estado.PENDIENTE.value,),
+    ORDEN_ESPERA,
+    "No hay propuestas esperando reparto.",
+)
 
 
 def propuestas_de(usuario: Usuario) -> QuerySet[Problema]:
@@ -82,24 +92,41 @@ def _alcance(revisor: Usuario) -> QuerySet[Problema]:
     if revisor.rol == Rol.ADMIN:
         return Problema.objects.all()
     if revisor.rol == Rol.INVESTIGADOR:
-        return Problema.objects.filter(institucion_id=revisor.institucion_id)
+        return Problema.objects.filter(asignado=revisor, institucion_id=revisor.institucion_id)
     return Problema.objects.none()
 
 
+def bandejas_de(revisor: Usuario) -> dict[str, Bandeja]:
+    """«Sin asignar» es solo de quien reparte."""
+    if puede_asignar(revisor):
+        return {BANDEJA_SIN_ASIGNAR: SIN_ASIGNAR, **BANDEJAS}
+    return BANDEJAS
+
+
 def cola_de(revisor: Usuario, nombre_bandeja: str) -> QuerySet[Problema]:
-    bandeja = BANDEJAS[nombre_bandeja]
+    bandeja = bandejas_de(revisor)[nombre_bandeja]
+    base = sin_asignar() if nombre_bandeja == BANDEJA_SIN_ASIGNAR else _alcance(revisor)
     return (
-        _alcance(revisor)
-        .filter(estado__in=bandeja.estados)
-        .select_related("institucion")
+        con_tiempos(base.filter(estado__in=bandeja.estados))
+        .select_related("institucion", "asignado")
         .order_by(*bandeja.orden)
     )
+
+
+def tareas_de(usuario: Usuario) -> list[tuple[str, int]]:
+    """Lo que espera a esta persona, como (bandeja, cantidad), sin las que estén a cero."""
+    tareas = []
+    if puede_asignar(usuario):
+        tareas.append((BANDEJA_SIN_ASIGNAR, sin_asignar().count()))
+    propias = _alcance(usuario).filter(asignado=usuario, estado=Estado.PENDIENTE.value)
+    tareas.append((BANDEJA_INICIAL, propias.count()))
+    return [(bandeja, cantidad) for bandeja, cantidad in tareas if cantidad]
 
 
 def ficha_de_revision() -> QuerySet[Problema]:
     """Todo lo que muestra la pantalla de revisión, sin una consulta por relación."""
     return Problema.objects.select_related(
-        "institucion", "autor", "proyecto", "fusionado_en", "responsable"
+        "institucion", "autor", "proyecto", "fusionado_en", "responsable", "asignado"
     ).prefetch_related(
         "adjuntos",
         "tematicas",
@@ -107,15 +134,17 @@ def ficha_de_revision() -> QuerySet[Problema]:
     )
 
 
-def candidatas_a_principal(problema: Problema) -> QuerySet[Problema]:
-    return (
-        Problema.objects.filter(
-            institucion_id=problema.institucion_id,
-            estado__in=sorted(estado.value for estado in ESTADOS_ABIERTOS),
-        )
-        .exclude(pk=problema.pk)
-        .order_by("titulo", "id")
+def candidatas_a_principal(problema: Problema, revisor: Usuario) -> QuerySet[Problema]:
+    """Misma regla que `permisos.puede_fusionar_en`: no revela pendientes ajenas."""
+    candidatas = Problema.objects.filter(
+        institucion_id=problema.institucion_id,
+        estado__in=sorted(estado.value for estado in ESTADOS_ABIERTOS),
     )
+    if revisor.rol == Rol.INVESTIGADOR and revisor.institucion_id == problema.institucion_id:
+        candidatas = candidatas.filter(Q(estado__in=_ESTADOS_PUBLICOS) | Q(asignado=revisor))
+    elif revisor.rol != Rol.ADMIN:
+        candidatas = candidatas.none()
+    return candidatas.exclude(pk=problema.pk).order_by("titulo", "id")
 
 
 def sin_acentos(texto: str) -> str:

@@ -10,8 +10,10 @@ from django.test.utils import CaptureQueriesContext
 from banco.cuentas.roles import Rol
 from banco.problemas.consultas import (
     BANDEJA_INICIAL,
+    BANDEJA_SIN_ASIGNAR,
     BANDEJAS,
     autores_publicos,
+    bandejas_de,
     candidatas_a_principal,
     catalogo,
     cola_de,
@@ -21,13 +23,16 @@ from banco.problemas.consultas import (
     propuestas_de,
     proyectos_del_catalogo,
     sin_acentos,
+    tareas_de,
     tematicas_del_catalogo,
 )
 from banco.problemas.flujo import Estado
 from banco.problemas.models import Problema
 from pruebas.problemas.ayudas import (
+    crear_admin,
     crear_autor,
     crear_institucion,
+    crear_investigador,
     crear_problema,
     crear_proyecto,
     crear_tematica,
@@ -96,14 +101,65 @@ def test_cada_bandeja_trae_solo_sus_estados(nombre: str, estados: set[str]) -> N
     assert {problema.estado for problema in cola_de(admin, nombre)} == estados
 
 
-def test_investigador_solo_ve_la_cola_de_su_institucion() -> None:
+def test_investigador_solo_ve_en_su_cola_lo_que_le_asignaron() -> None:
     propia = crear_institucion()
     otra = crear_institucion("Otra universidad")
     autor = crear_autor()
-    suya = crear_problema(autor, institucion=propia)
-    crear_problema(autor, institucion=otra)
-    investigador = crear_autor("inv@ejemplo.cu", rol=Rol.INVESTIGADOR, institucion=propia)
+    investigador = crear_investigador(propia)
+    suya = crear_problema(autor, institucion=propia, asignado=investigador)
+    crear_problema(autor, institucion=propia)
+    crear_problema(autor, institucion=propia, asignado=crear_admin())
+    # Asignada de otra institución, por si cambió de institución después: tampoco la ve.
+    crear_problema(autor, institucion=otra, asignado=investigador)
     assert list(cola_de(investigador, BANDEJA_INICIAL)) == [suya]
+
+
+def test_la_bandeja_sin_asignar_solo_trae_lo_no_repartido_y_en_orden() -> None:
+    autor = crear_autor()
+    admin = crear_admin()
+    primera = crear_problema(autor, titulo="Primera")
+    crear_problema(autor, titulo="Repartida", asignado=admin)
+    segunda = crear_problema(autor, titulo="Segunda")
+    assert list(cola_de(admin, BANDEJA_SIN_ASIGNAR)) == [primera, segunda]
+
+
+def test_solo_quien_reparte_tiene_la_bandeja_sin_asignar() -> None:
+    assert BANDEJA_SIN_ASIGNAR in bandejas_de(crear_admin())
+    assert BANDEJA_SIN_ASIGNAR not in bandejas_de(crear_investigador())
+
+
+def test_las_tareas_cuentan_lo_que_espera_a_cada_quien() -> None:
+    autor = crear_autor()
+    admin = crear_admin()
+    investigador = crear_investigador()
+    assert tareas_de(admin) == []
+    crear_problema(autor, titulo="Sin repartir")
+    crear_problema(autor, titulo="Del admin", asignado=admin)
+    crear_problema(autor, titulo="Una", asignado=investigador)
+    crear_problema(autor, titulo="Dos", asignado=investigador)
+    en_estado(autor, "disponible", asignado=investigador)
+    assert tareas_de(admin) == [(BANDEJA_SIN_ASIGNAR, 1), (BANDEJA_INICIAL, 1)]
+    assert tareas_de(investigador) == [(BANDEJA_INICIAL, 2)]
+    assert tareas_de(autor) == []
+
+
+def test_candidatas_de_un_investigador_no_revelan_pendientes_ajenas() -> None:
+    autor = crear_autor()
+    investigador = crear_investigador()
+    problema = crear_problema(autor, titulo="La propia", asignado=investigador)
+    publica = en_estado(autor, "disponible", titulo="Publicada")
+    mia = crear_problema(autor, titulo="Otra mía", asignado=investigador)
+    crear_problema(autor, titulo="Pendiente ajena")
+    assert set(candidatas_a_principal(problema, investigador)) == {publica, mia}
+
+
+def test_candidatas_para_quien_no_revisa_ahi_no_hay() -> None:
+    autor = crear_autor()
+    problema = crear_problema(autor, titulo="La propia")
+    en_estado(autor, "disponible", titulo="Publicada")
+    ajeno = crear_investigador(crear_institucion("Otra universidad"))
+    assert list(candidatas_a_principal(problema, ajeno)) == []
+    assert list(candidatas_a_principal(problema, autor)) == []
 
 
 def test_admin_ve_la_cola_de_todas_las_instituciones() -> None:
@@ -183,7 +239,7 @@ def test_candidatas_son_las_abiertas_de_su_institucion_sin_ella_misma() -> None:
     for estado in ("devuelta", "rechazada"):
         en_estado(autor, estado, titulo=f"Cerrada {estado}")
     crear_problema(autor, titulo="Ajena", institucion=crear_institucion("Otra universidad"))
-    assert set(candidatas_a_principal(problema)) == set(abiertas)
+    assert set(candidatas_a_principal(problema, crear_admin())) == set(abiertas)
 
 
 def test_candidatas_van_por_titulo() -> None:
@@ -191,7 +247,7 @@ def test_candidatas_van_por_titulo() -> None:
     problema = crear_problema(autor, titulo="La propia")
     segunda = crear_problema(autor, titulo="Zeta")
     primera = crear_problema(autor, titulo="Alfa")
-    candidatas: list[Problema] = list(candidatas_a_principal(problema))
+    candidatas: list[Problema] = list(candidatas_a_principal(problema, crear_admin()))
     assert candidatas == [primera, segunda]
 
 

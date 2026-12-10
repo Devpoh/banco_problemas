@@ -9,7 +9,7 @@ from django.test import Client
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
-from banco.cuentas.models import Institucion
+from banco.cuentas.models import Institucion, Usuario
 from banco.cuentas.roles import Rol
 from banco.problemas.consultas import CATALOGO_POR_PAGINA
 from banco.problemas.models import Adjunto, Problema
@@ -69,6 +69,9 @@ def test_investigador_de_la_institucion_descarga_el_adjunto_pendiente() -> None:
     problema = crear_problema(crear_autor())
     adjunto = adjunto_de(problema)
     revisor = cliente_de("rev@ejemplo.cu", rol=Rol.INVESTIGADOR, institucion=problema.institucion)
+    assert descargar(revisor, adjunto).status_code == 404
+    problema.asignado = Usuario.objects.get(email="rev@ejemplo.cu")
+    problema.save()
     assert descargar(revisor, adjunto).status_code == 200
 
 
@@ -408,12 +411,18 @@ def test_el_detalle_ofrece_la_revision_solo_a_quien_puede_revisar() -> None:
     problema = en_estado(crear_autor(), "disponible")
     clientes = clientes_por_rol(problema.institucion)
     enlace = reverse("revisar", args=[problema.pk])
-    con_enlace = {
-        nombre
-        for nombre, cliente in clientes.items()
-        if enlace in pagina(cliente, "detalle", problema.pk).content.decode()
-    }
-    assert con_enlace == {"investigador", "admin"}
+
+    def con_enlace() -> set[str]:
+        return {
+            nombre
+            for nombre, cliente in clientes.items()
+            if enlace in pagina(cliente, "detalle", problema.pk).content.decode()
+        }
+
+    assert con_enlace() == {"admin"}
+    problema.asignado = Usuario.objects.get(pk=clientes["investigador"].session["_auth_user_id"])
+    problema.save()
+    assert con_enlace() == {"investigador", "admin"}
 
 
 def test_el_detalle_hace_las_mismas_consultas_con_mas_adjuntos_y_fusiones() -> None:

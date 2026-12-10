@@ -1,5 +1,6 @@
 """Estados y transiciones, contrastados con la tabla del plan escrita a mano."""
 
+from datetime import UTC, datetime, timedelta
 from itertools import product
 from typing import Any
 
@@ -15,12 +16,15 @@ from banco.problemas.flujo import (
     ERROR_TEMATICA,
     ESTADOS_ABIERTOS,
     ESTADOS_PUBLICOS,
+    PLAZO_REVISION_DIAS,
     SITUACION_PARA_EL_AUTOR,
     Estado,
     TransicionInvalida,
     destinos_de_seguimiento,
+    esta_atrasada,
     puede_transitar,
     validar_aprobacion,
+    validar_asignacion,
     validar_clasificacion,
     validar_edicion,
     validar_fusion,
@@ -271,3 +275,37 @@ def test_fusionar_entre_instituciones_falla_antes_que_el_estado() -> None:
 )
 def test_destinos_de_seguimiento(estado: str, destinos: list[str]) -> None:
     assert destinos_de_seguimiento(estado) == destinos
+
+
+@pytest.mark.parametrize(
+    "estado", ["pendiente", "devuelta", "disponible", "en_desarrollo", "resuelto"]
+)
+def test_lo_abierto_o_publicado_se_puede_asignar(estado: str) -> None:
+    validar_asignacion(estado)
+
+
+@pytest.mark.parametrize("estado", ["rechazada", "fusionada", "inventado"])
+def test_lo_cerrado_no_se_asigna(estado: str) -> None:
+    with pytest.raises(TransicionInvalida, match="no se asigna"):
+        validar_asignacion(estado)
+
+
+ENTRADA = datetime(2026, 12, 1, 10, 0, tzinfo=UTC)
+PLAZO = timedelta(days=PLAZO_REVISION_DIAS)
+
+
+def test_el_plazo_de_revision_es_de_quince_dias() -> None:
+    assert PLAZO_REVISION_DIAS == 15
+
+
+def test_justo_al_cumplir_el_plazo_aun_no_esta_atrasada() -> None:
+    assert esta_atrasada("pendiente", ENTRADA, ENTRADA + PLAZO) is False
+
+
+def test_un_segundo_despues_del_plazo_esta_atrasada() -> None:
+    assert esta_atrasada("pendiente", ENTRADA, ENTRADA + PLAZO + timedelta(seconds=1)) is True
+
+
+@pytest.mark.parametrize("estado", ["devuelta", "disponible", "rechazada", "fusionada"])
+def test_solo_una_pendiente_se_atrasa(estado: str) -> None:
+    assert esta_atrasada(estado, ENTRADA, ENTRADA + PLAZO * 2) is False

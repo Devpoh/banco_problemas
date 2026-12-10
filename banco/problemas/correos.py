@@ -57,6 +57,13 @@ CUERPO_DECISION = (
     "{motivo}"
     "Puedes seguir su estado aquí:\n{url}\n"
 )
+ASUNTO_ASIGNADA = "Tienes una propuesta por revisar: {titulo}"
+# No nombra al autor: una propuesta anónima también lo es para quien revisa.
+CUERPO_ASIGNADA = (
+    "Hola{saludo},\n\n"
+    "Te asignaron la propuesta «{titulo}» para que la revises.\n\n"
+    "Ábrela aquí:\n{url}\n"
+)
 ASUNTO_FUSIONADA = "Novedades de tu propuesta: {titulo}"
 # No nombra la principal ni su motivo: puede ser una propuesta privada de otra persona.
 CUERPO_FUSIONADA = (
@@ -105,6 +112,20 @@ def avisar_propuesta_recibida(problema_id: int, url_seguimiento: str, *, corregi
         problema.autor.email,
         plantilla_asunto.format(titulo=titulo),
         plantilla_cuerpo.format(saludo=_saludo(problema.autor), titulo=titulo, url=url_seguimiento),
+    )
+
+
+def avisar_asignacion(problema_id: int, destinatario_id: int, url_revision: str) -> None:
+    problema = Problema.objects.filter(pk=problema_id).first()
+    destinatario = Usuario.objects.filter(pk=destinatario_id).first()
+    if problema is None or destinatario is None:
+        return
+    titulo = _una_linea(problema.titulo)
+    _enviar(
+        problema_id,
+        destinatario.email,
+        ASUNTO_ASIGNADA.format(titulo=titulo),
+        CUERPO_ASIGNADA.format(saludo=_saludo(destinatario), titulo=titulo, url=url_revision),
     )
 
 

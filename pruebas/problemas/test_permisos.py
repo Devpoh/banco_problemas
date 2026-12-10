@@ -8,9 +8,13 @@ from django.contrib.auth.models import AnonymousUser
 from banco.cuentas.roles import Rol
 from banco.problemas.flujo import Estado
 from banco.problemas.permisos import (
+    es_autor,
+    puede_asignar,
     puede_corregir,
     puede_entrar_a_revision,
+    puede_fusionar_en,
     puede_proponer,
+    puede_recibir,
     puede_revisar,
     puede_ver,
 )
@@ -24,15 +28,33 @@ PRIVADOS = ("pendiente", "devuelta", "rechazada", "fusionada")
 
 
 def persona(
-    rol: Rol = Rol.MIEMBRO, pk: int = ID_OTRO, institucion_id: int = UCI
+    rol: Rol = Rol.MIEMBRO,
+    pk: int = ID_OTRO,
+    institucion_id: int = UCI,
+    is_active: bool = True,
 ) -> SimpleNamespace:
-    return SimpleNamespace(is_authenticated=True, pk=pk, rol=rol, institucion_id=institucion_id)
+    return SimpleNamespace(
+        is_authenticated=True,
+        is_active=is_active,
+        pk=pk,
+        rol=rol,
+        institucion_id=institucion_id,
+    )
 
 
 def problema(
-    estado: str = "pendiente", autor_id: int | None = ID_AUTOR, institucion_id: int = UCI
+    estado: str = "pendiente",
+    autor_id: int | None = ID_AUTOR,
+    institucion_id: int = UCI,
+    asignado_id: int | None = ID_OTRO,
 ) -> SimpleNamespace:
-    return SimpleNamespace(estado=estado, autor_id=autor_id, institucion_id=institucion_id)
+    """Por defecto, asignado a la persona que devuelve `persona()`."""
+    return SimpleNamespace(
+        estado=estado,
+        autor_id=autor_id,
+        institucion_id=institucion_id,
+        asignado_id=asignado_id,
+    )
 
 
 @pytest.mark.parametrize("rol", list(Rol))
@@ -79,8 +101,19 @@ def test_miembro_no_revisa_ni_en_su_institucion() -> None:
     assert puede_revisar(persona(Rol.MIEMBRO), problema()) is False
 
 
-def test_investigador_revisa_su_institucion() -> None:
+def test_investigador_revisa_lo_que_tiene_asignado() -> None:
     assert puede_revisar(persona(Rol.INVESTIGADOR), problema()) is True
+
+
+@pytest.mark.parametrize("asignado_id", [None, ID_AUTOR, 99])
+def test_investigador_no_revisa_lo_que_no_le_asignaron(asignado_id: int | None) -> None:
+    de_otro = problema(asignado_id=asignado_id)
+    assert puede_revisar(persona(Rol.INVESTIGADOR), de_otro) is False
+    assert puede_ver(persona(Rol.INVESTIGADOR), de_otro) is False
+
+
+def test_admin_revisa_sin_que_se_lo_asignen() -> None:
+    assert puede_revisar(persona(Rol.ADMIN), problema(asignado_id=None)) is True
 
 
 def test_investigador_de_otra_institucion_no_revisa() -> None:
@@ -95,7 +128,7 @@ def test_admin_revisa_cualquier_institucion() -> None:
 
 @pytest.mark.parametrize("rol", [Rol.INVESTIGADOR, Rol.ADMIN])
 def test_investigador_y_admin_revisan_su_propia_propuesta(rol: Rol) -> None:
-    assert puede_revisar(persona(rol, pk=ID_AUTOR), problema()) is True
+    assert puede_revisar(persona(rol, pk=ID_AUTOR), problema(asignado_id=ID_AUTOR)) is True
 
 
 def test_miembro_no_revisa_su_propia_propuesta() -> None:
@@ -171,3 +204,70 @@ def test_quien_no_es_autor_no_corrige_aunque_tenga_rol(rol: Rol) -> None:
 
 def test_anonimo_no_corrige() -> None:
     assert puede_corregir(AnonymousUser(), problema("devuelta", autor_id=None)) is False
+
+
+@pytest.mark.parametrize(
+    ("rol", "puede"), [(Rol.MIEMBRO, False), (Rol.INVESTIGADOR, False), (Rol.ADMIN, True)]
+)
+def test_solo_el_admin_reparte(rol: Rol, puede: bool) -> None:
+    assert puede_asignar(persona(rol)) is puede
+
+
+def test_sesion_no_autenticada_no_reparte_aunque_traiga_rol_de_admin() -> None:
+    falso = SimpleNamespace(is_authenticated=False, pk=None, rol=Rol.ADMIN, institucion_id=UCI)
+    assert puede_asignar(falso) is False
+
+
+@pytest.mark.parametrize(
+    ("rol", "institucion_id", "recibe"),
+    [
+        (Rol.INVESTIGADOR, UCI, True),
+        (Rol.INVESTIGADOR, OTRA_INSTITUCION, False),
+        (Rol.ADMIN, OTRA_INSTITUCION, True),
+        (Rol.MIEMBRO, UCI, False),
+    ],
+)
+def test_quien_puede_recibir_una_asignacion(rol: Rol, institucion_id: int, recibe: bool) -> None:
+    assert puede_recibir(persona(rol, institucion_id=institucion_id), problema()) is recibe
+
+
+@pytest.mark.parametrize("rol", [Rol.INVESTIGADOR, Rol.ADMIN])
+def test_una_cuenta_desactivada_no_recibe_asignaciones(rol: Rol) -> None:
+    assert puede_recibir(persona(rol, is_active=False), problema()) is False
+
+
+def test_es_autor_solo_quien_envio_la_propuesta() -> None:
+    assert es_autor(persona(pk=ID_AUTOR), problema()) is True
+    assert es_autor(persona(), problema()) is False
+
+
+@pytest.mark.parametrize("estado", PUBLICOS)
+def test_investigador_fusiona_en_lo_publicado_de_su_institucion(estado: str) -> None:
+    de_otro = problema(estado, asignado_id=None)
+    assert puede_fusionar_en(persona(Rol.INVESTIGADOR), de_otro) is True
+
+
+@pytest.mark.parametrize("estado", PRIVADOS)
+def test_investigador_no_fusiona_en_lo_privado_que_no_tiene(estado: str) -> None:
+    de_otro = problema(estado, asignado_id=None)
+    assert puede_fusionar_en(persona(Rol.INVESTIGADOR), de_otro) is False
+
+
+def test_investigador_fusiona_en_otra_pendiente_suya() -> None:
+    assert puede_fusionar_en(persona(Rol.INVESTIGADOR), problema()) is True
+
+
+def test_investigador_no_fusiona_en_lo_publicado_de_otra_institucion() -> None:
+    ajeno = persona(Rol.INVESTIGADOR, institucion_id=OTRA_INSTITUCION)
+    assert puede_fusionar_en(ajeno, problema("disponible", asignado_id=None)) is False
+
+
+def test_miembro_no_fusiona_en_lo_publicado_de_su_institucion() -> None:
+    assert puede_fusionar_en(persona(Rol.MIEMBRO), problema("disponible")) is False
+
+
+def test_sesion_no_autenticada_no_fusiona_aunque_traiga_rol() -> None:
+    falso = SimpleNamespace(
+        is_authenticated=False, pk=ID_OTRO, rol=Rol.INVESTIGADOR, institucion_id=UCI
+    )
+    assert puede_fusionar_en(falso, problema("disponible")) is False

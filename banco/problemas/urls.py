@@ -12,6 +12,7 @@ urlpatterns = [
     path("problemas/<int:pk>/corregir/", vistas_autor.corregir_propuesta, name="corregir"),
     path("revision/", vistas_revision.cola_revision, name="cola_revision"),
     path("revision/<int:pk>/", vistas_revision.revisar_propuesta, name="revisar"),
+    path("revision/<int:pk>/asignar/", vistas_revision.asignar_propuesta, name="asignar"),
     path("revision/<int:pk>/devolver/", vistas_revision.devolver_propuesta, name="devolver"),
     path("revision/<int:pk>/rechazar/", vistas_revision.rechazar_propuesta, name="rechazar"),
     path("revision/<int:pk>/fusionar/", vistas_revision.fusionar_propuesta, name="fusionar"),

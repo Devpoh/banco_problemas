@@ -4,13 +4,14 @@ from typing import Any
 
 from django import forms
 
-from banco.cuentas.models import Institucion
+from banco.cuentas.models import Institucion, Usuario
 from banco.problemas.consultas import (
     candidatas_a_principal,
     instituciones_del_catalogo,
     proyectos_del_catalogo,
     tematicas_del_catalogo,
 )
+from banco.problemas.consultas_reparto import destinatarios_de
 from banco.problemas.flujo import ETIQUETAS_ESTADO, ORDEN_SEGUIMIENTO
 from banco.problemas.models import (
     MAX_PALABRAS_CLAVE,
@@ -188,10 +189,12 @@ class FusionForm(forms.Form):
     )
     confirmar = forms.BooleanField(label=TEXTO_CONFIRMAR)
 
-    def __init__(self, *args: Any, problema: Problema, buscar: str = "", **kwargs: Any) -> None:
+    def __init__(
+        self, *args: Any, problema: Problema, revisor: Usuario, buscar: str = "", **kwargs: Any
+    ) -> None:
         super().__init__(*args, **kwargs)
         campo: Any = self.fields["principal"]
-        candidatas = candidatas_a_principal(problema)
+        candidatas = candidatas_a_principal(problema, revisor)
         # Se valida contra todas; la lista solo pinta unas pocas para que la página no pese.
         campo.queryset = candidatas
         visibles = candidatas.filter(titulo__icontains=buscar) if buscar else candidatas
@@ -202,6 +205,25 @@ class FusionForm(forms.Form):
                 for candidata in visibles.only("titulo", "estado")[:MAX_CANDIDATAS_VISIBLES]
             ),
         ]
+
+
+class CampoDestinatario(forms.ModelChoiceField):  # type: ignore[type-arg]
+    def label_from_instance(self, obj: Any) -> str:
+        # Solo lo ve el admin, que ya conoce los correos: sin nombre no habría cómo distinguir.
+        return f"{obj.get_full_name() or obj.email} ({obj.get_rol_display()})"
+
+
+class AsignarForm(forms.Form):
+    destinatario = CampoDestinatario(
+        queryset=Usuario.objects.none(), empty_label="Elige quién la revisa", label="Asignar a"
+    )
+    confirmar_propia = forms.BooleanField(
+        required=False, label="Asignársela aunque sea quien la envió."
+    )
+
+    def __init__(self, *args: Any, problema: Problema, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.fields["destinatario"].queryset = destinatarios_de(problema)  # type: ignore[attr-defined]
 
 
 class FiltrosCatalogoForm(forms.Form):

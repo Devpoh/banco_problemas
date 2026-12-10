@@ -140,6 +140,8 @@ def test_investigador_de_otra_institucion_no_ve_la_propuesta() -> None:
 def test_quien_revisa_ve_la_propuesta_pero_no_la_corrige_por_el_autor(rol: Rol) -> None:
     problema = devuelta_de(crear_autor())
     revisor = crear_autor("revisor@ejemplo.cu", rol=rol, institucion=problema.institucion)
+    problema.asignado = revisor
+    problema.save()
     cliente = entrar(revisor)
     assert cliente.get(url_corregir(problema)).status_code == 403
     assert cliente.post(url_corregir(problema), datos_post(titulo="Cambiada")).status_code == 403

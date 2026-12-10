@@ -61,10 +61,17 @@
             <summary>
               {% include "_icono.html" with nombre="bell" %}
               <span class="solo-lector">Notificaciones</span>
-              {% if messages %}<span class="avisos__cuenta">{{ messages|length }}<span class="solo-lector"> sin leer</span></span>{% endif %}
+              {% if messages or total_tareas %}<span class="avisos__cuenta">{% if total_tareas %}{{ messages|length|add:total_tareas }}{% else %}{{ messages|length }}{% endif %}<span class="solo-lector"> sin leer</span></span>{% endif %}
             </summary>
             <div class="avisos__panel">
               <p class="avisos__titulo">Notificaciones</p>
+              {% if tareas %}
+                <ul class="avisos__tareas">
+                  {% for tarea in tareas %}
+                    <li><a href="{{ tarea.url }}">{% include "_icono.html" with nombre="inbox" %}{{ tarea.texto }}</a></li>
+                  {% endfor %}
+                </ul>
+              {% endif %}
               {% if messages %}
                 <ul role="status">
                   {% for mensaje in messages %}
@@ -74,7 +81,7 @@
                     </li>
                   {% endfor %}
                 </ul>
-              {% else %}
+              {% elif not tareas %}
                 <p class="avisos__vacio">No tienes notificaciones nuevas.</p>
               {% endif %}
             </div>

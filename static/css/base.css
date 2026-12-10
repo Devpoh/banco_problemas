@@ -126,6 +126,9 @@ button:hover, .boton:hover { background: var(--azul-medio); border-color: var(--
 .avisos__panel li.error { background: var(--error-fondo); color: var(--error); }
 .avisos__panel li.error .icono { color: var(--error); }
 .avisos__vacio { margin: 0; padding: var(--espacio-2) var(--espacio-3); color: var(--tinta-suave); }
+.avisos__tareas a { display: flex; align-items: center; gap: var(--espacio-3); width: 100%; min-height: var(--objetivo-clic); color: var(--tinta); font-weight: var(--peso-fuerte); text-decoration: none; }
+.avisos__tareas li { padding-block: 0; }
+.avisos__tareas li:hover { background: var(--azul-niebla); }
 
 /* Enlace de vuelta: «← Volver a…» */
 .volver { display: inline-flex; align-items: center; gap: var(--espacio-2); width: fit-content; min-height: var(--objetivo-clic); color: var(--azul-medio); font-weight: var(--peso-fuerte); text-decoration: none; }

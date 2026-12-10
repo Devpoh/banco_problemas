@@ -13,8 +13,8 @@ from django.http import Http404
 from banco.cuentas.models import Usuario
 from banco.problemas import correos
 from banco.problemas.flujo import Estado, validar_transicion
-from banco.problemas.models import MAX_NOMBRE_ARCHIVO, Adjunto, Problema
-from banco.problemas.permisos import puede_corregir
+from banco.problemas.models import MAX_NOMBRE_ARCHIVO, Adjunto, Evento, Problema
+from banco.problemas.permisos import puede_corregir, puede_recibir
 from banco.problemas.validadores import (
     validar_cambio_institucion,
     validar_cantidad,
@@ -38,6 +38,20 @@ CAMPOS_PROPUESTA = (
 
 # Perezoso: `UploadedFile` solo es genérico para mypy, no en tiempo de ejecución.
 type Archivo = UploadedFile[Any]
+
+
+def registrar(
+    problema: Problema,
+    tipo: Evento.Tipo,
+    actor: Usuario,
+    *,
+    destinatario: Usuario | None = None,
+    detalle: str = "",
+) -> None:
+    """Anota un paso en el historial, dentro de la transacción de quien lo llama."""
+    Evento.objects.create(
+        problema=problema, tipo=tipo, actor=actor, destinatario=destinatario, detalle=detalle
+    )
 
 
 def correo_verificado(usuario: Usuario) -> bool:
@@ -125,7 +139,16 @@ def corregir(
         setattr(problema, nombre, valor)
     problema.estado = Estado.PENDIENTE.value
     problema.motivo = ""
+    # Vuelve a quien la tenía, salvo que con el cambio de institución ya no le corresponda.
+    pierde_asignacion = problema.asignado is not None and not puede_recibir(
+        problema.asignado, problema
+    )
+    if pierde_asignacion:
+        problema.asignado = None
     problema.save()
+    registrar(problema, Evento.Tipo.CORREGIDA, usuario)
+    if pierde_asignacion:
+        registrar(problema, Evento.Tipo.SIN_ASIGNAR, usuario)
     for adjunto in a_quitar:
         # El archivo se borra del disco solo si la transacción se confirma.
         transaction.on_commit(partial(adjunto.archivo.storage.delete, str(adjunto.archivo.name)))
